@@ -16,11 +16,12 @@ public partial class App
     private Action<bool>? definitionStatus;
     private readonly DispatcherTimer held = new() { Interval = TimeSpan.FromMilliseconds(32) };
 
-    private void OpenMemory(string name="",string seed="",DraftWindow? owner=null)
+    private void OpenMemory(string name="",string seed="",DraftWindow? owner=null,string alias="")
     {
+        StopObserving();
         if (memory != null) { memory.Activate(); return; }
         if (listening!=null || settings!=null) return;
-        var window = new MemoryWindow(services,name,seed,owner!=null);
+        var window = new MemoryWindow(services,name,seed,owner!=null,alias);
         memory=window;
         if (owner!=null) memory.Owner=owner;
         memory.Closed+=(_,_)=>memory=null;
@@ -152,7 +153,13 @@ public partial class App
         {
             var written = await targets.CommitAsync(target,text);
             if (session != stamp) return;
-            if (written.Success) { AfterCommit(); return; }
+            if (written.Success)
+            {
+                Feedback? feedback = prefs.Learn ? new(Guid.NewGuid(),prefs.Context(target.App),text,text,text,false,
+                    [new(0,text.Length,Authorship.Voice)],[],services.Book.Revision) : null;
+                AfterCommit(feedback,prefs);
+                return;
+            }
             if (written.State == WriteState.Unknown) target = Target.NoTarget(written.Detail);
         }
         if (target.Writable && !await targets.IsCurrentAsync(target))
@@ -163,5 +170,7 @@ public partial class App
         window.Attach(turn.TakeRecording());
         if (needsClean && prefs.CleanSpeech && prefs.Editor != null && services.Options == prefs)
             await window.CleanVoice();
+        else if (prefs.CleanSpeech && services.Options == prefs && target.Writable)
+            window.LocalPreview();
     }
 }

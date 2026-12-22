@@ -10,7 +10,8 @@ namespace InputAssistant.Windows;
 
 public sealed partial class Targets
 {
-    private sealed record Applied(Snapshot After, string BeforeText, string Written, int Start, TextPatternRange? WrittenRange);
+    private sealed record Applied(Snapshot After, string BeforeText, string Written, int Start, TextPatternRange? WrittenRange,
+        string LeftBoundary);
     private Applied? last;
     private ClipboardLease? clipboard;
 
@@ -121,7 +122,7 @@ public sealed partial class Targets
                 }
                 if (exact)
                 {
-                    if (!undo) last = new(after, before.Target.Text, text, before.Start, written);
+                    if (!undo) last = new(after, before.Target.Text, text, before.Start, written, before.Left);
                     return new(before.Target.Id, WriteState.Applied, undo ? "已撤回" : "已写入");
                 }
             }

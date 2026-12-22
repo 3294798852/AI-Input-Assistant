@@ -21,6 +21,10 @@ public partial class App : Application
     private Notice? notice;
     private bool acquiring;
     private int session;
+    private Task settlement = Task.CompletedTask;
+    private Guid? lastProof;
+    private IDisposable? observation;
+    private int watchVersion;
     private Services services = null!;
     private SettingsWindow? settings;
     internal Func<Services> CreateServices { get; init; } = () => new Services();
@@ -33,7 +37,7 @@ public partial class App : Application
         activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\InputAssistant.Open");
         if (!first) { activate.Set(); Shutdown(); return; }
         services = CreateServices();
-        try { await services.Settings.Load(); await services.Book.Load(); }
+        try { await services.Settings.Load(); await services.Book.Load(); await services.Book.Expire(); }
         catch (AssistantException error)
         {
             MessageBox.Show(error.Message, "输入助手", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -61,6 +65,7 @@ public partial class App : Application
         services.Book.Changed += CancelListening;
         services.Settings.Changed += (before, next) =>
         {
+            StopObserving();
             if (before.Recognizer != next.Recognizer || before.Offline != next.Offline ||
                 before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.Models != next.Models)
                 CancelListening();
@@ -89,6 +94,7 @@ public partial class App : Application
 
     private void OpenSettings()
     {
+        StopObserving();
         CancelListening();
         if (settings != null) { settings.Activate(); return; }
         settings = new SettingsWindow(services);
@@ -99,6 +105,7 @@ public partial class App : Application
 
     internal async Task OnAction(UserAction action)
     {
+        StopObserving();
         if (action == UserAction.Cancel) { CancelListening(); return; }
         if (listening != null)
         {
@@ -135,6 +142,7 @@ public partial class App : Application
 
     private void OpenDraft()
     {
+        StopObserving();
         if (listening != null) return;
         if (draft != null) { draft.Activate(); return; }
         ShowDraft(Target.NoTarget(""));
@@ -161,15 +169,48 @@ public partial class App : Application
         editor.Activate();
     }
 
-    private void AfterCommit()
+    private void AfterCommit(Feedback? feedback,Preferences prefs)
     {
+        lastProof = feedback?.Session;
+        settlement = feedback == null ? Task.CompletedTask : Settle(feedback,prefs);
+        if (prefs.Learn && prefs.ObserveCorrections && feedback!=null &&
+            Array.IndexOf(prefs.LearnKinds,MemoryKind.Term)>=0) _ = Observe(feedback.Context);
         ShowNotice(targets.ClipboardWarning ?? "已写入", 9,
             ("改刚才", async () => { notice?.Close(); await Last(false); }),
             ("撤回", async () => { notice?.Close(); await Last(true); }));
     }
 
+    private void StopObserving()
+    {
+        ++watchVersion;
+        observation?.Dispose();
+        observation=null;
+    }
+
+    private async Task Observe(MemoryContext scope)
+    {
+        StopObserving();
+        int started=watchVersion;
+        var observer=await targets.WatchLastAsync((alias,key)=>
+        {
+            if (started!=watchVersion) return;
+            ShowNotice($"刚才的修正   {alias} → {key}",8,
+                ("记住",()=> { notice?.Close(); OpenMemory(scope.App,key,alias:alias); }),
+                ("忽略",()=>notice?.Close()));
+        });
+        if (started==watchVersion) observation=observer;
+        else observer?.Dispose();
+    }
+
+    private async Task Settle(Feedback feedback,Preferences prefs)
+    {
+        try { await services.Book.Learn(feedback,prefs,()=>services.Options); }
+        catch (AssistantException e) { Notify("已写入，学习记录未保存。" + e.Message); }
+    }
+
     internal async Task Last(bool undo)
     {
+        StopObserving();
         if (acquiring || draft != null) return;
         acquiring = true;
         var active = session;
@@ -179,11 +220,21 @@ public partial class App : Application
             {
                 var receipt = await targets.UndoAsync();
                 if (active == session) ShowNotice(receipt.Detail, 5);
+                if (receipt.Success && lastProof is Guid id)
+                {
+                    await settlement;
+                    try { await services.Book.Undo(id); }
+                    catch (AssistantException e) { Notify("正文已撤回，学习记录未撤销。" + e.Message); }
+                }
                 return;
             }
             var selected = await targets.SelectLastAsync();
             if (active != session) return;
-            if (selected.Writable) ShowDraft(selected);
+            if (selected.Writable)
+            {
+                ShowDraft(selected);
+                if (lastProof is Guid priorId) draft!.SessionId=priorId;
+            }
             else ShowNotice(selected.Hint, 5);
         }
         finally { acquiring = false; }
@@ -205,6 +256,7 @@ public partial class App : Application
             Dispatcher.InvokeAsync(() =>
             {
                 ++session;
+                StopObserving();
                 CancelListening();
                 settings?.Close();
                 memory?.Close();
@@ -216,6 +268,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        StopObserving();
         CancelListening();
         SystemEvents.SessionSwitch -= OnSwitch;
         secondLaunch?.Unregister(null);

@@ -23,7 +23,7 @@ internal partial class MemoryWindow : Window
     private static string[] Split(string text) => text.Split(['、','，',',','\r','\n'],
         StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
 
-    public MemoryWindow(Services services,string app,string seed="",bool inserting=false)
+    public MemoryWindow(Services services,string app,string seed="",bool inserting=false,string alias="")
     {
         this.services = services;
         this.app = app;
@@ -39,7 +39,7 @@ internal partial class MemoryWindow : Window
         LoadProjects();
         ready = true;
         Reload();
-        Edit(new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,seed));
+        Edit(new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,seed){Aliases=alias=="" ? [] : [alias]});
         Status.Text = seed.Length == 0 ? "选中一条记忆查看生效范围与来源。" : "核对写法和范围，保存后生效。";
         Closed += (_,_) =>
         {
@@ -154,8 +154,16 @@ internal partial class MemoryWindow : Window
             blocked ? "此范围内不再从同一触发词学习。" : "";
         Evidence.Children.Clear();
         foreach (var proof in item.Evidence.OrderByDescending(x=>x.At).Take(5))
-            Evidence.Children.Add(new TextBlock { Text=$"{proof.At.LocalDateTime:g}    {proof.Observation}",
-                Margin=new Thickness(0,6,0,0), TextWrapping=TextWrapping.Wrap });
+            {
+                var row = new DockPanel { Margin=new Thickness(0,6,0,0) };
+                var undo = new Button { Content="撤销本次学习", Padding=new Thickness(8,4,8,4) };
+                DockPanel.SetDock(undo,Dock.Right);
+                undo.Click += async (_,_)=>await Change(()=>services.Book.Undo(proof.Session),"已撤销这一轮的证据。");
+                row.Children.Add(undo);
+                row.Children.Add(new TextBlock {Text=$"{proof.At.LocalDateTime:g}    {proof.Observation}",
+                    TextWrapping=TextWrapping.Wrap, VerticalAlignment=VerticalAlignment.Center});
+                Evidence.Children.Add(row);
+            }
     }
 
     private async Task Change(Func<Task> action,string message,bool clear=false)

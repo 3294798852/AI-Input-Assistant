@@ -38,7 +38,10 @@ internal partial class DraftWindow : Window
     private Target target;
     private CancellationTokenSource? writing;
     private bool closing;
-    internal event Action? Applied;
+    internal event Action<Feedback?,Preferences>? Applied;
+    internal Guid SessionId { get; set; } = Guid.NewGuid();
+    private readonly Attribution authors = new();
+    private Authorship nextAuthor;
     internal bool Busy => writing != null || generation != null || dictating;
 
     internal DraftWindow(Target target, Targets targets, Services services, Action openSettings, string? spoken = null)
@@ -57,6 +60,8 @@ internal partial class DraftWindow : Window
         SettingsChanged(services.Options, services.Options);
         services.Settings.Changed += SettingsChanged;
         InitReferences();
+        Body.PreviewTextInput += (_,_) => MarkNext(Authorship.Keyboard);
+        DataObject.AddPastingHandler(Body, (_,_) => MarkNext(Authorship.Paste));
         Closed += (_, _) =>
         {
             services.Settings.Changed -= SettingsChanged;
@@ -67,7 +72,26 @@ internal partial class DraftWindow : Window
         Loaded += (_, _) => { Body.Focus(); Body.CaretIndex = Body.Text.Length; };
     }
 
+    private void MarkNext(Authorship source)
+    {
+        nextAuthor=source;
+        Dispatcher.InvokeAsync(()=>nextAuthor=Authorship.Unknown,System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     public Task CleanVoice() => Revise(EditKind.Clean,new("",RequirementOrigin.Shortcut));
+
+    internal void LocalPreview()
+    {
+        var refs = ResolveReferences("");
+        var candidate = LocalEdits.Preview(Body.Text,refs);
+        if (candidate==null) return;
+        var request = draft.Prepare(EditKind.Clean,new("",RequirementOrigin.Shortcut));
+        var changes = Intent.Check(request,candidate with { Issues=[] });
+        draft.Accept(draft.Revision,request,candidate,changes with {Warnings=[..candidate.Issues,..changes.Warnings]});
+        usingPrivate=true;
+        ShowVersion();
+        Status.Text = "已根据本机记忆生成预览，可回到原话。";
+    }
 
     public void Hearing(bool active)
     {
@@ -144,6 +168,8 @@ internal partial class DraftWindow : Window
         Count.Text = new StringInfo(Body.Text).LengthInTextElements + " 字";
         if (!showing)
         {
+            foreach (var change in e.Changes.OrderBy(c=>c.Offset))
+                authors.Replace(change.Offset,change.RemovedLength,change.AddedLength,nextAuthor);
             dirty = true;
             review = null;
             Alert.Visibility = Visibility.Collapsed;
@@ -170,6 +196,8 @@ internal partial class DraftWindow : Window
     {
         showing = true;
         Body.Text = draft.Current.Text;
+        authors.Reset(Body.Text.Length,draft.Count==1 ? oral ? Authorship.Voice : Authorship.Host :
+            draft.Current.ModelText==draft.Current.Text ? Authorship.Model : Authorship.Unknown);
         dirty = false;
         showing = false;
         review = draft.Current.Review;
@@ -294,6 +322,9 @@ internal partial class DraftWindow : Window
         RefreshWrite();
         Status.Text = "正在核对原位置…";
         var text = Body.Text;
+        var prefs = services.Options;
+        Feedback? feedback = prefs.Learn ? new(SessionId,prefs.Context(target.App),draft.Current.Text,text,
+            draft.Original,draft.Current.ModelText!=null,authors.Capture(),draft.Current.Instructions,services.Book.Revision) : null;
         var handle = new WindowInteropHelper(this).Handle;
         Receipt receipt;
         try
@@ -311,7 +342,7 @@ internal partial class DraftWindow : Window
         if (receipt.Success)
         {
             Close();
-            Applied?.Invoke();
+            Applied?.Invoke(feedback,prefs);
             return;
         }
         if (receipt.State == WriteState.Unknown)

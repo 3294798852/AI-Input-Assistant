@@ -41,6 +41,41 @@ internal static partial class Program
                 edit.Focus();
                 edit.Select(3,scope.Length);
                 await Until(() => Targets.Foreground == form.Handle && edit.Focused);
+                if (args.Contains("--learning"))
+                {
+                    before=services.Options;
+                    await services.Settings.Save(before,before with {Project="样例项目",Learn=true});
+                    for (int trial=1;trial<=2;trial++)
+                    {
+                        edit.Text=trial==1 ? "请打开蓝图软件" : "更新蓝图软件配置";
+                        edit.SelectAll();
+                        await app.OnAction(UserAction.Edit);
+                        var panel=(DraftWindow)app.MainWindow;
+                        await Until(()=>panel.IsActive);
+                        panel.Body.Focus();
+                        panel.Body.Select(panel.Body.Text.IndexOf('图'),1);
+                        var composition=new System.Windows.Input.TextComposition(
+                            System.Windows.Input.InputManager.Current,panel.Body,"途");
+                        System.Windows.Input.TextCompositionManager.StartComposition(composition);
+                        Check(panel.Body.Text.Contains("蓝途软件",StringComparison.Ordinal),"M06 WPF text composition "+trial);
+                        Click(panel.Write);
+                        await Until(()=>!panel.Busy && services.Book.All.Any(x=>x.Evidence.Length==trial));
+                    }
+                    var term=services.Book.All.Single();
+                    Check(term.State==EntryState.Active && term.Key=="蓝途软件", "M06 promoted after two confirmed writes");
+                    await app.Last(true);
+                    Check(services.Book.All.Single().State==EntryState.Observing,"M11 undo removed second vote");
+                    if (args.Contains("--views"))
+                    {
+                        var memory=new MemoryWindow(services,"dotnet");
+                        memory.Show();
+                        memory.List.SelectedIndex=0;
+                        Capture(memory,"memory");
+                        memory.Close();
+                    }
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--voice"))
                 {
                     var speech = controlled.Speech(Protocol.CustomSpeech);

@@ -57,7 +57,8 @@ internal partial class DraftWindow
         Book.ToolTip = "切换项目、管理记忆或插入片段";
         var result = ResolveReferences(Instruction.Text);
         int count = result.Hits.Select(h=>h.Item.Id).Union(sent).Count();
-        ReferencesButton.Content = $"参考 {count}";
+        var suggestion = result.Hits.FirstOrDefault(x=>x.Alternative);
+        ReferencesButton.Content = suggestion!=null && suggestion.Item.Key.Length<=8 ? "建议 · "+suggestion.Item.Key : $"参考 {count}";
         ReferencesButton.ToolTip = "查看本次候选与已附加的记忆";
     }
 
@@ -69,6 +70,7 @@ internal partial class DraftWindow
         if (Busy) return;
         usingPrivate = true;
         int start = Body.SelectionStart;
+        MarkNext(Authorship.Memory);
         Body.SelectedText = text;
         Body.Select(Math.Min(Body.Text.Length,start+text.Length),0);
         Body.Focus();
@@ -107,6 +109,12 @@ internal partial class DraftWindow
                     Body.Select(option.Offset,option.Match.Length);
                     InsertSnippet(item.Key);
                 };
+                top.Items.Add(apply);
+            }
+            if (!hit.Conflict && LocalEdits.AsList(Body.Text,item) is string formatted)
+            {
+                var apply = new MenuItem { Header="在本机套用列表排版", IsEnabled=!Busy };
+                apply.Click+=(_,_)=> { Body.SelectAll(); InsertSnippet(formatted); };
                 top.Items.Add(apply);
             }
             var hide = new MenuItem {Header="本次不参考"};

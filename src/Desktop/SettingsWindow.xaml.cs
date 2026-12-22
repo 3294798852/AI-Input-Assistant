@@ -20,6 +20,11 @@ internal partial class SettingsWindow : Window
         SpeakKey.SelectedItem = prefs.SpeakKey;
         Offline.IsChecked = prefs.Offline;
         Share.IsChecked = prefs.ShareMemory;
+        Learn.IsChecked = prefs.Learn;
+        TermLearning.IsChecked = prefs.LearnKinds.Contains(MemoryKind.Term);
+        StyleLearning.IsChecked = prefs.LearnKinds.Contains(MemoryKind.Style);
+        FactLearning.IsChecked = prefs.LearnKinds.Contains(MemoryKind.Fact);
+        Observe.IsChecked = prefs.ObserveCorrections;
         Device.ItemsSource = new[] { new InputDevice(prefs.Device,prefs.Device == "" ? "系统默认麦克风" : "已选择的麦克风") };
         Device.SelectedIndex = 0;
         Hold.IsChecked = prefs.HoldToSpeak;
@@ -53,7 +58,12 @@ internal partial class SettingsWindow : Window
     private async void SaveOptions(object sender, RoutedEventArgs e)
     {
         var before = services.Options;
+        var kinds = new System.Collections.Generic.List<MemoryKind>();
+        if (TermLearning.IsChecked==true) kinds.Add(MemoryKind.Term);
+        if (StyleLearning.IsChecked==true) kinds.Add(MemoryKind.Style);
+        if (FactLearning.IsChecked==true) kinds.Add(MemoryKind.Fact);
         var next = before with { Offline = Offline.IsChecked == true,
+            Learn = Learn.IsChecked==true, LearnKinds=kinds.ToArray(), ObserveCorrections=Observe.IsChecked==true,
             ShareMemory = Share.IsChecked == true,
             Device = Device.SelectedValue as string ?? before.Device, HoldToSpeak = Hold.IsChecked == true,
             CleanSpeech = Clean.IsChecked == true, Preview = Preview.IsChecked == true,

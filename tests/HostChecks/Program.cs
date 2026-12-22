@@ -68,6 +68,21 @@ internal static partial class Program
                     Check(restored, $"W03 return from panel (host active={Targets.Foreground==host.Handle}, field focused={edit.Focused})");
                 }
                 if (args.Contains("--focus")) { code = 0; return; }
+                if (args.Contains("--observe"))
+                {
+                    edit.Text="前文   尾段";
+                    edit.Select(3,0);
+                    var here=await targets.CaptureAsync();
+                    Check((await targets.CommitAsync(here,"蓝图软件")).Success, "M10 verified range");
+                    var found=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    using var observation=await targets.WatchLastAsync((from,to)=>found.TrySetResult(from+"→"+to));
+                    edit.Select(4,1);
+                    edit.SelectedText="途";
+                    Check(await found.Task.WaitAsync(TimeSpan.FromSeconds(3))=="蓝图软件→蓝途软件",
+                        "M10 bounded correction suggestion without learning");
+                    code=0;
+                    return;
+                }
                 var saved = edit.Text;
                 var inserted = await targets.CommitAsync(caret, "版本 v2.1");
                 Check(inserted.Success && edit.Text == saved.Insert(4, "版本 v2.1"), "W01 insert and read back");

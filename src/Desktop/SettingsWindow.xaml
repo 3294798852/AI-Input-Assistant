@@ -35,6 +35,17 @@
                         <CheckBox x:Name="Offline" Content="仅本机模型文件，禁用所有 API 和已有本机服务"/>
                         <StackPanel x:Name="PrivacyOptions">
                             <CheckBox x:Name="Share" Content="允许附加记忆（每条记忆和对应方案还需分别授权）"/>
+                            <CheckBox x:Name="Learn" Content="从核对成功的本人输入和纠正中学习，证据仅存本机"/>
+                            <StackPanel IsEnabled="{Binding IsChecked,ElementName=Learn}" Margin="18,0,0,0">
+                                <WrapPanel>
+                                    <CheckBox x:Name="TermLearning" Content="术语写法"/>
+                                    <CheckBox x:Name="StyleLearning" Content="排版习惯"/>
+                                    <CheckBox x:Name="FactLearning" Content="项目关系"/>
+                                </WrapPanel>
+                                <CheckBox x:Name="Observe" Content="在支持的原生控件跟随刚写入的修正，最多 15 秒，仅作为建议"/>
+                                <TextBlock Text="可在“我的记忆”查看证据、纠正或删除。关闭学习后已存条目仍可使用。"
+                                           Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </StackPanel>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,10,0,0"
                                    Text="切换接收方需要重新授权。关闭方案会取消进行中的请求。已经发送的内容无法收回。"/>
