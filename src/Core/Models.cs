@@ -1,0 +1,173 @@
+using System.Text.RegularExpressions;
+
+namespace InputAssistant.Core;
+
+public enum Lane { Text, Speech }
+public enum Protocol
+{
+    Chat, Responses, Messages, CustomText, Gguf,
+    Transcriptions, CustomSpeech, Realtime, BailianStream, DoubaoStream, Zipformer
+}
+public enum Auth { None, Bearer, Header, DoubaoLegacy }
+public enum OutputShape { Text, Json, Schema }
+
+public sealed class AssistantException(string message) : Exception(message);
+
+public sealed record Connection(Guid Id, string Address, bool Exact = false, Auth Auth = Auth.None,
+    string Header = "", Guid? Credential = null, string AuxiliaryId = "")
+{
+    public bool SameReceiver(Connection next) => Address == next.Address && Exact == next.Exact &&
+        Auth == next.Auth && Header == next.Header && AuxiliaryId == next.AuxiliaryId;
+
+    public Uri Resolve(Protocol protocol)
+    {
+        if (!Uri.TryCreate(Address.Trim(), UriKind.Absolute, out var uri) || uri.UserInfo.Length != 0 ||
+            uri.Fragment.Length != 0 || Regex.IsMatch(uri.Query, @"(?i)(?:[?&])(?:key|token|api[-_]?key|access_token|authorization)="))
+            throw new AssistantException("请填写有效的服务地址，密钥请单独保存。");
+        bool stream = protocol.Streaming();
+        if (uri.Scheme != (stream ? "wss" : "https") && !(uri.IsLoopback && uri.Scheme == (stream ? "ws" : "http")))
+            throw new AssistantException(stream ? "实时服务需要 WSS，本机回环可用 WS。" : "远端需要 HTTPS，本机回环可用 HTTP。");
+        if (Auth == Auth.Header && (!Regex.IsMatch(Header, "^[A-Za-z0-9_-]+$") ||
+            Header.ToUpperInvariant() is "HOST" or "CONTENT-LENGTH" or "TRANSFER-ENCODING" or "CONNECTION" or "COOKIE"))
+            throw new AssistantException("请填写有效的认证请求头名。");
+        if (Auth == Auth.DoubaoLegacy && (protocol != Protocol.DoubaoStream || string.IsNullOrWhiteSpace(AuxiliaryId)))
+            throw new AssistantException("双头认证需要豆包应用 ID。");
+        string path = Exact ? "" : protocol switch
+        {
+            Protocol.Chat => "/chat/completions",
+            Protocol.Responses => "/responses",
+            Protocol.Messages => "/messages",
+            Protocol.Transcriptions => "/audio/transcriptions",
+            Protocol.Realtime => "/realtime",
+            _ => ""
+        };
+        if (path.Length == 0) return uri;
+        var builder = new UriBuilder(uri) { Path = uri.AbsolutePath.TrimEnd('/') + path };
+        return builder.Uri;
+    }
+}
+
+public sealed record Mapping
+{
+    public string Task { get; init; } = "task";
+    public string Source { get; init; } = "source";
+    public string Instruction { get; init; } = "instruction";
+    public string Audio { get; init; } = "audio";
+    public string Result { get; init; } = "/text";
+    public string Error { get; init; } = "/error";
+    public string Status { get; init; } = "";
+    public string Success { get; init; } = "ok";
+    public string Model { get; init; } = "model";
+    public string Hints { get; init; } = "";
+}
+
+public sealed record Verification(DateTimeOffset Time, long Milliseconds, string Mode);
+
+public sealed record ModelConfig(Guid Id, string Name, Guid ConnectionId, Protocol Protocol, string Model)
+{
+    public bool AllowInput { get; init; }
+    public bool AllowTerms { get; init; }
+    public bool AllowContext { get; init; }
+    public OutputShape Output { get; init; }
+    public Mapping Fields { get; init; } = new();
+    public int TimeoutSeconds { get; init; } = 90;
+    public int OutputLimit { get; init; }
+    public int InputByteLimit { get; init; }
+    public string Runtime { get; init; } = "";
+    public string Resource { get; init; } = "";
+    public string Language { get; init; } = "zh";
+    public string Version { get; init; } = "2023-06-01";
+    public Verification? Tested { get; init; }
+}
+
+public static class ProtocolRules
+{
+    public static Lane Lane(this Protocol p) => p switch
+    {
+        Protocol.Chat or Protocol.Responses or Protocol.Messages or Protocol.CustomText or Protocol.Gguf => Core.Lane.Text,
+        _ => Core.Lane.Speech
+    };
+    public static bool Managed(this Protocol p) => p is Protocol.Gguf or Protocol.Zipformer;
+    public static bool Streaming(this Protocol p) => p is Protocol.Realtime or Protocol.DoubaoStream or Protocol.BailianStream;
+}
+
+public sealed record Plan(ModelConfig Model, Connection Connection, Uri? Endpoint)
+{
+    public string Receiver => Endpoint == null ? "本机模型" : (Endpoint.IsLoopback ? "本机服务" : Endpoint.Host);
+    public static Plan Create(ModelConfig m, Connection c, bool offline)
+    {
+        if (m.ConnectionId != c.Id) throw new AssistantException("模型与接收方不匹配。");
+        if (string.IsNullOrWhiteSpace(m.Name)) throw new AssistantException("请输入方案名称。");
+        if (m.TimeoutSeconds < 1 || m.TimeoutSeconds > int.MaxValue / 1000 ||
+            m.OutputLimit < 0 || m.InputByteLimit < 0)
+            throw new AssistantException("超时需为正整数，容量不能为负数。");
+        if (offline && !m.Protocol.Managed()) throw new AssistantException("仅本机模式只允许直接载入模型文件。");
+        if (!m.Protocol.Managed() && !m.AllowInput) throw new AssistantException("请先授权此接收方处理本次输入。");
+        if (m.Protocol is not (Protocol.CustomText or Protocol.CustomSpeech or Protocol.DoubaoStream)
+            && string.IsNullOrWhiteSpace(m.Model)) throw new AssistantException("请填写模型、部署名或模型文件路径。");
+        if (m.Protocol == Protocol.Gguf && string.IsNullOrWhiteSpace(m.Runtime))
+            throw new AssistantException("请选择本机 llama-server.exe。");
+        if (m.Protocol == Protocol.DoubaoStream && string.IsNullOrWhiteSpace(m.Resource))
+            throw new AssistantException("请填写语音资源 ID。");
+        if (m.Protocol is Protocol.CustomSpeech or Protocol.CustomText)
+        {
+            var f = m.Fields;
+            string[] required = m.Protocol == Protocol.CustomSpeech ? [f.Audio] : [f.Task, f.Source, f.Instruction];
+            string[] names = [.. required, .. new[] { f.Model, f.Hints }.Where(x => x.Length > 0)];
+            if (names.Any(x => !Regex.IsMatch(x, @"^[\w.-]+$")) || names.Distinct().Count() != names.Length ||
+                !f.Result.StartsWith('/') || new[] { f.Error, f.Status }.Any(x => x.Length > 0 && !x.StartsWith('/')))
+                throw new AssistantException("自定义字段应彼此不同，响应路径应为 / 开头的 JSON Pointer。");
+        }
+        return new(m, c, m.Protocol.Managed() ? null : c.Resolve(m.Protocol));
+    }
+}
+
+public sealed record Preferences
+{
+    public Connection[] Connections { get; init; } = [];
+    public ModelConfig[] Models { get; init; } = [];
+    public Guid? Editor { get; init; }
+    public Guid? Recognizer { get; init; }
+    public bool Offline { get; init; }
+    public string Project { get; init; } = "";
+    public bool Learn { get; init; }
+    public bool ObserveCorrections { get; init; }
+    public bool HoldToSpeak { get; init; }
+    public bool Preview { get; init; } = true;
+    public bool CleanSpeech { get; init; } = true;
+    public string Device { get; init; } = "";
+    public char EditKey { get; init; } = 'E';
+    public char SpeakKey { get; init; } = 'D';
+    public Guid? Active(Lane lane) => lane == Lane.Text ? Editor : Recognizer;
+    public Preferences Select(Lane lane, Guid? id) => lane == Lane.Text ? this with { Editor = id } : this with { Recognizer = id };
+    public Plan? Resolve(Lane lane)
+    {
+        if (Active(lane) is not Guid id) return null;
+        var m = Models.SingleOrDefault(x => x.Id == id && x.Protocol.Lane() == lane);
+        var c = Connections.SingleOrDefault(x => x.Id == m?.ConnectionId);
+        if (m == null || c == null) throw new AssistantException("方案引用的模型或接收方已移除。");
+        return Plan.Create(m, c, Offline);
+    }
+    public Preferences Remove(Guid id)
+    {
+        var models = Models.Where(x => x.Id != id).ToArray();
+        return this with { Models = models, Connections = Connections.Where(c => models.Any(m => m.ConnectionId == c.Id)).ToArray(),
+            Editor = Editor == id ? null : Editor, Recognizer = Recognizer == id ? null : Recognizer };
+    }
+    public Preferences SaveModel(ModelConfig model, Connection connection)
+    {
+        var old = Connections.SingleOrDefault(c => c.Id == connection.Id);
+        if (old != null && !old.SameReceiver(connection))
+            throw new AssistantException("目的地或鉴权方式变更，请新建连接并重新授权。");
+        var models = Models.Where(x => x.Id != model.Id).Append(model).ToArray();
+        return (this with { Models = models, Connections = Connections.Where(c => c.Id != connection.Id &&
+            models.Any(m => m.ConnectionId == c.Id)).Append(connection).ToArray() }).Select(model.Protocol.Lane(), model.Id);
+    }
+}
+
+public interface ICredentials
+{
+    string Get(Guid id);
+    void Put(Guid id, string secret);
+    void Delete(Guid id);
+}
