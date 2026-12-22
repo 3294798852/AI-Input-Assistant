@@ -2,14 +2,14 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel Margin="16">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+        <DockPanel x:Name="Choices" DockPanel.Dock="Top" Margin="0,0,0,12">
             <Button DockPanel.Dock="Right" Content="关闭此功能" Margin="8,0,0,0" Click="Disable"/>
             <Button DockPanel.Dock="Right" Content="新建方案" Margin="8,0,0,0" Click="Add"/>
             <ComboBox x:Name="Saved" DisplayMemberPath="Name" SelectionChanged="LoadModel" AutomationProperties.Name="已有方案"/>
         </DockPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="保存并启用" Click="Save"/>
-            <Button x:Name="TestButton" DockPanel.Dock="Right" Content="测试已存配置" Click="Test" Margin="0,0,8,0"/>
+            <Button x:Name="TestButton" DockPanel.Dock="Right" Content="测试当前方案" Click="Test" Margin="0,0,8,0"/>
             <Button x:Name="RemoveButton" HorizontalAlignment="Left" Content="删除方案" Click="Remove"/>
         </DockPanel>
         <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

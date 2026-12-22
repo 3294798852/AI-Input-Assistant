@@ -241,9 +241,11 @@ internal partial class DraftWindow : Window
     private void Compare(object sender, RoutedEventArgs e)
     {
         if (review == null || Busy) return;
-        var dialog = new ReviewWindow(Body.Text, review) { Owner = this };
-        if (dialog.ShowDialog() != true) return;
-        draft.Manual(dialog.Result);
+        var dialog = new ReviewWindow(draft.Current.Text, review) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.Result==Body.Text) return;
+        var last = draft.Prepare(EditKind.Edit,new("还原勾选项",RequirementOrigin.Shortcut));
+        var updated = Intent.Check(last,new(dialog.Result,[],[]),draft.Original);
+        draft.Manual(dialog.Result,updated);
         ShowVersion();
         Status.Text = "已还原所选修改。";
     }
@@ -285,7 +287,8 @@ internal partial class DraftWindow : Window
             Status.Text = $"正在使用 {plan.Receiver} 改稿…";
             var answer = await services.Editor.Edit(plan, request, cts.Token);
             cts.Token.ThrowIfCancellationRequested();
-            var result = await Task.Run(() => Intent.Check(request, answer), cts.Token);
+            string original = draft.Original;
+            var result = await Task.Run(() => Intent.Check(request, answer, original), cts.Token);
             cts.Token.ThrowIfCancellationRequested();
             result = result with {Warnings=[..result.Warnings, ..refs.CheckTerms(answer.Text)]};
             if (!draft.Accept(revision, request, answer, result)) return;

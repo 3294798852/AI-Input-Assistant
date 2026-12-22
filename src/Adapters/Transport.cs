@@ -8,15 +8,20 @@ namespace InputAssistant.Adapters;
 
 public sealed class Transport : IDisposable
 {
-    private readonly ICredentials keys;
+    private readonly Func<Guid,string> readKey;
     private readonly HttpClient client;
     private readonly HttpMessageInvoker sockets;
     private readonly HttpClient? direct;
     private readonly HttpMessageInvoker directSockets;
 
-    public Transport(ICredentials keys, HttpMessageHandler? handler = null)
+    public Transport(ICredentials keys, HttpMessageHandler? handler = null) : this(keys.Get,handler) { }
+
+    public static Transport Preview(Guid id, string key) =>
+        new(requested => requested==id ? key : throw new AssistantException("试跑凭据与连接不匹配。"),null);
+
+    private Transport(Func<Guid,string> readKey, HttpMessageHandler? handler)
     {
-        this.keys = keys;
+        this.readKey = readKey;
         client = new(handler ?? Handler()) { Timeout = Timeout.InfiniteTimeSpan };
         sockets = new(Handler());
         if (handler==null) direct = new(Handler(false)) { Timeout = Timeout.InfiniteTimeSpan };
@@ -36,7 +41,7 @@ public sealed class Transport : IDisposable
         if (connection.Auth != Auth.None)
         {
             if (connection.Credential == null) throw new AssistantException("请先为此连接填写凭据。");
-            string key = keys.Get(connection.Credential.Value);
+            string key = readKey(connection.Credential.Value);
             switch (connection.Auth)
             {
                 case Auth.Bearer: add("Authorization", "Bearer " + key); break;

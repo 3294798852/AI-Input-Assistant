@@ -43,22 +43,25 @@ internal sealed partial class Services : IDisposable
         };
     }
 
-    public async Task<string> Probe(Plan plan, CancellationToken token)
+    public async Task<string> Probe(Plan plan, CancellationToken token, string? unsavedKey = null)
     {
+        using var preview = unsavedKey == null ? null : Transport.Preview(plan.Connection.Credential!.Value,unsavedKey);
         if (plan.Model.Protocol.Lane() == Lane.Speech)
         {
             var job = new SpeechJob(plan, []);
             using var tape = new AudioTape(job);
             tape.Append(Synthetic(job.Rate));
             tape.Finish();
-            var value = await Task.Run(() => Speech.Recognize(job, tape, null, token),token);
+            using var speech = preview == null ? null : new SpeechBackend(preview);
+            var value = await Task.Run(() => (speech ?? Speech).Recognize(job, tape, null, token),token);
             if (!value.Text.Contains("蓝图",StringComparison.Ordinal))
                 throw new AssistantException("已得到转写，但未保留“蓝图”。结果为“" + value.Text + "”");
             return value.Text;
         }
         var request = new Draft("项目暂定周二交付 v2.1。").Prepare(EditKind.Edit,
             new("把周二改为周四，其余原样保留。", RequirementOrigin.Shortcut));
-        var result = await Editor.Edit(plan, request, token);
+        var editor = preview == null ? Editor : new TextBackend(preview,local);
+        var result = await editor.Edit(plan, request, token);
         if (result.Text != "项目暂定周四交付 v2.1。")
             throw new AssistantException("服务可达，例句未按要求完成。返回稿为“" + result.Text + "”");
         return result.Text;

@@ -5,7 +5,11 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="20,18">
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock FontSize="20" FontWeight="SemiBold" Text="核对改稿"/>
+            <DockPanel>
+                <CheckBox x:Name="FromStart" DockPanel.Dock="Right" Content="与原稿对照" Margin="8,0,0,0"
+                          VerticalAlignment="Center" Click="SwitchBase"/>
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="核对改稿"/>
+            </DockPanel>
             <ScrollViewer MaxHeight="134" VerticalScrollBarVisibility="Auto" Margin="0,8">
                 <TextBlock x:Name="Issues" TextWrapping="Wrap" Foreground="#87430C"/>
             </ScrollViewer>

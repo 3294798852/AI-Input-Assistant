@@ -48,7 +48,7 @@ public sealed partial class Targets
         Receipt result;
         try
         {
-            if (!original.Native)
+            if (!original.DirectWrite)
             {
                 var watch = Stopwatch.StartNew();
                 while ((Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12) || Hotkeys.IsDown(0x10)
@@ -70,7 +70,7 @@ public sealed partial class Targets
             current = null; // Serialized take. Once issued, a timeout cannot cause a second write.
             last = null;
             issued = true;
-            if (original.Native) ReplaceNative(original.Focus, text);
+            if (original.DirectWrite) ReplaceNative(original.Focus, text);
             else if (!Inject(prepared, text))
                 throw new InvalidOperationException("键盘事件未完整发出。");
             result = ReadBack(original, text, undo);

@@ -22,11 +22,27 @@ public sealed class EditingTests
     [DataRow(@"Node.js v2.1 的 API 超时 500 ms，路径 D:\项目\测试", @"node.js v2.2 的 API 超时 500 s，路径 D:\项目\示例", @"D:\项目\测试")]
     [DataRow("周二，不，改周四", "周四", "改口")]
     [DataRow("周二给方案，周四上线", "周四上线", "周二")]
+    [DataRow("周二给方案，周四上线", "周四给方案，周二上线", "归属")]
     public void I03To06WarningsKeepTheEvidence(string s, string changed, string marker)
     {
         var request = new Draft(s).Prepare(EditKind.Clean, new("", RequirementOrigin.Keyboard));
         var proof = Intent.Check(request, new(changed, [], []));
         Assert.IsTrue(proof.Warnings.Any(w => w.Contains(marker)));
+    }
+
+    [TestMethod]
+    public void I01And07KeepClearCommandsAndSurfaceEarlierChangesOnACut()
+    {
+        Assert.IsFalse(Intent.NeedsCleaning("请列出三种原因，先别改代码。"));
+        Assert.IsTrue(Intent.NeedsCleaning("重试改成三次，等下，先别改代码。"));
+        const string original = "项目暂定周二交付 v2.1。";
+        var edit = new Draft("项目暂定周四交付 v2.1。").Prepare(EditKind.Edit,new("缩短",RequirementOrigin.Keyboard));
+        var answer = new Candidate("暂定周四交付 v2.1。",[],[]);
+        var result = Intent.Check(edit,answer,original);
+        Assert.IsTrue(result.Warnings.Any(x=>x.Contains("周二")));
+        Assert.AreEqual(original,result.Original);
+        Assert.IsFalse(result.Changes.Any(x=>x.Before.Contains('二')));
+        Assert.IsTrue(Differences.Between(result.Original!,answer.Text).Any(x=>x.Before.Contains('二')));
     }
 
     [TestMethod]

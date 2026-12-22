@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading.Channels;
 
 namespace InputAssistant.Core;
@@ -32,6 +33,8 @@ public sealed class AudioTape : IDisposable
     private byte[]? current;
     private int fill;
     private bool signal;
+    private int peak;
+    public int Peak => Volatile.Read(ref peak);
     private AssistantException? error;
     public int Rate { get; }
     public int Bytes { get; private set; }
@@ -58,7 +61,6 @@ public sealed class AudioTape : IDisposable
         if ((data.Length & 1) != 0) throw new AssistantException("音频帧不完整。");
         if (data.Length > int.MaxValue - Bytes - 44 || limit > 0 && Bytes + data.Length + (Streamed ? 0 : 44) > limit)
             throw new AssistantException("录音超过此方案的单次容量，已停止，未提交残稿。请分段听写。");
-        if (!signal) signal = data.ContainsAnyExcept((byte)0);
         while (!data.IsEmpty)
         {
             current ??= ArrayPool<byte>.Shared.Rent(size);
@@ -75,6 +77,11 @@ public sealed class AudioTape : IDisposable
     {
         if (current == null) return;
         var block = current.AsMemory(0, fill);
+        int amplitude = 0;
+        foreach (short pcm in MemoryMarshal.Cast<byte,short>(block.Span))
+            amplitude = Math.Max(amplitude,Math.Abs((int)pcm));
+        signal |= amplitude != 0;
+        Volatile.Write(ref peak,amplitude);
         frames.Add(current);
         current = null;
         fill = 0;

@@ -36,6 +36,35 @@ internal static partial class Program
                 var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled") { AllowInput = true };
                 var before = services.Options;
                 await services.Settings.Save(before, before.SaveModel(model,c));
+                if (args.Contains("--profiles"))
+                {
+                    controlled.RequireTrialKey = true;
+                    var snapshot = services.Options;
+                    string note = "";
+                    var pane = new ModelPane();
+                    pane.Init(services,Lane.Text,x=>note=x);
+                    pane.Authentication.SelectedIndex = (int)Auth.Bearer;
+                    pane.Secret.Password = "synthetic-trial";
+                    pane.InputPermission.IsChecked = true;
+                    await pane.PreviewTest(message => message.Contains(controlled.Address) && !message.Contains("synthetic-trial"));
+                    Check(note.StartsWith("试跑通过",StringComparison.Ordinal) && controlled.ChatCount==1,
+                        "B01 draft connection with transient key · "+note);
+                    pane.Address.Text += "/changed";
+                    Check(pane.Secret.Password.Length==0 && pane.InputPermission.IsChecked!=true,
+                        "B09 address reset cleared trial permission and secret");
+                    var speech = controlled.Speech(Protocol.CustomSpeech);
+                    var audio = new ModelPane();
+                    audio.Init(services,Lane.Speech,x=>note=x);
+                    audio.Address.Text = speech.Endpoint!.AbsoluteUri;
+                    audio.Model.Text = speech.Model.Model;
+                    audio.Map.Text = System.Text.Json.JsonSerializer.Serialize(speech.Model.Fields);
+                    audio.InputPermission.IsChecked = true;
+                    await audio.PreviewTest(message => message.Contains(controlled.Address));
+                    Check(note.Contains("试跑通过") && note.Contains("蓝图") && ReferenceEquals(snapshot,services.Options),
+                        "B01 speech trial with no mic, active profiles unchanged · "+note);
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--web"))
                 {
                     Console.WriteLine("READY");

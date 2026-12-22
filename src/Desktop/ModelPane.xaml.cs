@@ -23,10 +23,16 @@ internal partial class ModelPane : UserControl
     private ModelConfig? saved;
     private Connection? existing;
     private CancellationTokenSource? test;
+    private Guid draftModel, draftConnection, draftKey;
+    private (Plan Plan,Verification Result)? verified;
     private Preset Selected => (Preset)PresetBox.SelectedItem;
     private static Visibility See(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-    public ModelPane() => InitializeComponent();
+    public ModelPane()
+    {
+        InitializeComponent();
+        Secret.PasswordChanged += (_,_) => verified = null;
+    }
 
     public void Init(Services services, Lane lane, Action<string> say)
     {
@@ -69,6 +75,10 @@ internal partial class ModelPane : UserControl
     {
         updating = true;
         saved = m;
+        verified = null;
+        draftModel = Guid.NewGuid();
+        draftConnection = Guid.NewGuid();
+        draftKey = Guid.NewGuid();
         existing = services.Options.Connections.FirstOrDefault(c => c.Id == m?.ConnectionId);
         var p = choice ?? (m == null ? (Preset)PresetBox.Items[0] :
             Preset.All.FirstOrDefault(x => x.Protocol == m.Protocol && x.Address == existing?.Address)
@@ -112,8 +122,9 @@ internal partial class ModelPane : UserControl
             Protocol.CustomSpeech or Protocol.CustomText => "模型名（可留空）",
             _ => "模型名或部署 ID"
         };
-        History.Text = m?.Tested is { } v ? $"上次测试   {v.Time.LocalDateTime:g}    {v.Mode}    {v.Milliseconds} ms" : "此配置尚未通过调用测试";
-        TestButton.IsEnabled = RemoveButton.IsEnabled = m != null;
+        History.Text = m?.Tested is { } v ? $"已存方案上次测试   {v.Time.LocalDateTime:g}    {v.Mode}    {v.Milliseconds} ms" :
+            m == null ? "可以先用合成样例试跑，保存后启用。" : "此方案没有已保存的测试记录。";
+        RemoveButton.IsEnabled = m != null;
         Scroller.ScrollToTop();
         updating = false;
         PreviewConnection();
@@ -167,31 +178,43 @@ internal partial class ModelPane : UserControl
     private static int Number(TextBox box) =>
         int.TryParse(box.Text, out int result) ? result : throw new AssistantException("请检查超时与容量数字。");
 
+    private Plan ReadPlan()
+    {
+        var c = ReadConnection();
+        var protocol = Selected.Protocol;
+        bool reuse = existing?.SameReceiver(c) == true;
+        using var inputKey = Secret.SecurePassword;
+        Guid? write = c.Auth != Auth.None && inputKey.Length > 0 ? draftKey : null;
+        if (reuse && write == null) c = existing!;
+        else c = c with { Id = draftConnection, Credential = write };
+        if (c.Auth != Auth.None && c.Credential == null) throw new AssistantException("此接收方需要单独填写密钥。");
+        var map = MappingSection.Visibility == Visibility.Visible ?
+            JsonSerializer.Deserialize<Mapping>(Map.Text, new JsonSerializerOptions { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+                RespectNullableAnnotations = true }) ?? throw new JsonException() : new Mapping();
+        var model = new ModelConfig(saved?.Id ?? draftModel, TitleBox.Text.Trim(), c.Id, protocol, Model.Text.Trim())
+        {
+            Runtime = Exe.Text.Trim(), Output = (OutputShape)Format.SelectedIndex, Fields = map,
+            AllowInput = InputPermission.IsChecked == true, AllowTerms = Terms.IsChecked == true,
+            AllowContext = lane == Lane.Text && BackgroundPermission.IsChecked == true,
+            Resource = Resource.Text.Trim(), Version = ApiVersion.Text.Trim(), Language = LanguageCode.Text.Trim(),
+            TimeoutSeconds = Number(Timeout), OutputLimit = Number(OutputLimit), InputByteLimit = Number(ByteLimit)
+        };
+        return Plan.Create(model,c,services.Options.Offline);
+    }
+
     private async void Save(object sender, RoutedEventArgs e)
     {
         try
         {
             var before = services.Options;
-            var c = ReadConnection();
-            var protocol = Selected.Protocol;
+            var plan = ReadPlan();
+            var c = plan.Connection;
+            var model = plan.Model;
             bool reuse = existing?.SameReceiver(c) == true;
-            Guid? write = c.Auth != Auth.None && Secret.SecurePassword.Length > 0 ? Guid.NewGuid() : null;
-            if (reuse && write == null) c = existing!;
-            else c = c with { Id = Guid.NewGuid(), Credential = write };
-            if (c.Auth != Auth.None && c.Credential == null) throw new AssistantException("此接收方需要单独填写密钥。");
-            var map = MappingSection.Visibility == Visibility.Visible ?
-                JsonSerializer.Deserialize<Mapping>(Map.Text, new JsonSerializerOptions { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-                    RespectNullableAnnotations = true }) ?? throw new JsonException() : new Mapping();
-            var model = new ModelConfig(saved?.Id ?? Guid.NewGuid(), TitleBox.Text.Trim(), c.Id, protocol, Model.Text.Trim())
-            {
-                Runtime = Exe.Text.Trim(), Output = (OutputShape)Format.SelectedIndex, Fields = map,
-                AllowInput = InputPermission.IsChecked == true, AllowTerms = Terms.IsChecked == true,
-                AllowContext = lane == Lane.Text && BackgroundPermission.IsChecked == true,
-                Resource = Resource.Text.Trim(), Version = ApiVersion.Text.Trim(), Language = LanguageCode.Text.Trim(),
-                TimeoutSeconds = Number(Timeout), OutputLimit = Number(OutputLimit), InputByteLimit = Number(ByteLimit)
-            };
-            var plan = Plan.Create(model, c, before.Offline);
-            if (saved != null && model == saved with { Tested = null }) model = saved;
+            var protocol = model.Protocol;
+            Guid? write = c.Credential == draftKey ? draftKey : null;
+            if (verified?.Plan == plan) model = model with { Tested = verified.Value.Result };
+            else if (saved != null && model == saved with { Tested = null }) model = saved;
             if (!reuse && !protocol.Managed() && MessageBox.Show(Window.GetWindow(this),
                 $"{plan.Endpoint}\n{model.Protocol}   ·   {model.Model}\n\n" +
                 (lane == Lane.Text ? "仅在发起改稿时提交正文和要求。" : "听写或口述要求时提交录音。") +
@@ -236,38 +259,44 @@ internal partial class ModelPane : UserControl
     private async void Test(object sender, RoutedEventArgs e)
     {
         if (test != null) { CancelTest(); return; }
-        if (saved == null || existing == null) return;
+        await PreviewTest(message => MessageBox.Show(Window.GetWindow(this), message,
+            "测试当前方案", MessageBoxButton.OKCancel,MessageBoxImage.Information) == MessageBoxResult.OK);
+    }
+
+    internal async Task PreviewTest(Func<string,bool> confirm)
+    {
         using var cts = new CancellationTokenSource();
         try
         {
-            var before = services.Options;
-            var m = saved;
-            var c = existing;
-            var plan = Plan.Create(m,c,before.Offline);
-            if (MessageBox.Show(Window.GetWindow(this), $"{m.Name}  ·  {m.Model}\n{plan.Endpoint?.ToString() ?? plan.Receiver}\n" +
+            var plan = ReadPlan();
+            var m = plan.Model;
+            if (!confirm($"{m.Name}  ·  {m.Model}\n{plan.Endpoint?.ToString() ?? plan.Receiver}\n" +
                 (lane == Lane.Text ? "将“项目暂定周二交付 v2.1。”改为周四。" : "发送合成测试音频，不使用麦克风。") +
-                "\n仅使用已保存配置，调用服务可能计费。", "测试配置", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                (plan.Connection.AllowPlaintext ? "\n此连接未加密，内容与密钥可能被读取。" : "") +
+                (m.Protocol.Managed() ? "" : "\n调用服务可能计费。") + "\n试跑不会保存或切换方案。")) return;
             test = cts;
+            verified = null;
             say("正在测试 " + plan.Receiver);
-            Saved.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = RemoveButton.IsEnabled = false;
+            Choices.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = RemoveButton.IsEnabled = false;
             TestButton.Content = "取消测试";
             long start = Stopwatch.GetTimestamp();
-            string output = await services.Probe(plan, cts.Token);
+            string output = await services.Probe(plan, cts.Token,
+                plan.Connection.Credential == draftKey ? Secret.Password : null);
             cts.Token.ThrowIfCancellationRequested();
             long elapsed = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             string proof = $"{m.Protocol} · {(lane == Lane.Text ? m.Output.ToString() : "识别")}";
-            var verified = m with { Tested = new(DateTimeOffset.UtcNow, elapsed, proof) };
-            await Persist(before, before with { Models = before.Models.Select(x => x.Id == m.Id ? verified : x).ToArray() },
-                $"通过   {plan.Receiver} · {proof} · {elapsed} ms   {output}");
+            verified = (plan,new(DateTimeOffset.UtcNow,elapsed,proof));
+            say($"试跑通过   {plan.Receiver} · {proof} · {elapsed} ms   {output}  保存并启用后生效。");
         }
         catch (OperationCanceledException) { say("已取消测试。"); }
         catch (AssistantException ex) { say(ex.Message); }
+        catch (JsonException) { say("请核对字段映射的 JSON 和字段名。"); }
         finally
         {
             test = null;
-            Saved.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = true;
+            Choices.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = true;
             RemoveButton.IsEnabled = saved != null;
-            TestButton.Content = "测试已存配置";
+            TestButton.Content = "测试当前方案";
         }
     }
     private void Choose(object sender, RoutedEventArgs e)

@@ -85,6 +85,7 @@ public partial class App
                 if (notice == bar && !stopping && !cancelled) bar.SetText($"{action}中  ·  {plan.Receiver}");
             }), caption);
         listening = turn;
+        bar.ShowMeter(turn.Audio);
         if (fromKey && prefs.HoldToSpeak)
         {
             held.Tick += HeldKey;

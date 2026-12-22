@@ -12,7 +12,9 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         if (args.Contains("--model") && args.Contains("--offline")) return LocalFixture(args).GetAwaiter().GetResult();
+        if (args.Contains("--serve")) return Controlled.Serve().GetAwaiter().GetResult();
         if (args.Contains("--lifecycle")) return Lifecycle().GetAwaiter().GetResult();
+        if (args.Contains("--notepad")) return Task.Run(()=>NotepadCheck(args.Contains("--multiline"))).GetAwaiter().GetResult();
         if (args.Contains("--code")) return CodeCheck().GetAwaiter().GetResult();
         if (args.Contains("--speech")) return SpeechChecks().GetAwaiter().GetResult();
         if (args.Contains("--workflow")) return Workflow(args);

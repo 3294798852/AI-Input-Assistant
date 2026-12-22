@@ -22,6 +22,8 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         int Start, string Left, string Right, TextPatternRange? Range = null)
     {
         internal bool Native => Range is null;
+        internal bool RichEdit { get; init; }
+        internal bool DirectWrite => Native || RichEdit;
         internal bool Mirrored { get; init; }
     }
 
@@ -157,7 +159,13 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         identity += ":" + string.Join('.', element.GetRuntimeId());
         return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected,
             app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : "",PreviewOnly:true),
-            top, handle, identity, -1, left, right, range.Clone()) {Mirrored=element.Current.ClassName=="native-edit-context"};
+            top, handle, identity, -1, left, right, range.Clone())
+        {
+            Mirrored = element.Current.ClassName=="native-edit-context",
+            // RichEdit has native replacement but UIA supplies its exact ranges and line boundaries.
+            RichEdit = element.Current.NativeWindowHandle==(int)handle &&
+                name.ToUpperInvariant() is "RICHEDIT20W" or "RICHEDIT50W" or "RICHEDITD2D" or "RICHEDITD2DPT"
+        };
     }
 
     private static string Side(TextPatternRange range, bool left)

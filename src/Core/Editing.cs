@@ -13,7 +13,7 @@ public sealed record Candidate(string Text, string[] Issues, Evidence[] Revision
 {
     public Hint[] Attached { get; init; } = [];
 }
-public sealed record Review(string[] Warnings, IReadOnlyList<ChangeSpan> Changes);
+public sealed record Review(string[] Warnings, IReadOnlyList<ChangeSpan> Changes, string? Original = null);
 public interface ITextBackend
 {
     Task<Candidate> Edit(Plan plan, EditRequest request, CancellationToken token);
@@ -29,7 +29,7 @@ public sealed class Draft(string original = "")
     public DraftVersion Current => versions[^1];
     public int Count => versions.Count;
     public int Revision { get; private set; }
-    public void Manual(string text)
+    public void Manual(string text, Review? review = null)
     {
         if (text == Current.Text) return;
         if (versions.Count == 1 && Original.Length == 0)
@@ -37,7 +37,7 @@ public sealed class Draft(string original = "")
             Original = text;
             versions[0] = new(text, []);
         }
-        else versions.Add(new(text, Current.Instructions, ModelText: Current.ModelText));
+        else versions.Add(new(text, Current.Instructions, review, Current.ModelText));
         Revision++;
     }
     public EditRequest Prepare(EditKind task, Requirement input, Hint[]? hints = null)
@@ -70,9 +70,9 @@ public sealed class Draft(string original = "")
 public static partial class Intent
 {
     private const RegexOptions Safe = RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
-    [GeneratedRegex("""https?://[^\s，。！；]+|[a-zA-Z]:[\\/][^\s，。！？；]+|[A-Za-z][a-zA-Z0-9_.@+/-]*|星期[一二三四五六日天]|周[一二三四五六日天]|(?:[零〇一二两三四五六七八九十百千万亿]+|\d+(?:[.,:]\d+)*)(?:\s*(?:ms|kg|MB|GB|秒|分钟|年|月|日|天|周|点|元|美元|万|亿|%|％|次|倍|人|个|号|公里))?|不超过|不得|不再|不要|不是|不能|不能少于|不低于|不|别|没有|尚未|还没|没|未|禁止|只|最多|至少|仍待|待定|暂定|可能|是否|预计|一定|务必|保证""", Safe)]
+    [GeneratedRegex("""https?://[^\s，。！；]+|[a-zA-Z]:[\\/][^\s，。！？；]+|[A-Za-z][a-zA-Z0-9_.@+/-]*|星期[一二三四五六日天]|周[一二三四五六日天]|前天|昨天|今天|明天|后天|本周|这周|下周|上周|上午|下午|今晚|明早|月底|月初|(?:[零〇一二两三四五六七八九十百千万亿]+|\d+(?:[.,:]\d+)*)(?:\s*(?:ms|kg|MB|GB|秒|分钟|年|月|日|天|周|点|元|美元|万|亿|%|％|次|倍|人|个|号|公里))?|不超过|不得|不再|不要|不是|不能|不能少于|不低于|不|别|没有|尚未|还没|没|未|禁止|只|最多|至少|仍待|待定|暂定|可能|是否|预计|一定|务必|保证""", Safe)]
     private static partial Regex Protected();
-    [GeneratedRegex("""(?:嗯+|呃+|那个那个|然后然后|改为|说错|不对|，不，|改成|重来|先别|取消刚才)""", Safe)]
+    [GeneratedRegex("""(?:嗯+|呃+|那个那个|然后然后|改为|说错|不对|，不，|改成|重来|等下[，, ]+(?:先|不|其实)|取消刚才)""", Safe)]
     private static partial Regex CleanupSignal();
     [GeneratedRegex(@"[，。！？；、,;!\r\n]+", Safe)]
     private static partial Regex Clause();
@@ -91,8 +91,10 @@ public static partial class Intent
             foreach (Match fact in Protected().Matches(sentence))
             {
                 if (char.IsAsciiLetter(fact.Value[0]) || !Quantity().IsMatch(fact.Value)) continue;
-                string subject = sentence[..fact.Index].Trim();
-                if (subject.Length > 12) subject = subject[^12..];
+                var prefix = sentence.AsSpan(0,fact.Index).Trim();
+                var suffix = sentence.AsSpan(fact.Index+fact.Length).Trim();
+                string subject = prefix.Length>0 ? prefix[Math.Max(0,prefix.Length-12)..].ToString()
+                    : suffix[..Math.Min(12,suffix.Length)].ToString();
                 if (!result.TryGetValue(fact.Value, out var list)) result.Add(fact.Value, list = []);
                 list.Add(subject);
             }
@@ -100,13 +102,14 @@ public static partial class Intent
         return result;
     }
 
-    public static Review Check(EditRequest request, Candidate candidate)
+    public static Review Check(EditRequest request, Candidate candidate, string? original = null)
     {
         if (string.IsNullOrWhiteSpace(candidate.Text) || candidate.Text.Contains('\0'))
             throw new AssistantException("服务没有返回可用成稿。");
         var changes = Differences.Between(request.Source, candidate.Text);
         var warnings = new List<string>();
-        var remaining = Facts(candidate.Text).CountBy(x => x).ToDictionary();
+        var facts = Facts(candidate.Text);
+        var remaining = facts.CountBy(x => x).ToDictionary();
         var removed = new List<string>();
         foreach (var item in request.Protected)
         {
@@ -146,6 +149,21 @@ public static partial class Intent
         }
         foreach (var issue in candidate.Issues.Where(x => !string.IsNullOrWhiteSpace(x)))
             warnings.Add("模型提示　" + issue);
-        return new(warnings.Distinct().ToArray(), changes);
+        if (original==request.Source || string.IsNullOrEmpty(original)) original=null;
+        if (original!=null && original!=candidate.Text)
+        {
+            // Compare the original locally. Never add previous drafts to the model request.
+            var initial = Facts(original);
+            if (!initial.SequenceEqual(request.Protected))
+            {
+                var delta = initial.CountBy(x=>x).ToDictionary();
+                foreach (var fact in facts) delta[fact]=delta.GetValueOrDefault(fact)-1;
+                var lost = delta.Where(x=>x.Value>0).Select(x=>x.Key).Except(removed).ToArray();
+                var gained = delta.Where(x=>x.Value<0).Select(x=>x.Key).Except(added).ToArray();
+                if (lost.Length>0) warnings.Add("相比原稿已去掉或更换　"+string.Join("、",lost));
+                if (gained.Length>0) warnings.Add("相比原稿已增加或更换　"+string.Join("、",gained));
+            }
+        }
+        return new(warnings.Distinct().ToArray(), changes,original);
     }
 }
