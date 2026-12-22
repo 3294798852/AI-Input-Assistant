@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.pdf binary
+output/*.html -text
+研究记录/results.csv -text
+研究记录/results.json -text
