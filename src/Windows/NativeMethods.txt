@@ -1,0 +1,12 @@
+GetForegroundWindow
+GetGUIThreadInfo
+GetWindowThreadProcessId
+GetClassName
+IsWindow
+IsWindowEnabled
+SetForegroundWindow
+RegisterHotKey
+UnregisterHotKey
+GetAsyncKeyState
+GetClipboardSequenceNumber
+GetClipboardOwner

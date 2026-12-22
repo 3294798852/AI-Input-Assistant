@@ -1,0 +1,192 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+using System.Windows.Automation.Text;
+using InputAssistant.Core;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
+
+namespace InputAssistant.Windows;
+
+// All AutomationElement/TextPatternRange objects stay on the same MTA thread.
+public sealed partial class Targets : ITargetAccess, IDisposable
+{
+    private readonly BlockingCollection<Action> queue = new();
+    private readonly Thread worker;
+    private Snapshot? current;
+    private const int Context = 24;
+
+    private sealed record Snapshot(Target Target, nint Top, nint Focus, string Identity,
+        int Start, string Left, string Right, TextPatternRange? Range = null)
+    {
+        internal bool Native => Range is null;
+    }
+
+    public Targets()
+    {
+        worker = new Thread(() =>
+        {
+            foreach (var job in queue.GetConsumingEnumerable()) job();
+        }) { IsBackground = true, Name = "InputAssistant.UIA" };
+        worker.SetApartmentState(ApartmentState.MTA);
+        worker.Start();
+    }
+
+    private Task<T> Run<T>(Func<T> f)
+    {
+        var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        queue.Add(() =>
+        {
+            try { result.SetResult(f()); }
+            catch (Exception e) { result.SetException(e); }
+        });
+        return result.Task;
+    }
+
+    public Task<Target> CaptureAsync() => Run(() =>
+    {
+        current = null;
+        try
+        {
+            var value = Inspect();
+            current = value.Target.Writable ? value : null;
+            return value.Target;
+        }
+        catch (Exception ex) when (IsHostError(ex))
+        {
+            return Target.NoTarget("无法读取当前选区，请在面板内输入草稿。");
+        }
+    });
+
+    private static bool IsHostError(Exception e) =>
+        e is InvalidOperationException or COMException or ElementNotAvailableException or
+            UnauthorizedAccessException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception;
+
+    public Task<bool> IsCurrentAsync(Target target) => Run(() => Matches(target));
+
+    private bool Matches(Target target)
+    {
+        if (current is not { } original || original.Target.Id != target.Id || !SameFocus(original)) return false;
+        try
+        {
+            var now = Inspect();
+            if (!now.Target.Writable || now.Identity != original.Identity || now.Top != original.Top ||
+                now.Focus != original.Focus || now.Start != original.Start || now.Left != original.Left ||
+                now.Right != original.Right || now.Target.Text != original.Target.Text) return false;
+            return original.Native || (now.Range != null && original.Range!.Compare(now.Range));
+        }
+        catch (Exception e) when (IsHostError(e)) { return false; }
+    }
+
+    private static (nint top, nint field, uint pid) Focused()
+    {
+        var top = PInvoke.GetForegroundWindow();
+        var tid = PInvoke.GetWindowThreadProcessId(top, out uint pid);
+        var info = new GUITHREADINFO { cbSize = (uint)Marshal.SizeOf<GUITHREADINFO>() };
+        if (tid == 0 || !PInvoke.GetGUIThreadInfo(tid, ref info)) return default;
+        return ((nint)top, (nint)info.hwndFocus, pid);
+    }
+
+    private static bool SameFocus(Snapshot before)
+    {
+        var f = Focused();
+        return f.top == before.Top && f.field == before.Focus;
+    }
+
+    public static nint Foreground => PInvoke.GetForegroundWindow();
+
+    private static Snapshot Inspect()
+    {
+        var (top, handle, pid) = Focused();
+        var id = Guid.NewGuid();
+        if (top == 0 || handle == 0)
+            return new(Target.NoTarget("请先聚焦文字输入框。"), top, handle, "", -1, "", "");
+        using var process = Process.GetProcessById((int)pid);
+        string app = process.ProcessName;
+        Snapshot Deny(string hint, Access mode = Access.Unavailable) =>
+            new(new Target(id, app, mode, Hint: hint), top, handle, "", -1, "", "");
+        if (app is "WindowsTerminal" or "conhost" or "LogonUI" or "CredentialUIBroker" or "Consent")
+            return Deny("此处不接收辅助输入。", Access.Forbidden);
+        Span<char> cls = stackalloc char[256];
+        string name = new(cls[..PInvoke.GetClassName((HWND)handle, cls)]);
+        bool native = name.Equals("Edit", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("WindowsForms10.EDIT.", StringComparison.OrdinalIgnoreCase);
+        string identity = $"{pid}:{process.StartTime.Ticks}:{handle}";
+        if (native)
+        {
+            long style = GetWindowLongPtrW(handle, -16);
+            if ((style & 0x20) != 0 || Message(handle, 0xD2) != 0)
+                return Deny("密码输入框不处理。", Access.Forbidden);
+            if ((style & 0x800) != 0 || !PInvoke.IsWindowEnabled((HWND)handle))
+                return Deny("输入框只读。", Access.ReadOnly);
+            return ReadNative(top, handle, identity, app, id);
+        }
+
+        var element = AutomationElement.FocusedElement;
+        if (element is null || !element.Current.HasKeyboardFocus) return Deny("无法确认焦点。");
+        if (element.Current.IsPassword) return Deny("密码输入框不处理。", Access.Forbidden);
+        if (!element.Current.IsEnabled || (element.TryGetCurrentPattern(ValuePattern.Pattern, out var vp) &&
+                                         ((ValuePattern)vp).Current.IsReadOnly))
+            return Deny("输入框只读。", Access.ReadOnly);
+        var type = element.Current.ControlType;
+        if ((type != ControlType.Edit && type != ControlType.Document) ||
+            !element.TryGetCurrentPattern(TextPattern.Pattern, out var tp))
+            return Deny("控件没有提供可核对的选区。");
+        var ranges = ((TextPattern)tp).GetSelection();
+        if (ranges.Length != 1) return Deny("请只选择一段文字。");
+        var range = ranges[0];
+        if (range.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is true)
+            return Deny("输入框只读。", Access.ReadOnly);
+        string selected = range.GetText(-1);
+        var left = Side(range, true);
+        var right = Side(range, false);
+        if (Focused() != (top, handle, pid)) return Deny("输入位置已变化。");
+        identity += ":" + string.Join('.', element.GetRuntimeId());
+        return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected),
+            top, handle, identity, -1, left, right, range.Clone());
+    }
+
+    private static string Side(TextPatternRange range, bool left)
+    {
+        var side = range.Clone();
+        var edge = left ? TextPatternRangeEndpoint.Start : TextPatternRangeEndpoint.End;
+        var other = left ? TextPatternRangeEndpoint.End : TextPatternRangeEndpoint.Start;
+        side.MoveEndpointByRange(other, range, edge);
+        side.MoveEndpointByUnit(edge, TextUnit.Character, left ? -Context : Context);
+        return side.GetText(-1);
+    }
+
+    private static unsafe Snapshot ReadNative(nint top, nint hwnd, string identity, string app, Guid id)
+    {
+        int a = 0, b = 0;
+        Message(hwnd, 0xB0, (nuint)(&a), (nint)(&b)); // EM_GETSEL returns UTF-16 offsets.
+        if (a < 0 || b < a) throw new InvalidOperationException();
+        int cap = checked(Math.Min((int)Message(hwnd, 0xE), b + Context) + 1);
+        var text = new char[cap];
+        fixed (char* p = text)
+        {
+            int count = (int)Message(hwnd, 0xD, (nuint)cap, (nint)p);
+            if (count < b || count >= cap) throw new InvalidOperationException();
+            string selected = new(text, a, b - a);
+            return new(new Target(id, app, b == a ? Access.Caret : Access.Selection, selected), top, hwnd,
+                identity, a, new string(text, Math.Max(0, a - Context), Math.Min(Context, a)), new string(text, b, count - b));
+        }
+    }
+
+    private static nint Message(nint handle, uint message, nuint w = 0, nint l = 0)
+    {
+        if (SendMessageTimeoutW(handle, message, w, l, 2, 700, out nint result) == 0)
+            throw new TimeoutException("目标控件未响应。");
+        return result;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern nint GetWindowLongPtrW(nint hwnd, int index);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern nint SendMessageTimeoutW(nint hwnd, uint msg, nuint w, nint l, uint flags, uint ms, out nint result);
+
+    public void Dispose() => queue.CompleteAdding();
+}

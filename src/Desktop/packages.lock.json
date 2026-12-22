@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "InputAssistant.Adapters": {
+        "type": "Project",
+        "dependencies": {
+          "InputAssistant.Core": "[1.0.0, )"
+        }
+      },
+      "InputAssistant.Core": {
+        "type": "Project"
+      },
+      "InputAssistant.Windows": {
+        "type": "Project",
+        "dependencies": {
+          "InputAssistant.Core": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}
