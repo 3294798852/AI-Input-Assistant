@@ -8,6 +8,8 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    <ProjectReference Include="../../src/Desktop/Desktop.csproj"/>
     <ProjectReference Include="../../src/Windows/Windows.csproj" />
   </ItemGroup>
 </Project>

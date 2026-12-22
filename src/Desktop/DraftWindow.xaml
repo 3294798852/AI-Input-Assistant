@@ -1,7 +1,7 @@
 <Window x:Class="InputAssistant.Desktop.DraftWindow" x:ClassModifier="internal"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="输入助手" Width="752" Height="526" MinWidth="620" MinHeight="396" WindowStartupLocation="CenterScreen"
+    Title="输入助手" Width="784" Height="628" MinWidth="686" MinHeight="522" WindowStartupLocation="CenterScreen"
     Style="{StaticResource Surface}" PreviewKeyDown="OnKey" Closing="OnClosing">
     <Grid Margin="22,18">
         <Grid.RowDefinitions>
@@ -16,14 +16,16 @@
                 <Path Stroke="White" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                       HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 1 9 L 1 13 M 6 4 L 6 17 M 11 1 L 11 21 M 16 5 L 16 15 M 21 9 L 21 12"/>
             </Border>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="Actions"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="Actions" VerticalAlignment="Center">
+                <Button x:Name="SettingsButton" Content="模型设置" Click="OpenSettings" MaxWidth="200"/>
+            </StackPanel>
             <StackPanel>
                 <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold"/>
                 <TextBlock x:Name="Destination" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </DockPanel>
-        <Expander x:Name="OriginalPanel" Grid.Row="1" Header="原选区" Margin="0,0,0,12">
-            <TextBox x:Name="Original" MaxHeight="100" IsReadOnly="True" TextWrapping="Wrap"
+        <Expander x:Name="OriginalPanel" Grid.Row="1" Header="原选区" Margin="0,0,0,10">
+            <TextBox x:Name="Original" MaxHeight="76" IsReadOnly="True" TextWrapping="Wrap"
                      Margin="0,6,0,0" VerticalScrollBarVisibility="Auto" Background="White"/>
         </Expander>
         <Border Grid.Row="2" Style="{StaticResource Card}">
@@ -31,6 +33,11 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
                 <DockPanel Margin="0,0,0,10">
                     <TextBlock x:Name="Count" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <StackPanel x:Name="History" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,10,0" Visibility="Collapsed">
+                        <Button Content="上稿" Click="Back" Margin="0,0,6,0" Padding="10,4"/>
+                        <Button Content="回到原稿" Click="Reset" Margin="0,0,6,0" Padding="10,4"/>
+                        <Button x:Name="CompareButton" Content="对照修改" Click="Compare" Padding="10,4"/>
+                    </StackPanel>
                     <TextBlock x:Name="Version" Text="编辑正文" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </DockPanel>
                 <TextBox Grid.Row="1" x:Name="Body" FontSize="17" TextChanged="BodyChanged" AcceptsReturn="True" TextWrapping="Wrap"
@@ -38,7 +45,24 @@
                          AutomationProperties.Name="正文" TextBlock.LineHeight="28"/>
             </Grid>
         </Border>
-        <StackPanel x:Name="Requirements" Grid.Row="3"/>
+        <StackPanel x:Name="Requirements" Grid.Row="3">
+            <Button x:Name="Alert" Click="Compare" HorizontalContentAlignment="Left" Margin="0,9,0,0"
+                    Background="#FFF4D9" Foreground="#804309" BorderBrush="#E2C286" Visibility="Collapsed">
+                <TextBlock x:Name="AlertText" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <DockPanel Margin="0,12,0,8" x:Name="Quick">
+                <TextBlock x:Name="Method" Text="改稿要求" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Content="整理表达" Click="QuickEdit" Tag="整理" Padding="10,4" Margin="0,0,6,0"/>
+                <Button Content="更简短" Click="QuickEdit" Tag="在保留原意和事实的前提下更简短。" Padding="10,4" Margin="0,0,6,0"/>
+                <Button Content="分点写" Click="QuickEdit" Tag="将原文分点列出，保持各项的归属和先后关系。" Padding="10,4" Margin="0,0,10,0"/>
+                <TextBlock x:Name="Prior" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+            </DockPanel>
+            <DockPanel>
+                <Button x:Name="Generate" DockPanel.Dock="Right" Content="生成改稿" Click="GenerateEdit" Margin="9,0,0,0" ToolTip="Ctrl + R"/>
+                <TextBox x:Name="Instruction" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="64"
+                         VerticalScrollBarVisibility="Auto" AutomationProperties.Name="改稿要求"/>
+            </DockPanel>
+        </StackPanel>
         <DockPanel Grid.Row="4" Margin="0,15,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="复制" Click="Copy" Margin="10,0,8,0"/>

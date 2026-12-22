@@ -87,7 +87,7 @@ public static partial class Intent
         {
             foreach (Match fact in Protected().Matches(sentence))
             {
-                if (!Quantity().IsMatch(fact.Value)) continue;
+                if (char.IsAsciiLetter(fact.Value[0]) || !Quantity().IsMatch(fact.Value)) continue;
                 string subject = sentence[..fact.Index].Trim();
                 if (subject.Length > 12) subject = subject[^12..];
                 if (!result.TryGetValue(fact.Value, out var list)) result.Add(fact.Value, list = []);
@@ -111,8 +111,20 @@ public static partial class Intent
             else removed.Add(item);
         }
         var added = remaining.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToArray();
-        if (removed.Count > 0) warnings.Add("请核对删改的事实或限定词　" + string.Join("、", removed.Distinct()));
-        if (added.Length > 0) warnings.Add("请核对新增内容　" + string.Join("、", added));
+        if (removed.Count == 1 && added.Length == 1 && remaining[added[0]] == 1)
+        {
+            var instruction = request.Instructions.LastOrDefault()?.Text ?? "";
+            int index = instruction.IndexOf(removed[0], StringComparison.Ordinal);
+            int next = instruction.LastIndexOf(added[0], StringComparison.Ordinal);
+            bool explicitChange = index >= 0 && next > index + removed[0].Length &&
+                instruction[(index + removed[0].Length)..next].Trim() is "改" or "改为" or "改成" or "换成" or "替换为";
+            warnings.Add((explicitChange ? "按要求修改　" : "请核对变更　") + removed[0] + " → " + added[0]);
+        }
+        else
+        {
+            if (removed.Count > 0) warnings.Add("请核对删改的事实或限定词　" + string.Join("、", removed.Distinct()));
+            if (added.Length > 0) warnings.Add("请核对新增内容　" + string.Join("、", added));
+        }
         var owners = Bindings(candidate.Text);
         foreach (var pair in Bindings(request.Source))
         {

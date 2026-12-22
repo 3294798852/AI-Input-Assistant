@@ -9,6 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="InputAssistant.HostChecks" />
     <ProjectReference Include="../Core/Core.csproj" />
     <ProjectReference Include="../Windows/Windows.csproj" />
     <ProjectReference Include="../Adapters/Adapters.csproj" />

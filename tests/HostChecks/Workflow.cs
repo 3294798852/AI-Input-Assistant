@@ -1,0 +1,100 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using InputAssistant.Core;
+using InputAssistant.Desktop;
+using InputAssistant.Windows;
+using Forms = System.Windows.Forms;
+
+namespace InputAssistant.HostChecks;
+
+internal static partial class Program
+{
+    private static int Workflow(string[] args)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "InputAssistant-" + Guid.NewGuid().ToString("N"));
+        var services = new Services(dir);
+        var app = new App { CreateServices = () => services };
+        app.InitializeComponent();
+        int status = 2;
+        app.Startup += async (_,_) =>
+        {
+            try
+            {
+                await app.Ready.Task;
+                using var form = new Forms.Form { Text = "InputAssistant 临时语义测试", Width = 580, Height = 200,
+                    StartPosition = Forms.FormStartPosition.CenterScreen };
+                const string scope = "项目暂定周二交付 v2.1。";
+                var edit = new Forms.TextBox { Text = "前文 " + scope + " 尾段", Multiline = true, Dock = Forms.DockStyle.Fill,
+                    Font = new Font("Microsoft YaHei UI",16) };
+                form.Controls.Add(edit);
+                string original = edit.Text;
+                await using var controlled = await Controlled.Start();
+                var c = new Connection(Guid.NewGuid(), controlled.Address + "/group/v1");
+                var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled") { AllowInput = true };
+                var before = services.Options;
+                await services.Settings.Save(before, before.SaveModel(model,c));
+                form.Show();
+                form.Activate();
+                edit.Focus();
+                edit.Select(3,scope.Length);
+                await Until(() => Targets.Foreground == form.Handle && edit.Focused);
+                await app.OnAction(UserAction.Edit);
+                var window = (DraftWindow)app.MainWindow!;
+                Check(window.Body.Text == scope, "W04 scoped text");
+                window.Instruction.Text = "把周二改为周四，其余原样保留。";
+                Click(window.Generate);
+                await Until(() => !window.Busy);
+                Check(window.Body.Text == scope.Replace("周二","周四") && controlled.ChatCount == 1, "I07 controlled HTTP edit");
+                Check(window.Alert.IsVisible, "review date before commit");
+                if (args.Contains("--views"))
+                {
+                    Capture(window, "draft");
+                    var settings = new SettingsWindow(services);
+                    settings.Show();
+                    Capture(settings,"profiles");
+                    settings.Close();
+                    window.Activate();
+                }
+                Click(window.Write);
+                await Until(() => !window.Busy);
+                Check(edit.Text == original.Replace("周二","周四") && !window.IsVisible, "panel to native write");
+                await app.Last(true);
+                Check(original == edit.Text, "precise native undo after model edit");
+                status = 0;
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex); status = 1; }
+            finally { app.Shutdown(); }
+        };
+        app.Run();
+        if (File.Exists(Path.Combine(dir,"workspace.db"))) File.Delete(Path.Combine(dir,"workspace.db"));
+        if (Directory.Exists(dir)) Directory.Delete(dir);
+        return status;
+    }
+
+    private static void Click(System.Windows.Controls.Button b) =>
+        b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+
+    private static async Task Until(Func<bool> test)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(6);
+        while (!test() && DateTime.UtcNow < limit) await Task.Delay(25);
+        if (!test()) throw new TimeoutException("Controlled host did not reach expected UI state.");
+    }
+
+    private static void Capture(Window window, string name)
+    {
+        window.UpdateLayout();
+        var view = (FrameworkElement)window.Content;
+        var dpi = VisualTreeHelper.GetDpi(view);
+        var bmp = new RenderTargetBitmap((int)(window.ActualWidth * dpi.DpiScaleX),
+            (int)(window.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bmp.Render(view);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bmp));
+        Directory.CreateDirectory("tmp/dev/views");
+        using var stream = File.Create("tmp/dev/views/" + name + ".png");
+        png.Save(stream);
+    }
+}

@@ -30,6 +30,15 @@ public sealed class EditingTests
     }
 
     [TestMethod]
+    public void ExplicitDateEditDoesNotRaiseUnrelatedVersionWarning()
+    {
+        var edit = new Draft("项目暂定周二交付 v2.1。").Prepare(EditKind.Edit,
+            new("把周二改为周四，其余原样保留。",RequirementOrigin.Keyboard));
+        var review = Intent.Check(edit, new("项目暂定周四交付 v2.1。",[],[]));
+        Assert.AreEqual("按要求修改　周二 → 周四", review.Warnings.Single());
+    }
+
+    [TestMethod]
     public void I07And08VersionsKeepAuthorizedChangesAndRejectLateResults()
     {
         var draft = new Draft();

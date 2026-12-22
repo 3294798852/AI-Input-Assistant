@@ -1,0 +1,38 @@
+<Window x:Class="InputAssistant.Desktop.ReviewWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource Surface}" Title="核对改稿" Width="660" Height="516" MinWidth="460" MinHeight="340"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="20,18">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="核对改稿"/>
+            <ScrollViewer MaxHeight="134" VerticalScrollBarVisibility="Auto" Margin="0,8">
+                <TextBlock x:Name="Issues" TextWrapping="Wrap" Foreground="#87430C"/>
+            </ScrollViewer>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <TextBlock Text="还原" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="改前"/>
+                <TextBlock Grid.Column="2" Text="改后"/>
+            </Grid>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="保留现稿" IsCancel="True" Margin="0,0,10,0"/>
+            <Button Content="还原勾选项" Style="{StaticResource Primary}" Click="Restore"/>
+        </StackPanel>
+        <ListBox x:Name="ItemsList" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingStackPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch"
+                 BorderBrush="{StaticResource Line}" Background="White">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="70"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <CheckBox IsChecked="{Binding Revert}" HorizontalAlignment="Center" AutomationProperties.Name="还原这处"/>
+                        <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Before}" Foreground="#964830" Margin="0,0,10,0"/>
+                        <TextBlock Grid.Column="2" TextWrapping="Wrap" Text="{Binding After}" Foreground="{StaticResource Accent}"/>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

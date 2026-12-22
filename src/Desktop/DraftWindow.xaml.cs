@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,19 +17,34 @@ namespace InputAssistant.Desktop;
 internal partial class DraftWindow : Window
 {
     private readonly Targets targets;
+    private readonly Services services;
+    private readonly Action openSettings;
+    private readonly Draft draft;
+    private CancellationTokenSource? generation;
+    private bool showing;
+    private bool dirty;
+    private Review? review;
+    private RequirementOrigin origin;
     private Target target;
     private CancellationTokenSource? writing;
     private bool closing;
     internal event Action? Applied;
-    internal bool Busy => writing != null;
+    internal bool Busy => writing != null || generation != null;
 
-    internal DraftWindow(Target target, Targets targets)
+    internal DraftWindow(Target target, Targets targets, Services services, Action openSettings)
     {
         this.targets = targets;
+        this.services = services;
+        this.openSettings = openSettings;
+        draft = new(target.Text);
         this.target = target;
         InitializeComponent();
+        MaxHeight = SystemParameters.WorkArea.Height;
         BindTarget(target);
-        Body.Text = target.Text;
+        ShowVersion();
+        SettingsChanged(services.Options, services.Options);
+        services.Settings.Changed += SettingsChanged;
+        Closed += (_, _) => services.Settings.Changed -= SettingsChanged;
         Loaded += (_, _) => { Body.Focus(); Body.CaretIndex = Body.Text.Length; };
     }
 
@@ -50,7 +66,128 @@ internal partial class DraftWindow : Window
     private void BodyChanged(object sender, TextChangedEventArgs e)
     {
         Count.Text = new StringInfo(Body.Text).LengthInTextElements + " 字";
+        if (!showing)
+        {
+            dirty = true;
+            review = null;
+            Alert.Visibility = Visibility.Collapsed;
+            CompareButton.IsEnabled = false;
+        }
         RefreshWrite();
+    }
+
+    private void SettingsChanged(Preferences before, Preferences next)
+    {
+        if (!ReferenceEquals(before, next)) generation?.Cancel();
+        var active = next.Models.FirstOrDefault(x => x.Id == next.Editor);
+        SettingsButton.Content = active == null ? "模型设置" : active.Name;
+        SettingsButton.ToolTip = active == null ? "配置语音和文字模型" : "文字模型  ·  " + active.Model;
+        if (active == null) Status.Text = "先在模型设置中选择改稿服务，也可直接编辑正文。";
+        else if (before.Editor != next.Editor) Status.Text = "已切换改稿服务。请核对接收方后生成。";
+    }
+
+    private void OpenSettings(object sender, RoutedEventArgs e) => openSettings();
+
+    private void ShowVersion()
+    {
+        showing = true;
+        Body.Text = draft.Current.Text;
+        dirty = false;
+        showing = false;
+        review = draft.Current.Review;
+        Version.Text = draft.Count == 1 ? "编辑正文" : "第 " + draft.Count + " 稿";
+        History.Visibility = draft.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        CompareButton.IsEnabled = review != null;
+        Prior.ToolTip = Prior.Text = string.Join("  ·  ", draft.Current.Instructions.Select(x => x.Text));
+        var warnings = review?.Warnings;
+        Alert.Visibility = warnings is { Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (warnings is { Length: > 0 })
+        {
+            AlertText.Text = $"核对 {warnings.Length} 项    {warnings[0]}";
+            Alert.ToolTip = string.Join("\n", warnings);
+        }
+        RefreshWrite();
+    }
+
+    private void Back(object sender, RoutedEventArgs e)
+    {
+        if (Busy) return;
+        if (!dirty) draft.Back();
+        ShowVersion();
+        Status.Text = "已恢复上一稿及其要求。";
+    }
+
+    private void Reset(object sender, RoutedEventArgs e)
+    {
+        if (Busy) return;
+        draft.Reset();
+        Instruction.Clear();
+        ShowVersion();
+        Status.Text = "已回到原稿，历史要求已清空。";
+    }
+
+    private void Compare(object sender, RoutedEventArgs e)
+    {
+        if (review == null || Busy) return;
+        var dialog = new ReviewWindow(Body.Text, review) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        draft.Manual(dialog.Result);
+        ShowVersion();
+        Status.Text = "已还原所选修改。";
+    }
+
+    private async void QuickEdit(object sender, RoutedEventArgs e)
+    {
+        var instruction = (string)((Button)sender).Tag;
+        bool clean = instruction == "整理";
+        await Revise(clean ? EditKind.Clean : EditKind.Edit,
+            new(clean ? "" : instruction, RequirementOrigin.Shortcut));
+    }
+
+    private async void GenerateEdit(object sender, RoutedEventArgs e)
+    {
+        if (generation != null) { generation.Cancel(); return; }
+        await Revise(EditKind.Edit, new(Instruction.Text.Trim(), origin));
+    }
+
+    private async Task Revise(EditKind kind, Requirement input)
+    {
+        if (Busy) return;
+        using var cts = new CancellationTokenSource();
+        try
+        {
+            var plan = services.Options.Resolve(Lane.Text);
+            if (plan == null) { Status.Text = "请在模型设置中启用文字编辑。"; openSettings(); return; }
+            draft.Manual(Body.Text);
+            var request = draft.Prepare(kind, input);
+            int revision = draft.Revision;
+            generation = cts;
+            Body.IsReadOnly = Instruction.IsReadOnly = true;
+            Quick.IsEnabled = History.IsEnabled = false;
+            Generate.Content = "取消生成";
+            RefreshWrite();
+            Status.Text = $"正在使用 {plan.Receiver} 改稿…";
+            var answer = await services.Editor.Edit(plan, request, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            var result = await Task.Run(() => Intent.Check(request, answer), cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            if (!draft.Accept(revision, request, answer, result)) return;
+            if (input.Origin != RequirementOrigin.Shortcut) Instruction.Clear();
+            origin = RequirementOrigin.Keyboard;
+            ShowVersion();
+            Status.Text = result.Changes.Count == 0 ? "模型保留了原文。" :
+                $"{result.Changes.Count} 处修改，可逐处还原。确认后写入。";
+        }
+        catch (OperationCanceledException) { Status.Text = "已取消生成，保留工作稿。"; }
+        catch (AssistantException ex) { Status.Text = ex.Message; }
+        finally
+        {
+            generation = null;
+            Body.IsReadOnly = Instruction.IsReadOnly = false;
+            Quick.IsEnabled = History.IsEnabled = true;
+            Generate.Content = "生成改稿";
+            RefreshWrite();
+        }
     }
 
     private void RefreshWrite() => Write.IsEnabled = !Busy && target.Writable && Body.Text.Length > 0;
@@ -102,10 +239,16 @@ internal partial class DraftWindow : Window
 
     private void OnKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
-            if (writing != null) writing.Cancel();
+            if (!e.IsRepeat && !Busy) GenerateEdit(sender,e);
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            if (generation != null) generation.Cancel();
+            else if (writing != null) writing.Cancel();
             else Close();
         }
         else if (e.Key == Key.Return && Keyboard.Modifiers == ModifierKeys.Control)
@@ -117,6 +260,7 @@ internal partial class DraftWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        generation?.Cancel();
         if (writing == null) return;
         e.Cancel = true;
         closing = true;

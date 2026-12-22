@@ -1,0 +1,111 @@
+<UserControl x:Class="InputAssistant.Desktop.ModelPane" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="关闭此功能" Margin="8,0,0,0" Click="Disable"/>
+            <Button DockPanel.Dock="Right" Content="新建方案" Margin="8,0,0,0" Click="Add"/>
+            <ComboBox x:Name="Saved" DisplayMemberPath="Name" SelectionChanged="LoadModel" AutomationProperties.Name="已有方案"/>
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="保存并启用" Click="Save"/>
+            <Button x:Name="TestButton" DockPanel.Dock="Right" Content="测试已存配置" Click="Test" Margin="0,0,8,0"/>
+            <Button x:Name="RemoveButton" HorizontalAlignment="Left" Content="删除方案" Click="Remove"/>
+        </DockPanel>
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,14,4" x:Name="Fields">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="协议或预设" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="PresetBox" DisplayMemberPath="Title" SelectionChanged="PresetChanged" AutomationProperties.Name="协议或预设"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="方案名称" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="TitleBox" AutomationProperties.Name="方案名称"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel x:Name="Remote">
+                    <DockPanel Margin="0,8,0,2">
+                        <CheckBox x:Name="Exact" DockPanel.Dock="Right" Content="完整端点" Checked="Changed" Unchecked="Changed"/>
+                        <TextBlock Text="地址" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                    </DockPanel>
+                    <TextBox x:Name="Address" TextChanged="Changed" AutomationProperties.Name="地址"/>
+                    <TextBlock x:Name="Destination" Foreground="{StaticResource Accent}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="认证" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="Authentication" SelectionChanged="Changed" AutomationProperties.Name="认证"/>
+                        </StackPanel>
+                        <StackPanel x:Name="Credential" Grid.Column="2">
+                            <TextBlock x:Name="KeyLabel" Style="{StaticResource Label}"/>
+                            <PasswordBox x:Name="Secret" Padding="8,6" BorderBrush="{StaticResource Line}" AutomationProperties.Name="API 密钥"/>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel x:Name="CustomHeader">
+                        <TextBlock x:Name="HeaderLabel" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="Header" TextChanged="Changed"/>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock x:Name="ModelLabel" Style="{StaticResource Label}"/>
+                <DockPanel>
+                    <Button x:Name="BrowseModel" DockPanel.Dock="Right" Content="选择" Margin="6,0,0,0" Click="Choose"/>
+                    <TextBox x:Name="Model" AutomationProperties.Name="模型名称或路径"/>
+                </DockPanel>
+                <StackPanel x:Name="Runner">
+                    <TextBlock Text="本机运行库 llama-server.exe" Style="{StaticResource Label}"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="选择" Margin="6,0,0,0" Click="ChooseRuntime"/>
+                        <TextBox x:Name="Exe" AutomationProperties.Name="运行库"/>
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel x:Name="ResourceSection">
+                    <TextBlock Text="资源 ID" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="Resource"/>
+                </StackPanel>
+                <WrapPanel Margin="0,9,0,5">
+                    <CheckBox x:Name="InputPermission"/>
+                    <CheckBox x:Name="Terms" Content="附加相关术语"/>
+                    <CheckBox x:Name="BackgroundPermission" Content="附加相关偏好与背景"/>
+                </WrapPanel>
+                <Expander Header="输出、超时与自定义映射" Padding="0,6">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="等待上限（秒）" Style="{StaticResource Label}"/><TextBox x:Name="Timeout"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="请求字节上限（0 跟随服务）" Style="{StaticResource Label}"/><TextBox x:Name="ByteLimit"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid x:Name="TextOptionsPanel">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="返回格式" Style="{StaticResource Label}"/>
+                                <ComboBox x:Name="Format"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="输出 token 上限（0 用默认值）" Style="{StaticResource Label}"/>
+                                <TextBox x:Name="OutputLimit"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel x:Name="VersionSection">
+                            <TextBlock Text="anthropic-version" Style="{StaticResource Label}"/><TextBox x:Name="ApiVersion"/>
+                        </StackPanel>
+                        <StackPanel x:Name="SpeechOptions">
+                            <TextBlock Text="语言代码" Style="{StaticResource Label}"/><TextBox x:Name="LanguageCode"/>
+                        </StackPanel>
+                        <StackPanel x:Name="MappingSection">
+                            <TextBlock Text="请求字段与响应路径（JSON）" Style="{StaticResource Label}"/>
+                            <TextBox x:Name="Map" FontFamily="Consolas" AcceptsReturn="True" MinHeight="144"
+                                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+                <TextBlock x:Name="History" Margin="0,10,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

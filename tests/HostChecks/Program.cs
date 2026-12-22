@@ -11,6 +11,7 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Contains("--workflow")) return Workflow(args);
         if (args.Contains("--isolated-clipboard")) return CheckClipboard();
         if (args.Length != 0 && args[0] == "probe")
             return Probe(args.Contains("commit")).GetAwaiter().GetResult();

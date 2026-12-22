@@ -21,17 +21,30 @@ public partial class App : Application
     private Notice? notice;
     private bool acquiring;
     private int session;
+    private Services services = null!;
+    private SettingsWindow? settings;
+    internal Func<Services> CreateServices { get; init; } = () => new Services();
+    internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         instance = new Mutex(false, @"Local\InputAssistant.x64", out var first);
         activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\InputAssistant.Open");
         if (!first) { activate.Set(); Shutdown(); return; }
+        services = CreateServices();
+        try { await services.Settings.Load(); }
+        catch (AssistantException error)
+        {
+            MessageBox.Show(error.Message, "输入助手", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
         targets = new();
         hotkeys = new();
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("新建草稿", null, (_, _) => OpenDraft());
+        menu.Items.Add("模型与输入设置", null, (_, _) => OpenSettings());
         menu.Items.Add("退出", null, (_, _) => Shutdown());
         tray = new Forms.NotifyIcon
         {
@@ -43,19 +56,44 @@ public partial class App : Application
             (_, _) => Dispatcher.BeginInvoke(OpenDraft), null, Timeout.Infinite, false);
         SystemEvents.SessionSwitch += OnSwitch;
         hotkeys.Triggered += async action => await OnAction(action);
-        if (!hotkeys.Register(UserAction.Edit, 'E')) Notify("编辑快捷键已被占用。");
-        if (!hotkeys.Register(UserAction.Dictate, 'D')) Notify("听写快捷键已被占用。");
+        RegisterKeys(services.Options);
+        services.Settings.Changed += (before, next) =>
+        {
+            if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey) RegisterKeys(next);
+        };
         if (Array.Exists(e.Args, x => x == "--smoke"))
         {
             OpenDraft();
+            var check = new SettingsWindow(services);
+            check.Show();
+            check.Close();
             _ = Dispatcher.InvokeAsync(Shutdown, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
         else if (!Array.Exists(e.Args, x => x == "--tray")) OpenDraft();
+        Ready.TrySetResult();
     }
 
-    private async Task OnAction(UserAction action)
+    private void RegisterKeys(Preferences prefs)
     {
-        if (acquiring || draft is { IsActive: true } or { Busy: true }) return;
+        hotkeys.Unregister(UserAction.Edit);
+        hotkeys.Unregister(UserAction.Dictate);
+        if (!hotkeys.Register(UserAction.Edit, prefs.EditKey)) Notify("编辑快捷键已被占用，请在设置中更换。");
+        if (!hotkeys.Register(UserAction.Dictate, prefs.SpeakKey)) Notify("听写快捷键已被占用，请在设置中更换。");
+        tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 编辑";
+    }
+
+    private void OpenSettings()
+    {
+        if (settings != null) { settings.Activate(); return; }
+        settings = new SettingsWindow(services);
+        if (draft is { IsVisible: true }) settings.Owner = draft;
+        settings.Closed += (_, _) => settings = null;
+        settings.ShowDialog();
+    }
+
+    internal async Task OnAction(UserAction action)
+    {
+        if (acquiring || settings != null || draft is { IsActive: true } or { Busy: true }) return;
         acquiring = true;
         try
         {
@@ -87,7 +125,7 @@ public partial class App : Application
             return;
         }
         notice?.Close();
-        var editor = new DraftWindow(target, targets);
+        var editor = new DraftWindow(target, targets, services, OpenSettings);
         draft = editor;
         MainWindow = editor;
         editor.Applied += AfterCommit;
@@ -103,7 +141,7 @@ public partial class App : Application
             ("撤回", async () => { notice?.Close(); await Last(true); }));
     }
 
-    private async Task Last(bool undo)
+    internal async Task Last(bool undo)
     {
         if (acquiring || draft != null) return;
         acquiring = true;
@@ -140,6 +178,7 @@ public partial class App : Application
             Dispatcher.InvokeAsync(() =>
             {
                 ++session;
+                settings?.Close();
                 draft?.Close();
                 notice?.Close();
                 _ = targets.ForgetAsync();
@@ -153,6 +192,7 @@ public partial class App : Application
         if (tray is not null) { tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Dispose(); }
         hotkeys?.Dispose();
         targets?.Dispose();
+        services?.Dispose();
         activate?.Dispose();
         instance?.Dispose();
         base.OnExit(e);
