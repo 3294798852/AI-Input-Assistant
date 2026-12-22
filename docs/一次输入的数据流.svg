@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 952" width="1080" height="952" role="img" aria-labelledby="t d">
   <title id="t">Windows AI 输入助手的会话与记忆数据流</title>
-  <desc id="d">口述取识别终稿，编辑取选区或草稿，语音也可以填入编辑要求。两条路径共用任务、差异与提交。记忆只提供相关线索。写入核对成功后，用户的修订为后续会话提供证据。</desc>
+  <desc id="d">语音和文字独立选用本地模型、自定义 API 或厂商服务。口述取识别终稿，编辑取选区或草稿。两条路径共用任务、差异与提交。写入核对成功后，用户的修订为后续会话提供证据。</desc>
   <defs>
     <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8Z" fill="#446979"/></marker>
     <marker id="jade" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8Z" fill="#11796c"/></marker>
@@ -19,11 +19,11 @@
   <g class="flow-map">
     <rect x="6" y="5" width="701" height="109" rx="16" fill="#183c4a"/>
     <text class="big white" x="356" y="50">快捷键或面板触发 · 建立会话</text>
-    <text class="white" x="356" y="88">确认输入框和授权范围，选定项目与记忆版本</text>
+    <text class="white" x="356" y="88">确认输入框与项目，分别选定语音、文字后端及权限</text>
     <path class="task" d="M180 114 V160"/><path class="task" d="M533 114 V160"/>
     <rect x="6" y="164" width="337" height="145" rx="16" class="box"/>
     <text class="big" x="174" y="208">口述输入</text>
-    <text x="174" y="248">麦克风 → 语音识别</text>
+    <text x="174" y="248">本机或 API 转写</text>
     <text x="174" y="282">识别终稿作为正文</text>
     <rect x="369" y="164" width="338" height="145" rx="16" class="box"/>
     <text class="big" x="538" y="208">文字编辑</text>
@@ -32,7 +32,7 @@
     <path class="task" d="M180 309 V357"/><path class="task" d="M533 309 V357"/>
     <rect x="6" y="361" width="701" height="122" rx="16" class="box"/>
     <text class="big" x="356" y="410">按本次要求准备候选</text>
-    <text x="356" y="451">原话保留转写 · 整理和编辑按需请求文字模型</text>
+    <text x="356" y="451">原话保留转写 · 整理与编辑按需调用本机模型或 API</text>
     <path class="task" d="M356 483 V531"/>
     <rect x="6" y="536" width="701" height="138" rx="16" fill="#fff6e9" stroke="#e1be86" stroke-width="2"/>
     <text class="big" x="356" y="578">本地比较原意与改动</text>

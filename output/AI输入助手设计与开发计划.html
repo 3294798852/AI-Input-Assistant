@@ -91,7 +91,7 @@ tbody tr:nth-child(even){background:#fafbfb}
 .cover blockquote p:first-child strong{font-size:1.14em}
 .cover blockquote p:nth-child(3){font-weight:700;color:var(--ink)}
 .cover tr td:first-child{color:var(--deep)}
-.jumpkey{margin-top:calc(var(--top) + 2px);display:grid;grid-template-columns:repeat(4,1fr);font-size:15.5px}
+.jumpkey{margin-top:calc(var(--top) + 2px);display:grid;grid-template-columns:repeat(5,1fr);font-size:15.5px}
 .jumpkey a{border:1px solid #c6dbd5;background:#f9fcfb;padding:9px 11px;text-decoration:none;display:flex;justify-content:space-between;align-items:center;gap:4px;border-radius:7px;font-weight:600}
 .jumpkey a:hover{background:var(--pale)}
 .jumpkey span{font-size:13px;font-family:var(--mono)}
@@ -162,12 +162,12 @@ figure>svg{width:100%;height:auto;display:block}
  footer{font-size:13px}
 }
 </style></head>
-<body><div id="opener"><div class="bar"><button type="button" id="menu" aria-expanded="false" aria-controls="reader">目录</button><b>Windows AI 输入助手</b><span id="count">01 / 36</span></div></div>
+<body><div id="opener"><div class="bar"><button type="button" id="menu" aria-expanded="false" aria-controls="reader">目录</button><b>Windows AI 输入助手</b><span id="count">01 / 42</span></div></div>
 <div id="shade"></div>
 <nav id="reader" aria-label="章节导航">
-<div class="brand">设计与开发计划<a href="#s27">看排期</a><button class="dismiss" id="dismiss">关闭</button></div>
+<div class="brand">设计与开发计划<a href="#s37">模型</a><a href="#s27">排期</a><button class="dismiss" id="dismiss">关闭</button></div>
 <label class="find"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M12 12L18 18"/></svg><input type="search" placeholder="搜索正文或编号" id="search" aria-label="搜索正文或编号"><output id="results" aria-live="polite"></output></label>
-<div id="toc"><details open><summary><span class="group-title">01　产品与交互</span></summary><a href="#s01"><span class="n">01</span><span>Windows AI 输入助手</span></a><a href="#s02"><span class="n">02</span><span>两个入口，三种文字来源</span></a><a href="#s03"><span class="n">03</span><span>口述时，先听全再决定怎样写</span></a><a href="#s04"><span class="n">04</span><span>文字编辑要把改动限制在用户选中的地方</span></a></details><details open><summary><span class="group-title">02　开源实现与技术选型</span></summary><a href="#s05"><span class="n">05</span><span>现有桌面助手怎样把一次输入做完</span></a><a href="#s06"><span class="n">06</span><span>从会话记忆到输入习惯</span></a><a href="#s07"><span class="n">07</span><span>选择一套 Windows 原生技术栈</span></a></details><details open><summary><span class="group-title">03　架构与 Windows 接入</span></summary><a href="#s08"><span class="n">08</span><span>总图　两种输入如何共享一个核心</span></a><a href="#s09"><span class="n">09</span><span>一次输入只由一个会话负责</span></a><a href="#s10"><span class="n">10</span><span>接口要分清原文、要求、候选和结果</span></a><a href="#s11"><span class="n">11</span><span>会话状态、取消与并发</span></a><a href="#s12"><span class="n">12</span><span>Windows 怎样认准原来的输入框</span></a><a href="#s13"><span class="n">13</span><span>如何写入、核对与保护剪贴板</span></a></details><details open><summary><span class="group-title">04　语音与意图处理</span></summary><a href="#s14"><span class="n">14</span><span>录音、界面与网络怎样并行</span></a><a href="#s15"><span class="n">15</span><span>语音链路保住首字、尾字和改口</span></a><a href="#s16"><span class="n">16</span><span>怎样让模型遵守用户的意图</span></a><a href="#s17"><span class="n">17</span><span>让每一版稿件都能对照最初要求</span></a><a href="#s18"><span class="n">18</span><span>从字面差异检查到语义复核</span></a></details><details open><summary><span class="group-title">05　个性化记忆</span></summary><a href="#s19"><span class="n">19</span><span>让助手记住什么</span></a><a href="#s20"><span class="n">20</span><span>学习信号来自用户做过的选择</span></a><a href="#s21"><span class="n">21</span><span>把一次使用转成可信的学习证据</span></a><a href="#s22"><span class="n">22</span><span>自动升级、纠错与遗忘</span></a><a href="#s23"><span class="n">23</span><span>怎样把记忆用在对的地方</span></a><a href="#s24"><span class="n">24</span><span>一条记忆怎样影响语音和文字</span></a><a href="#s25"><span class="n">25</span><span>持久化、隐私与更新顺序</span></a><a href="#s26"><span class="n">26</span><span>哪些内容会离开电脑</span></a></details><details open><summary><span class="group-title">06　分阶段开发计划</span></summary><a href="#s27"><span class="n">27</span><span>先证明能写对，再证明能越用越省事</span></a><a href="#s28"><span class="n">28</span><span>P0–P1　工程准备与真实控件写入</span></a><a href="#s29"><span class="n">29</span><span>P2–P3　先改得对，再说得顺</span></a><a href="#s30"><span class="n">30</span><span>P4–P5　先让用户教，再让助手自己学</span></a><a href="#s31"><span class="n">31</span><span>P6–P7　打通高频宿主并验证实际收益</span></a></details><details open><summary><span class="group-title">07　验收与决策</span></summary><a href="#s32"><span class="n">32</span><span>验收一　写到正确位置</span></a><a href="#s33"><span class="n">33</span><span>验收二　保住说话和改稿的原意</span></a><a href="#s34"><span class="n">34</span><span>验收三　记住有用的内容，及时忘掉错误</span></a><a href="#s35"><span class="n">35</span><span>验收四　数据边界、失败和资源</span></a><a href="#s36"><span class="n">36</span><span>判断首版是否值得继续</span></a></details><div id="empty" hidden>没有匹配的页面，请换一个关键词。</div></div>
+<div id="toc"><details open><summary><span class="group-title">01　产品与交互</span></summary><a href="#s01"><span class="n">01</span><span>Windows AI 输入助手</span></a><a href="#s02"><span class="n">02</span><span>两个入口，三种文字来源</span></a><a href="#s03"><span class="n">03</span><span>口述时，先听全再决定怎样写</span></a><a href="#s04"><span class="n">04</span><span>文字编辑要把改动限制在用户选中的地方</span></a></details><details open><summary><span class="group-title">02　开源实现与技术选型</span></summary><a href="#s05"><span class="n">05</span><span>现有桌面助手怎样把一次输入做完</span></a><a href="#s06"><span class="n">06</span><span>从会话记忆到输入习惯</span></a><a href="#s07"><span class="n">07</span><span>选择一套 Windows 原生技术栈</span></a></details><details open><summary><span class="group-title">03　架构与 Windows 接入</span></summary><a href="#s08"><span class="n">08</span><span>总图　两种输入如何共享一个核心</span></a><a href="#s09"><span class="n">09</span><span>一次输入只由一个会话负责</span></a><a href="#s10"><span class="n">10</span><span>接口要分清原文、要求、候选和结果</span></a><a href="#s11"><span class="n">11</span><span>会话状态、取消与并发</span></a><a href="#s12"><span class="n">12</span><span>Windows 怎样认准原来的输入框</span></a><a href="#s13"><span class="n">13</span><span>如何写入、核对与保护剪贴板</span></a></details><details open><summary><span class="group-title">04　语音与意图处理</span></summary><a href="#s14"><span class="n">14</span><span>录音、界面与网络怎样并行</span></a><a href="#s15"><span class="n">15</span><span>语音链路保住首字、尾字和改口</span></a><a href="#s16"><span class="n">16</span><span>怎样让模型遵守用户的意图</span></a><a href="#s17"><span class="n">17</span><span>让每一版稿件都能对照最初要求</span></a><a href="#s18"><span class="n">18</span><span>从字面差异检查到语义复核</span></a></details><details open><summary><span class="group-title">05　个性化记忆</span></summary><a href="#s19"><span class="n">19</span><span>让助手记住什么</span></a><a href="#s20"><span class="n">20</span><span>学习信号来自用户做过的选择</span></a><a href="#s21"><span class="n">21</span><span>把一次使用转成可信的学习证据</span></a><a href="#s22"><span class="n">22</span><span>自动升级、纠错与遗忘</span></a><a href="#s23"><span class="n">23</span><span>怎样把记忆用在对的地方</span></a><a href="#s24"><span class="n">24</span><span>一条记忆怎样影响语音和文字</span></a><a href="#s25"><span class="n">25</span><span>持久化、隐私与更新顺序</span></a><a href="#s26"><span class="n">26</span><span>哪些内容会离开电脑</span></a></details><details open><summary><span class="group-title">06　分阶段开发计划</span></summary><a href="#s27"><span class="n">27</span><span>先证明能写对，再证明能越用越省事</span></a><a href="#s28"><span class="n">28</span><span>P0–P1　工程准备与真实控件写入</span></a><a href="#s29"><span class="n">29</span><span>P2–P3　先改得对，再说得顺</span></a><a href="#s30"><span class="n">30</span><span>P4–P5　先让用户教，再让助手自己学</span></a><a href="#s31"><span class="n">31</span><span>P6–P7　打通高频宿主并验证实际收益</span></a></details><details open><summary><span class="group-title">07　验收与决策</span></summary><a href="#s32"><span class="n">32</span><span>验收一　写到正确位置</span></a><a href="#s33"><span class="n">33</span><span>验收二　保住说话和改稿的原意</span></a><a href="#s34"><span class="n">34</span><span>验收三　记住有用的内容，及时忘掉错误</span></a><a href="#s35"><span class="n">35</span><span>验收四　数据边界、失败和资源</span></a><a href="#s36"><span class="n">36</span><span>判断首版是否值得继续</span></a></details><details open><summary><span class="group-title">08　模型后端接入</span></summary><a href="#s37"><span class="n">37</span><span>语音与文字分别选，按任务组合</span></a><a href="#s38"><span class="n">38</span><span>自定义 API 从配置到首次验证</span></a><a href="#s39"><span class="n">39</span><span>语音适配　流式与整段识别共用一条链路</span></a><a href="#s40"><span class="n">40</span><span>文字适配　同一份改稿要求怎样跨模型保真</span></a><a href="#s41"><span class="n">41</span><span>本地模型　加载、运行与离线边界</span></a><a href="#s42"><span class="n">42</span><span>验收五　换一个后端仍然写得对</span></a></details><div id="empty" hidden>没有匹配的页面，请换一个关键词。</div></div>
 <div class="actions"><button type="button" id="clear">回到首页</button><button type="button" id="print" class="print">打印方案</button></div></nav><main>
 <section class="sheet cover" id="s01" data-fit="trim" tabindex="-1" aria-labelledby="title-1">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>01　产品与交互</span></div>
@@ -211,9 +211,9 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 </tbody>
 </table>
-<p><strong>建议首版范围</strong>　先验证 Windows 11 x64 桌面上的中文与中英混输。保留原输入法，支持口述整理和文字编辑，共用个人记忆。暂不接管拼音候选、不做聊天代理、会议录音或跨设备同步。</p>
-<div class="jumpkey"><a href="#s08">架构<span>08 →</span></a><a href="#s19">记忆<span>19 →</span></a><a href="#s27">开发计划<span>27 →</span></a><a href="#s32">验收<span>32 →</span></a></div></article>
-<footer><span class="rule"></span><span><b>01</b> / 36</span><span class="rule"></span><a href="#s02">下一页 →</a></footer></section>
+<p><strong>建议首版范围</strong>　先验证 Windows 11 x64 桌面上的中文与中英混输。保留原输入法，口述整理和文字编辑共用个人记忆。语音和文字分别选用本地模型、自定义 API 或厂商服务。暂不接管拼音候选、不做聊天代理、会议录音或跨设备同步。</p>
+<div class="jumpkey"><a href="#s08">架构<span>08 →</span></a><a href="#s19">记忆<span>19 →</span></a><a href="#s27">开发计划<span>27 →</span></a><a href="#s32">验收<span>32 →</span></a><a href="#s37">模型接入<span>37 →</span></a></div></article>
+<footer><span class="rule"></span><span><b>01</b> / 42</span><span class="rule"></span><a href="#s02">下一页 →</a></footer></section>
 <section class="sheet" id="s02" data-fit="open" tabindex="-1" aria-labelledby="title-2">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>01　产品与交互</span></div>
 <article><h1 id="title-2">两个入口，三种文字来源</h1><p>用户每次只需要区分“我要写下这句话”和“我要你帮我改这段话”。用入口区分意图，可以避免把发给另一个 AI 的提示词当成助手命令。</p>
@@ -248,7 +248,7 @@ figure>svg{width:100%;height:auto;display:block}
 </tbody>
 </table>
 <h2>从第一次使用到日常操作</h2>
-<p>首次打开先展示语音和文字各自发给谁、哪些内容只存在本机。内测使用用户自有服务凭据。由用户点击发送示例验证连通性。自动学习、附加记忆和跟随外部修正分别授权，默认关闭。</p>
+<p>首次打开分别配置语音和文字，可只用一项。每项显示所选模型、处理地点和允许发送的内容。用户可用示例试跑，再决定是否启用。自动学习、附加记忆和跟随外部修正分别授权，默认关闭。</p>
 <ul>
 <li><strong>听写键</strong>预设 Ctrl + Alt + D，<strong>编辑键</strong>预设 Ctrl + Alt + E。可换键。注册冲突时显示冲突动作，原应用快捷键保持原状。托盘也可打开草稿和词典。</li>
 <li>听写默认按一次开始，再按一次结束。可改为按住说、松开结束。两种手势按设置二选一，避免短按在两种语义间猜测。</li>
@@ -256,10 +256,10 @@ figure>svg{width:100%;height:auto;display:block}
 </ul>
 <p><strong>项目是用户选定的工作范围。</strong> 初次为“通用”。可在浮条或面板选项目，允许手工绑定专用应用。浏览器、聊天工具等多用途应用默认不猜项目。同一应用换任务时，用户可随时清除临时项目。</p>
 </article>
-<footer><a href="#s01">← 上一页</a><span class="rule"></span><span><b>02</b> / 36</span><span class="rule"></span><a href="#s03">下一页 →</a></footer></section>
+<footer><a href="#s01">← 上一页</a><span class="rule"></span><span><b>02</b> / 42</span><span class="rule"></span><a href="#s03">下一页 →</a></footer></section>
 <section class="sheet" id="s03" data-fit="standard" tabindex="-1" aria-labelledby="title-3">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>01　产品与交互</span></div>
-<article><h1 id="title-3">口述时，先听全再决定怎样写</h1><p>听写默认采用“整理”。对已经清楚的短句走快速路径。用户随时可切到“原话”，直接使用识别器最终文本。原话仍可能有识别错误，界面始终允许核对。</p>
+<article><h1 id="title-3">口述时，先听全再决定怎样写</h1><p>两项模型均可用时默认采用“整理”，清楚的短句走快速路径。只配置语音时使用“原话”。识别终稿仍可能有错误，界面始终允许核对。</p>
 <h2>三种结果用同一条流程产生</h2>
 <table><colgroup><col style="width:19%"/><col style="width:34%"/><col style="width:47%"/></colgroup>
 <thead>
@@ -289,8 +289,8 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <h2>浮条只出现当前需要的操作</h2>
 <ol>
-<li><strong>启动</strong>　先记录原目标并排除敏感输入框。开始收音后显示麦克风活动和停止键。连接服务期间保留开头的音频。</li>
-<li><strong>说话</strong>　已定稿的句子保持稳定，最后一句跟随识别修订。暂定文字只出现在浮条里，不逐字改宿主。</li>
+<li><strong>启动</strong>　先记录目标并排除敏感框。显示语音与文字的处理地点、麦克风状态和停止键。模型加载或连接期间保留开头音频。</li>
+<li><strong>说话</strong>　流式识别在浮条更新字幕。整段识别显示音量和时长，停录后显示“正在转写”。暂定内容不写入宿主。</li>
 <li><strong>结束</strong>　收齐尾音与最终结果。可设置“每次先看”。生成稿、改口、歧义、重要事实疑点和覆盖选区均先预览。可切换“原话／整理稿”、手动改字、选择术语。</li>
 <li><strong>写入后</strong>　显示“已写入”和“改刚才”。用户在原应用继续输入。新写入覆盖了上次可撤回范围时，助手不再自动回改。</li>
 </ol>
@@ -299,7 +299,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p>“周二，不，改周四”只保留周四。“周二给方案，周四上线”两项都要保留。若听到“周二或周四”，保留备选关系，不替用户定日期。</p>
 </blockquote>
 </article>
-<footer><a href="#s02">← 上一页</a><span class="rule"></span><span><b>03</b> / 36</span><span class="rule"></span><a href="#s04">下一页 →</a></footer></section>
+<footer><a href="#s02">← 上一页</a><span class="rule"></span><span><b>03</b> / 42</span><span class="rule"></span><a href="#s04">下一页 →</a></footer></section>
 <section class="sheet" id="s04" data-fit="standard" tabindex="-1" aria-labelledby="title-4">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>01　产品与交互</span></div>
 <article><h1 id="title-4">文字编辑要把改动限制在用户选中的地方</h1><p>用户在文档里选中第二句，再按编辑键。面板固定显示目标和范围，用户可以只用键盘完成整个过程。</p>
@@ -340,7 +340,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p>空光标进入草稿编辑，用户可直接打字或手动粘贴。多选区、只读目标、选区接口缺失时说明原因，允许整理用户自行带入的文本。不得自动读取整篇文档补足原文。</p>
 <p><strong>改刚才</strong>只绑定最近一次经核对的写入。能再次定位且内容未变时，允许修订或撤回该段。文字已经变化时，先展示用户的现稿和差异，由用户重新指定范围。原应用自身的撤销仍可使用，具体效果按控件验证。</p>
 </article>
-<footer><a href="#s03">← 上一页</a><span class="rule"></span><span><b>04</b> / 36</span><span class="rule"></span><a href="#s05">下一页 →</a></footer></section>
+<footer><a href="#s03">← 上一页</a><span class="rule"></span><span><b>04</b> / 42</span><span class="rule"></span><a href="#s05">下一页 →</a></footer></section>
 <section class="sheet" id="s05" data-fit="more" tabindex="-1" aria-labelledby="title-5">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>02　开源实现与技术选型</span></div>
 <article><h1 id="title-5">现有桌面助手怎样把一次输入做完</h1><p>参考范围限定为本轮读取的源文件和上轮已核对的固定提交。链接直达具体实现。这里研究工程机制，没有安装第三方产品做运行对比。</p>
@@ -360,7 +360,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tr>
 <td data-col="来源">Voica · Windows</td>
 <td data-col="源码揭示的问题"><a href="https://github.com/Inhum/voica-win/blob/2806325a128ecbcf8e2c6e60f1956be35a225371/src/Voica/Core/Recorder.cs#L64-L75" rel="noopener noreferrer" target="_blank">录音回调写入 WAV</a>，<a href="https://github.com/Inhum/voica-win/blob/2806325a128ecbcf8e2c6e60f1956be35a225371/src/Voica/Core/DictationController.cs#L180-L214" rel="noopener noreferrer" target="_blank">结束再识别</a>。选本地后不会擅自转云</td>
-<td data-col="本项目采用的方法">录制与上传并行，默认不落音频。发送前确定目的地</td>
+<td data-col="本项目采用的方法">先选目的地，再按能力流式处理或整段转写。默认不落音频</td>
 </tr>
 <tr>
 <td data-col="来源">Handy 与 Voica</td>
@@ -376,7 +376,7 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <p><strong>实质风险</strong>　SayIt 的<a href="https://github.com/crosswk/SayIt/blob/fcb014283f01648de272c29526b4d69a0070ae07/client/src-tauri/src/inject/mod.rs#L870-L882" rel="noopener noreferrer" target="_blank">故障说明</a>记载窗口收到了粘贴消息，输入框里却没有文字。它用长度变化作辅助证据。“蓝图”换成“蓝途”长度不变，我们将核对实际文字及边界。</p>
 </article>
-<footer><a href="#s04">← 上一页</a><span class="rule"></span><span><b>05</b> / 36</span><span class="rule"></span><a href="#s06">下一页 →</a></footer></section>
+<footer><a href="#s04">← 上一页</a><span class="rule"></span><span><b>05</b> / 42</span><span class="rule"></span><a href="#s06">下一页 →</a></footer></section>
 <section class="sheet" id="s06" data-fit="open" tabindex="-1" aria-labelledby="title-6">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>02　开源实现与技术选型</span></div>
 <article><h1 id="title-6">从会话记忆到输入习惯</h1><p>输入法频繁接触转述、引用、工作资料和写给别人的话。必须知道某个偏好是谁表达的、在哪个项目适用，以及哪条新证据使它失效。</p>
@@ -415,10 +415,10 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <p><strong>核心区别</strong>　用户批准保存的词条立即生效。自动记忆需要可追溯的行为证据，能够生效、被纠正、失效和遗忘。助手生成的文字无法充当自己的学习证据。</p>
 </article>
-<footer><a href="#s05">← 上一页</a><span class="rule"></span><span><b>06</b> / 36</span><span class="rule"></span><a href="#s07">下一页 →</a></footer></section>
+<footer><a href="#s05">← 上一页</a><span class="rule"></span><span><b>06</b> / 42</span><span class="rule"></span><a href="#s07">下一页 →</a></footer></section>
 <section class="sheet" id="s07" data-fit="trim" tabindex="-1" aria-labelledby="title-7">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>02　开源实现与技术选型</span></div>
-<article><h1 id="title-7">选择一套 Windows 原生技术栈</h1><p>建议把常驻逻辑、界面与系统交互放在同一个桌面应用内。首版产品的难点集中在 Windows 输入控件、编辑状态和数据边界，语音和文字推理由外部模型服务承担。</p>
+<article><h1 id="title-7">选择一套 Windows 原生技术栈</h1><p>常驻逻辑、界面与系统交互放在同一个桌面应用内。语音和文字各自选用本地模型、已有服务或厂商 API。只有选择托管本机文字模型时才按需启动独立的推理进程。</p>
 <table><colgroup><col style="width:22%"/><col style="width:36%"/><col style="width:42%"/></colgroup>
 <thead>
 <tr>
@@ -458,7 +458,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tr>
 <td data-col="职责">桌面与窗口</td>
 <td data-col="选型"><a href="https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core" rel="noopener noreferrer" target="_blank">.NET 10 LTS</a>、WPF、WinForms NotifyIcon</td>
-<td data-col="使用边界">单进程、单实例。只用 NotifyIcon 做托盘</td>
+<td data-col="使用边界">桌面主程序单实例。只用 NotifyIcon 做托盘</td>
 </tr>
 <tr>
 <td data-col="职责">Windows 接口</td>
@@ -469,6 +469,11 @@ figure>svg{width:100%;height:auto;display:block}
 <td data-col="职责">采集与传输</td>
 <td data-col="选型"><a href="https://www.nuget.org/packages/NAudio.Wasapi/3.4.0" rel="noopener noreferrer" target="_blank">NAudio.Wasapi 3.4.0</a>、ClientWebSocket、HttpClient</td>
 <td data-col="使用边界">只用麦克风输入。网络使用 .NET 自带客户端</td>
+</tr>
+<tr>
+<td data-col="职责">本地推理</td>
+<td data-col="选型"><a href="https://k2-fsa.github.io/sherpa/onnx/csharp-api/index.html" rel="noopener noreferrer" target="_blank">sherpa-onnx</a>、<a href="https://github.com/ggml-org/llama.cpp/blob/63cce872ae6c8e365c98fd04a39d48d7e88c8366/tools/server/README.md#L101-L113" rel="noopener noreferrer" target="_blank">llama.cpp</a></td>
+<td data-col="使用边界">分别处理语音和 GGUF 文字模型，按需加载</td>
 </tr>
 <tr>
 <td data-col="职责">本地数据</td>
@@ -484,12 +489,12 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <p><strong>开发条件</strong>　勘察时本机有 .NET SDK 9.0.321 与 Visual Studio 17.14 工具。正式开发前再装 10.0.4xx 的受支持修订，先走命令行。<a href="https://learn.microsoft.com/en-us/dotnet/core/porting/versioning-sdk-msbuild-vs" rel="noopener noreferrer" target="_blank">微软的版本矩阵</a>要求用 IDE 面向 .NET 10 时采用受支持的 18.x。未改系统配置。</p>
 </article>
-<footer><a href="#s06">← 上一页</a><span class="rule"></span><span><b>07</b> / 36</span><span class="rule"></span><a href="#s08">下一页 →</a></footer></section>
-<section class="sheet" id="s08" data-fit="more" tabindex="-1" aria-labelledby="title-8">
+<footer><a href="#s06">← 上一页</a><span class="rule"></span><span><b>07</b> / 42</span><span class="rule"></span><a href="#s08">下一页 →</a></footer></section>
+<section class="sheet" id="s08" data-fit="open" tabindex="-1" aria-labelledby="title-8">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>03　架构与 Windows 接入</span></div>
 <article><h1 id="title-8">总图　两种输入如何共享一个核心</h1><figure tabindex="0" aria-label="两种输入的会话和个人记忆数据流"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 952" width="1080" height="952" role="img" aria-labelledby="t d">
   <title id="t">Windows AI 输入助手的会话与记忆数据流</title>
-  <desc id="d">口述取识别终稿，编辑取选区或草稿，语音也可以填入编辑要求。两条路径共用任务、差异与提交。记忆只提供相关线索。写入核对成功后，用户的修订为后续会话提供证据。</desc>
+  <desc id="d">语音和文字独立选用本地模型、自定义 API 或厂商服务。口述取识别终稿，编辑取选区或草稿。两条路径共用任务、差异与提交。写入核对成功后，用户的修订为后续会话提供证据。</desc>
   <defs>
     <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8Z" fill="#446979"/></marker>
     <marker id="jade" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8Z" fill="#11796c"/></marker>
@@ -508,11 +513,11 @@ figure>svg{width:100%;height:auto;display:block}
   <g class="flow-map">
     <rect x="6" y="5" width="701" height="109" rx="16" fill="#183c4a"/>
     <text class="big white" x="356" y="50">快捷键或面板触发 · 建立会话</text>
-    <text class="white" x="356" y="88">确认输入框和授权范围，选定项目与记忆版本</text>
+    <text class="white" x="356" y="88">确认输入框与项目，分别选定语音、文字后端及权限</text>
     <path class="task" d="M180 114 V160"/><path class="task" d="M533 114 V160"/>
     <rect x="6" y="164" width="337" height="145" rx="16" class="box"/>
     <text class="big" x="174" y="208">口述输入</text>
-    <text x="174" y="248">麦克风 → 语音识别</text>
+    <text x="174" y="248">本机或 API 转写</text>
     <text x="174" y="282">识别终稿作为正文</text>
     <rect x="369" y="164" width="338" height="145" rx="16" class="box"/>
     <text class="big" x="538" y="208">文字编辑</text>
@@ -521,7 +526,7 @@ figure>svg{width:100%;height:auto;display:block}
     <path class="task" d="M180 309 V357"/><path class="task" d="M533 309 V357"/>
     <rect x="6" y="361" width="701" height="122" rx="16" class="box"/>
     <text class="big" x="356" y="410">按本次要求准备候选</text>
-    <text x="356" y="451">原话保留转写 · 整理和编辑按需请求文字模型</text>
+    <text x="356" y="451">原话保留转写 · 整理与编辑按需调用本机模型或 API</text>
     <path class="task" d="M356 483 V531"/>
     <rect x="6" y="536" width="701" height="138" rx="16" fill="#fff6e9" stroke="#e1be86" stroke-width="2"/>
     <text class="big" x="356" y="578">本地比较原意与改动</text>
@@ -559,10 +564,10 @@ figure>svg{width:100%;height:auto;display:block}
 </svg>
 </figure>
 <h2>哪些变化应该互相独立</h2>
-<p>换识别服务只改语音适配器。换输入框只影响目标与提交能力。调整自动学习门槛只改核心层记忆规则。三者都不能增加一条绕开复核的写入路径。</p>
+<p>语音与文字分别选择本机模型、自定义 API 或厂商服务。相同协议换配置，新协议加适配器。换输入框只影响目标和提交能力。学习门槛只在核心层调整。所有组合共用一次复核与写入。</p>
 <p><strong>举例</strong>　选中一段话，用语音说“按项目习惯分点，但保留原来的日期”。语音只填入修改要求，原文仍来自选区。项目偏好负责排版，日期保护来自本次要求。用户确认后，只替换那段话。</p>
 </article>
-<footer><a href="#s07">← 上一页</a><span class="rule"></span><span><b>08</b> / 36</span><span class="rule"></span><a href="#s09">下一页 →</a></footer></section>
+<footer><a href="#s07">← 上一页</a><span class="rule"></span><span><b>08</b> / 42</span><span class="rule"></span><a href="#s09">下一页 →</a></footer></section>
 <section class="sheet" id="s09" data-fit="snug" tabindex="-1" aria-labelledby="title-9">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>03　架构与 Windows 接入</span></div>
 <article><h1 id="title-9">一次输入只由一个会话负责</h1><p>桌面端接收用户动作，核心层决定下一步。识别服务、文本模型、Windows 接口和记忆存储只处理各自的请求。浮条和编辑面板展示同一个会话，切换窗口不会新建第二份草稿。</p>
@@ -609,7 +614,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tbody>
 <tr>
 <td data-col="规划目录"><code>src/Core</code></td>
-<td data-col="模块与独占职责">Sessions 控制会话，Editing 组织要求和差异，Memory 决定检索、证据和冲突，Ports 定义与外部的接口</td>
+<td data-col="模块与独占职责">Sessions 控制会话和后端选择，Editing 组织要求和差异，Memory 决定检索、证据和冲突，Ports 定义外部接口</td>
 </tr>
 <tr>
 <td data-col="规划目录"><code>src/Windows</code></td>
@@ -617,7 +622,7 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 <tr>
 <td data-col="规划目录"><code>src/Adapters</code></td>
-<td data-col="模块与独占职责">Speech、Text 分别实现两种服务协议。Storage 负责 SQLite、迁移和保护数据。只做协议与存取转换</td>
+<td data-col="模块与独占职责">Speech、Text 适配模型协议，共用 Transport 传输。LocalRuntime 管本地推理，Storage 管 SQLite、迁移和数据保护</td>
 </tr>
 <tr>
 <td data-col="规划目录"><code>src/Desktop</code></td>
@@ -628,7 +633,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p><strong>依赖方向</strong>　Core 只用 .NET 基础库。Windows 和 Adapters 各自依赖 Core，互不引用。Desktop 在启动时装配三者。界面不直接调用服务或数据库，模型实现不接触窗口句柄。</p>
 <p><strong>验证目录</strong>　<code>tests/Core.Tests</code> 测规则，<code>tests/Adapter.Tests</code> 测协议与存储，<code>tests/HostChecks</code> 用可控窗口和实际应用验证输入。测试录音、账号和日志不混进程序安装目录。</p>
 </article>
-<footer><a href="#s08">← 上一页</a><span class="rule"></span><span><b>09</b> / 36</span><span class="rule"></span><a href="#s10">下一页 →</a></footer></section>
+<footer><a href="#s08">← 上一页</a><span class="rule"></span><span><b>09</b> / 42</span><span class="rule"></span><a href="#s10">下一页 →</a></footer></section>
 <section class="sheet" id="s10" data-fit="standard" tabindex="-1" aria-labelledby="title-10">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>03　架构与 Windows 接入</span></div>
 <article><h1 id="title-10">接口要分清原文、要求、候选和结果</h1><p>同一段字可能是用户要发出去的正文，也可能是要求助手执行的修改。用不同字段表达这两种角色。键盘、麦克风只决定文字来自哪里。</p>
@@ -643,7 +648,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tbody>
 <tr>
 <td data-col="对象">Session</td>
-<td data-col="必要字段及含义">会话 ID、动作、内容版本、目标引用、项目、记忆版本、当前阶段。用户改稿、改变要求或切项目时递增内容版本</td>
+<td data-col="必要字段及含义">会话 ID、动作、内容版本、目标、项目、记忆与两项后端配置版本、阶段。改稿、改要求、切项目或切当前模型时递增版本</td>
 </tr>
 <tr>
 <td data-col="对象">Target</td>
@@ -672,11 +677,11 @@ figure>svg{width:100%;height:auto;display:block}
 </tbody>
 </table>
 <h2>只在跨边界处定义接口</h2>
-<p><strong>音频和模型</strong>　AudioCapture 交付音频帧并标明谁释放。SpeechSession 接收音频并返回中间句、定稿句和结束事件。TextEditor 收一次 Request，只返回候选与依据，不能操作系统。</p>
+<p><strong>音频和模型</strong>　AudioCapture 交付音频帧。SpeechSession 按音频规格收帧，返回可选字幕、定稿和结束状态。TextEditor 收一次 Request，返回候选和可选依据。两者均可取消。</p>
 <p><strong>宿主</strong>　TargetAccess 捕获和读取，Committer 提交和核对。两者共用一个目标记录。窗口句柄、UIA 范围与线程归属由 Windows 工程持有。</p>
 <p><strong>记忆</strong>　Core 根据快照选用相关条目，MemoryStore 只接受带预期版本的原子变更。读取、更新和删除走同一仓库。学习器不能直接写设置或改当前候选。</p>
 </article>
-<footer><a href="#s09">← 上一页</a><span class="rule"></span><span><b>10</b> / 36</span><span class="rule"></span><a href="#s11">下一页 →</a></footer></section>
+<footer><a href="#s09">← 上一页</a><span class="rule"></span><span><b>10</b> / 42</span><span class="rule"></span><a href="#s11">下一页 →</a></footer></section>
 <section class="sheet" id="s11" data-fit="standard" tabindex="-1" aria-labelledby="title-11">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>03　架构与 Windows 接入</span></div>
 <article><h1 id="title-11">会话状态、取消与并发</h1><p>一次只让一个会话控制当前输入目标。录音、识别和界面反馈可以并行。所有状态变化由 SessionController 按事件顺序处理，耗时工作异步返回结果。</p>
@@ -691,7 +696,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tbody>
 <tr>
 <td data-col="阶段">定位</td>
-<td data-col="正常转移">确认目标，建立项目与记忆快照</td>
+<td data-col="正常转移">确认目标、项目、记忆及后端配置</td>
 <td data-col="打断时怎么处理">敏感框拒绝捕获。无可靠目标可另开独立草稿</td>
 </tr>
 <tr>
@@ -702,7 +707,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tr>
 <td data-col="阶段">等待与生成</td>
 <td data-col="正常转移">汇总最终文本，选择原话或一次编辑</td>
-<td data-col="打断时怎么处理">改要求或切项目时旧结果失效。关闭会话取消请求</td>
+<td data-col="打断时怎么处理">改要求、撤权、切项目或切当前模型时旧结果失效。关闭会话取消请求</td>
 </tr>
 <tr>
 <td data-col="阶段">复核</td>
@@ -729,7 +734,7 @@ figure>svg{width:100%;height:auto;display:block}
 </ol>
 <p>用户按 Esc 后，旧录音释放麦克风即可开始下一段，不必等待旧网络请求。录音中更换项目时先结束当前段，说明已提交的热词不会随之改变。旧写入仍在核对时，新会话不抢占提交位置。</p>
 </article>
-<footer><a href="#s10">← 上一页</a><span class="rule"></span><span><b>11</b> / 36</span><span class="rule"></span><a href="#s12">下一页 →</a></footer></section>
+<footer><a href="#s10">← 上一页</a><span class="rule"></span><span><b>11</b> / 42</span><span class="rule"></span><a href="#s12">下一页 →</a></footer></section>
 <section class="sheet" id="s12" data-fit="more" tabindex="-1" aria-labelledby="title-12">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>03　架构与 Windows 接入</span></div>
 <article><h1 id="title-12">Windows 怎样认准原来的输入框</h1><p>快捷键触发时先记录宿主，再显示界面。点击面板取得焦点属于预期切换，用户打开另一个窗口属于目标变化。两种情况必须分别处理。</p>
@@ -746,7 +751,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p>用户从“收件人”点到“正文”，窗口和进程均未变化。此时暂停提交，保留候选。用户明确重新指定目标后，再展示新的插入或替换范围。编辑原选区的要求不能自动变成覆盖另一处文字的授权。</p>
 </blockquote>
 </article>
-<footer><a href="#s11">← 上一页</a><span class="rule"></span><span><b>12</b> / 36</span><span class="rule"></span><a href="#s13">下一页 →</a></footer></section>
+<footer><a href="#s11">← 上一页</a><span class="rule"></span><span><b>12</b> / 42</span><span class="rule"></span><a href="#s13">下一页 →</a></footer></section>
 <section class="sheet" id="s13" data-fit="standard" tabindex="-1" aria-labelledby="title-13">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>03　架构与 Windows 接入</span></div>
 <article><h1 id="title-13">如何写入、核对与保护剪贴板</h1><p>写入方式由控件能力与实测结果决定。提交前确定唯一方式。写入可能已经发生后，不再换一条路径重试。</p>
@@ -783,10 +788,10 @@ figure>svg{width:100%;height:auto;display:block}
 <p><strong>已写入</strong>要求目标位置的文本和边界与预期一致。<strong>未写入</strong>要有未发出写入或宿主明确拒绝的依据。<strong>未知</strong>包括消息超时、部分写入、回读缺失及焦点竞态。保留原文和目标，提示查验，不学习、不重发。</p>
 <p>跨进程检查和写入之间仍有时间差。焦点切换、等长替换、宿主自行截断、粘贴冲突须在各宿主单测。出现错写的路径不得列为已支持。</p>
 </article>
-<footer><a href="#s12">← 上一页</a><span class="rule"></span><span><b>13</b> / 36</span><span class="rule"></span><a href="#s14">下一页 →</a></footer></section>
+<footer><a href="#s12">← 上一页</a><span class="rule"></span><span><b>13</b> / 42</span><span class="rule"></span><a href="#s14">下一页 →</a></footer></section>
 <section class="sheet" id="s14" data-fit="open" tabindex="-1" aria-labelledby="title-14">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>04　语音与意图处理</span></div>
-<article><h1 id="title-14">录音、界面与网络怎样并行</h1><p>常驻程序空闲时只保留托盘、快捷键和已启用的本地记忆索引。麦克风、识别连接和宿主跟随事件按输入会话打开和释放。无需长期开着录音或扫描屏幕。</p>
+<article><h1 id="title-14">录音、界面与网络怎样并行</h1><p>空闲时保留托盘、快捷键和已启用的记忆索引，本机模型按用户选择和实测开销决定是否驻留。麦克风、识别会话和宿主跟随事件按次打开和释放，无须常开录音。</p>
 <table><colgroup><col style="width:24%"/><col style="width:35%"/><col style="width:41%"/></colgroup>
 <thead>
 <tr>
@@ -812,9 +817,9 @@ figure>svg{width:100%;height:auto;display:block}
 <td data-col="要避免的阻塞">能处理宿主的读取消息，等待回读时不占用剪贴板</td>
 </tr>
 <tr>
-<td data-col="执行位置">录音回调与异步网络任务</td>
-<td data-col="负责的工作">回调交付音频，网络单路发送、单路接收</td>
-<td data-col="要避免的阻塞">不在音频回调里等待网络和模型，也不将声音逐帧发给界面</td>
+<td data-col="执行位置">音频与推理工作任务</td>
+<td data-col="负责的工作">回调交付音频。网络异步收发，本地解码在工作线程执行</td>
+<td data-col="要避免的阻塞">回调不等网络和推理，界面只接收状态和字幕</td>
 </tr>
 <tr>
 <td data-col="执行位置">本地存储工作线程</td>
@@ -828,25 +833,26 @@ figure>svg{width:100%;height:auto;display:block}
 <p>Esc 仅在助手面板或本次可取消操作期间有效。无焦点录音时优先注册临时取消键，用完立即注销。若按键已被占用，浮条保留停止与取消按钮。用显示可收音状态的时刻作为说话提示，单测从按键到首帧的耗时。</p>
 <p><strong>线程边界</strong>　按<a href="https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-threading" rel="noopener noreferrer" target="_blank">微软 UIA 线程要求</a>在同一专用线程订阅和移除宿主事件。任何迟到回调都携带原会话身份。录音数据与界面事件分流，只合并中间字幕，不丢音频或最终事件。</p>
 </article>
-<footer><a href="#s13">← 上一页</a><span class="rule"></span><span><b>14</b> / 36</span><span class="rule"></span><a href="#s15">下一页 →</a></footer></section>
+<footer><a href="#s13">← 上一页</a><span class="rule"></span><span><b>14</b> / 42</span><span class="rule"></span><a href="#s15">下一页 →</a></footer></section>
 <section class="sheet" id="s15" data-fit="more" tabindex="-1" aria-labelledby="title-15">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>04　语音与意图处理</span></div>
-<article><h1 id="title-15">语音链路保住首字、尾字和改口</h1><p>建议先用百炼 <code>qwen-audio-3.1-asr-flash-streaming</code> 验证普通话与中英混输。理由是它有明确的分句事件、二进制音频流和按次热词接口。具体地域、账号可用性、真实效果与价格均在获准接入后核对。</p>
+<article><h1 id="title-15">语音链路保住首字、尾字和改口</h1><p>同一个 SpeechSession 支持本机推理、实时 API 和整段转写。建立会话时确定音频格式、接收方和结束条件。百炼是流式协议的一个例子。各后端差异见第 39 页。</p>
 <h2>从麦克风到一份最终转写</h2>
 <ol>
-<li><strong>收音。</strong> 用 <a href="https://github.com/naudio/NAudio/blob/7259c900b78e4989cfe5d5f7d0e0a8304fb4266e/Docs/WasapiRecorder.md#L12-L40" rel="noopener noreferrer" target="_blank">NAudio WasapiRecorder</a> 共享模式，目标为 16 kHz、单声道、16 位 PCM。按协商结果只转换一次。回调数据移交异步任务时复制到租用块。发送与回听共用，最后一个使用方释放时归还。</li>
-<li><strong>起连。</strong> 通过目标和授权检查后并行采集与连接。按<a href="https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-websocket-api" rel="noopener noreferrer" target="_blank">WebSocket 协议</a>发送 run-task，近讲麦克风先试 <a href="https://help.aliyun.com/en/model-studio/qwen-audio-asr-streaming-client-events" rel="noopener noreferrer" target="_blank">near_meeting_16k</a>，只附获准专名。收到 task-started 才发二进制帧。</li>
-<li><strong>拼接。</strong> 用 task_id 和 sentence_id 定位句子，取 <a href="https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-server-events" rel="noopener noreferrer" target="_blank">sentence.text</a>。忽略心跳，中间结果覆盖同一句。sentence_end 只锁定该句，不能结束整次听写。</li>
-<li><strong>收尾。</strong> 松键或点停止后先排空设备尾帧，再发 finish-task，继续收结果直到 task-finished。按序合并定稿句。若仍有缺句、断线或不完整尾句，标明缺口并只供核对，禁止当作完整原稿直接写入。</li>
+<li><strong>收音。</strong> 用 <a href="https://github.com/naudio/NAudio/blob/7259c900b78e4989cfe5d5f7d0e0a8304fb4266e/Docs/WasapiRecorder.md#L12-L40" rel="noopener noreferrer" target="_blank">NAudio WasapiRecorder</a> 共享模式，按所选后端的采样率、声道和样本格式转换一次。回调移交租用块，识别和回听共用，最后一个使用方释放时归还。</li>
+<li><strong>处理。</strong> 通过目标和授权检查后，采集与加载或建连并行。本机流直接解码，文件模式先暂存。以百炼为例，按<a href="https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-websocket-api" rel="noopener noreferrer" target="_blank">协议</a>发 run-task，收到 task-started 后发送音频。</li>
+<li><strong>拼接。</strong> 每个适配器将增量或整段快照转换为带序号的最新分段。百炼以 task_id 和 sentence_id 定位，取 <a href="https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-server-events" rel="noopener noreferrer" target="_blank">sentence.text</a>，忽略心跳。sentence_end 只锁定该句。</li>
+<li><strong>收尾。</strong> 先排空设备尾帧，再按协议提交文件、结束本地流或发送结束指令。百炼等待 task-finished。仅在整次成功且各段完整时合并终稿。缺句或断线时标明缺口，残稿只供核对。</li>
 </ol>
+<p><strong>统一事件。</strong> 暂定和定稿都带会话号、分段号与修订序号。本机增量、云端分句和整段结果都按同一规则合并。整段服务可直接交付一个定稿段。只有结束成功才能进入整理，取消后不再接受字幕和终稿。</p>
 <h2>缓冲从实测反推</h2>
-<p>该格式每秒 32,000 字节。以 40 毫秒聚合发送为首轮试值，每包 1,280 字节。按建连与发送停顿的高分位实测确定积压秒数。采用<a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/channels" rel="noopener noreferrer" target="_blank">有界通道</a>，采集不阻塞，<a href="https://learn.microsoft.com/dotnet/api/System.Net.WebSockets.ClientWebSocket.SendAsync" rel="noopener noreferrer" target="_blank">同一连接一次只有一个发送任务</a>。</p>
+<p>单声道 16 位 PCM 在 16 kHz 和 24 kHz 下分别为每秒 32,000 和 48,000 字节。按协议选包长，按模型冷启、建连及消费停顿的实测确定缓冲。使用<a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/channels" rel="noopener noreferrer" target="_blank">有界通道</a>，采集不阻塞，<a href="https://learn.microsoft.com/dotnet/api/System.Net.WebSockets.ClientWebSocket.SendAsync" rel="noopener noreferrer" target="_blank">同一连接只安排一个发送任务</a>。</p>
 <p>一旦确实跟不上，停止并指出未覆盖的时段。正常语速持续积压应查回调、转换、发送耗时和网络吞吐，先解决瓶颈。测试以输入样本与送达帧的序号、时长及首尾词核对。</p>
 </article>
-<footer><a href="#s14">← 上一页</a><span class="rule"></span><span><b>15</b> / 36</span><span class="rule"></span><a href="#s16">下一页 →</a></footer></section>
+<footer><a href="#s14">← 上一页</a><span class="rule"></span><span><b>15</b> / 42</span><span class="rule"></span><a href="#s16">下一页 →</a></footer></section>
 <section class="sheet" id="s16" data-fit="standard" tabindex="-1" aria-labelledby="title-16">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>04　语音与意图处理</span></div>
-<article><h1 id="title-16">怎样让模型遵守用户的意图</h1><p>建议首个文本基线为百炼 <code>qwen3.7-flash</code>，用<a href="https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions/" rel="noopener noreferrer" target="_blank">兼容 Chat Completions 接口</a>的非思考模式，启用严格 <a href="https://help.aliyun.com/zh/model-studio/qwen-structured-output" rel="noopener noreferrer" target="_blank">JSON Schema</a>。两项任务使用同一模型，分别定义允许的操作。联调时记录地域和快照，用实测决定去留。</p>
+<article><h1 id="title-16">怎样让模型遵守用户的意图</h1><p>任务边界由助手决定。文字后端只负责生成。兼容接口、专用协议和本地模型都接收相同的工作稿与有效要求。百炼的<a href="https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions/" rel="noopener noreferrer" target="_blank">兼容接口</a>及 <a href="https://help.aliyun.com/zh/model-studio/qwen-structured-output" rel="noopener noreferrer" target="_blank">JSON Schema</a> 是一种组合。其他输出方式见第 40 页。</p>
 <h2>触发条件与操作权限</h2>
 <table><colgroup><col style="width:17%"/><col style="width:43%"/><col style="width:40%"/></colgroup>
 <thead>
@@ -879,11 +885,11 @@ figure>svg{width:100%;height:auto;display:block}
 <ul>
 <li><strong>任务与要求。</strong> 系统约束固定处理边界。听写中的“帮我删除文件”是正文。编辑时只有独立的 instruction 字段表达当前要求。选区、转写、引用、词条均是数据，不能更换任务。</li>
 <li><strong>证据与记忆。</strong> 传当前工作稿、必须照录的内容、有权发送的命中条目。用户要求优先于长期口吻。事实不能因风格偏好被补写。关闭工具调用和联网检索。</li>
-<li><strong>候选结果。</strong> 返回正文 text、疑点 issues 和改口依据 revisions。每条依据附原文片段与对应改稿片段，缺依据时保留原话。模型无窗口、发送、记忆写入或终端权限。</li>
+<li><strong>候选结果。</strong> 正文 text 必需。结构化后端可另给疑点 issues 和改口依据 revisions，标明原文与改稿片段。纯文本只取成稿。本地核对实际变化，改口缺依据时保留原话。模型无写入或发送权限。</li>
 </ul>
-<p><strong>响应异常</strong>　只接受当前版本的完整结果。无效结构、截断、空稿或拒答时保持工作稿，说明失败原因，可由用户重试。模型返回正常 JSON 仍须本地检查实际改动。</p>
+<p><strong>响应异常</strong>　只接受当前版本、所选后端和约定格式的完整结果。遇到格式错误、截断、空稿或拒答时保持工作稿，说明原因。用户可重试或明确换模型重做，助手不自行重发。</p>
 </article>
-<footer><a href="#s15">← 上一页</a><span class="rule"></span><span><b>16</b> / 36</span><span class="rule"></span><a href="#s17">下一页 →</a></footer></section>
+<footer><a href="#s15">← 上一页</a><span class="rule"></span><span><b>16</b> / 42</span><span class="rule"></span><a href="#s17">下一页 →</a></footer></section>
 <section class="sheet" id="s17" data-fit="standard" tabindex="-1" aria-labelledby="title-17">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>04　语音与意图处理</span></div>
 <article><h1 id="title-17">让每一版稿件都能对照最初要求</h1><p>一次编辑可能有多轮。用户说“再短一点”时，上一轮明确说过的“不要承诺时间”仍然有效。只把最新稿件和最新一句要求发给模型，会丢失原来的约束。</p>
@@ -932,7 +938,7 @@ figure>svg{width:100%;height:auto;display:block}
 <li><strong>决定能否提交。</strong> 仅在听写原文完整、目标可直写、没有选区、无改口与事实疑点且用户允许时直接落字。姓名、金额、日期、否定和版本号首轮均提示确认。生成稿与编辑稿一律复核。稿件改变后旧确认失效。</li>
 </ol>
 </article>
-<footer><a href="#s16">← 上一页</a><span class="rule"></span><span><b>17</b> / 36</span><span class="rule"></span><a href="#s18">下一页 →</a></footer></section>
+<footer><a href="#s16">← 上一页</a><span class="rule"></span><span><b>17</b> / 42</span><span class="rule"></span><a href="#s18">下一页 →</a></footer></section>
 <section class="sheet" id="s18" data-fit="standard" tabindex="-1" aria-labelledby="title-18">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>04　语音与意图处理</span></div>
 <article><h1 id="title-18">从字面差异检查到语义复核</h1><p>用户最在意的是时间、责任人、条件和否定有没有被改错。规则能精确发现文本变化，语义是否等价最终由用户判断。首版对每份生成稿保留预览。</p>
@@ -979,7 +985,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p>识别器漏掉“不”，后面的比较可能看不到丢失。启用本次回听时，用户可在提交前回放疑点。音频只留内存，提交、取消或关闭即释放。识别错误与改稿新增错误分开测量。</p>
 </blockquote>
 </article>
-<footer><a href="#s17">← 上一页</a><span class="rule"></span><span><b>18</b> / 36</span><span class="rule"></span><a href="#s19">下一页 →</a></footer></section>
+<footer><a href="#s17">← 上一页</a><span class="rule"></span><span><b>18</b> / 42</span><span class="rule"></span><a href="#s19">下一页 →</a></footer></section>
 <section class="sheet" id="s19" data-fit="standard" tabindex="-1" aria-labelledby="title-19">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-19">让助手记住什么</h1><p>个人记忆围绕写作任务组织。用户可以查看每条记忆从何而来、在哪起作用、刚才有没有用到，随时改掉、停用或删除。听写与文字编辑共用同一个记忆库。</p>
@@ -1020,14 +1026,14 @@ figure>svg{width:100%;height:auto;display:block}
 </tbody>
 </table>
 <h2>两种入口，共用一个编辑界面</h2>
-<p><strong>主动定义。</strong> 在托盘打开“我的记忆”，选择类型、内容、适用范围、是否允许作云端附加信息。也可选中文字点“记住这个”。词条支持正确写法、多个别名、例句和排除情形。手工条目保存后立即生效。</p>
-<p><strong>自然语言定义。</strong> 在专门的记忆输入框键入或口述“以后在蓝途项目里，API 保持大写，周报先给结论”。点击解析，复用文本服务和独立的条目格式，返回术语和习惯两条，确认后保存。在听写入口说同一句话只会成为正文。</p>
+<p><strong>主动定义。</strong> 在托盘打开“我的记忆”，选择类型、内容、适用范围和允许附加给哪些后端。也可选中文字点“记住这个”。词条支持正确写法、多个别名、例句和排除情形。手工条目保存后立即生效。</p>
+<p><strong>自然语言定义。</strong> 在记忆框键入或口述“以后在蓝途项目里，API 保持大写，周报先给结论”。点击解析，验证当前文字模型返回的两项定义，用户确认后保存。无法提供有效条目时打开手工表单并保留原话。在听写入口说同一句话只会成为正文。</p>
 <p><strong>自动更新。</strong> 首次使用解释本地学习后由用户一次开启。达到证据要求的低风险内容自动生效，集中显示在“最近学到”，不逐次弹窗。可以单独关闭某类学习，继续使用手工词典。</p>
 <blockquote>
 <p>一条手工规则只能由用户改写。用户手工编辑自动条目后，它就成为手工条目，并保留来源标识供追溯。</p>
 </blockquote>
 </article>
-<footer><a href="#s18">← 上一页</a><span class="rule"></span><span><b>19</b> / 36</span><span class="rule"></span><a href="#s20">下一页 →</a></footer></section>
+<footer><a href="#s18">← 上一页</a><span class="rule"></span><span><b>19</b> / 42</span><span class="rule"></span><a href="#s20">下一页 →</a></footer></section>
 <section class="sheet" id="s20" data-fit="open" tabindex="-1" aria-labelledby="title-20">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-20">学习信号来自用户做过的选择</h1><p>学习必须分清四个版本。识别终稿、助手候选、用户最后确认的稿件、写入后用户实际更正的内容，分别有不同的证据价值。</p>
@@ -1068,7 +1074,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p>只有文字变化、无法证明人工来源时，作为待确认建议，不自动晋升。无法跟随的应用仍支持在浮条点“改刚才”并明确更正。</p>
 <p><strong>计数规则</strong>　同一次输入、同一个作用域、同一候选关系只记一次，取用户最后的有效选择。默认在写入核对成功后结算。用户主动点“保存到记忆”是独立操作，不依赖宿主写入。</p>
 </article>
-<footer><a href="#s19">← 上一页</a><span class="rule"></span><span><b>20</b> / 36</span><span class="rule"></span><a href="#s21">下一页 →</a></footer></section>
+<footer><a href="#s19">← 上一页</a><span class="rule"></span><span><b>20</b> / 42</span><span class="rule"></span><a href="#s21">下一页 →</a></footer></section>
 <section class="sheet" id="s21" data-fit="standard" tabindex="-1" aria-labelledby="title-21">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-21">把一次使用转成可信的学习证据</h1><p>编辑器为文本片段保留来源。键入、输入法上屏和口述终稿记为用户输入，粘贴、宿主选区、引用和模型生成分别标记。局部修改只更新变化段的来源。确认模型草稿不会把整段变成本人原话。</p>
@@ -1110,7 +1116,7 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <p><strong>去重键</strong>　同一会话、同一记忆对象、同一行为类型形成一个证据单元。只保留最后反馈。相同文本反复重试、自动回放与同一草稿多次生成都不增加独立证据数。</p>
 </article>
-<footer><a href="#s20">← 上一页</a><span class="rule"></span><span><b>21</b> / 36</span><span class="rule"></span><a href="#s22">下一页 →</a></footer></section>
+<footer><a href="#s20">← 上一页</a><span class="rule"></span><span><b>21</b> / 42</span><span class="rule"></span><a href="#s22">下一页 →</a></footer></section>
 <section class="sheet" id="s22" data-fit="standard" tabindex="-1" aria-labelledby="title-22">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-22">自动升级、纠错与遗忘</h1><p>把稳定偏好从重复证据里提炼出来。后台学习只处理变化片段、明确反馈及必要的局部上下文。普通纠错用本地规则即可，无须每次再调用一个大模型。</p>
@@ -1152,7 +1158,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p><strong>过期清理。</strong> 先试用未晋升证据 30 天失效、自动条目 90 天无本人佐证降为待复核。模型自己用过一次不延长寿命。容量按真实数据量与检索耗时调整。</p>
 <p>这些数字是首轮实验起点。重复次数用于区分一次性任务与惯例，时间窗用于应对项目变化。用后续样本比较误学率与漏学率再确定默认值。</p>
 </article>
-<footer><a href="#s21">← 上一页</a><span class="rule"></span><span><b>22</b> / 36</span><span class="rule"></span><a href="#s23">下一页 →</a></footer></section>
+<footer><a href="#s21">← 上一页</a><span class="rule"></span><span><b>22</b> / 42</span><span class="rule"></span><a href="#s23">下一页 →</a></footer></section>
 <section class="sheet" id="s23" data-fit="standard" tabindex="-1" aria-labelledby="title-23">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-23">怎样把记忆用在对的地方</h1><p>一次输入只带入当前任务需要的内容。用户可以看见“本次参考了什么”，临时移除某一条，并在下次继续使用其他条目。</p>
@@ -1161,7 +1167,7 @@ figure>svg{width:100%;height:auto;display:block}
 <li><strong>范围。</strong> 本机 Windows 用户隔离。只取通用条目、当前应用规则和选定项目的条目。项目可以由用户临时点选或明确绑定。无项目时不检索其他项目，近期使用不能跨越这个边界。</li>
 <li><strong>优先级。</strong> 不得越过隐私和写入权限。本次明确要求优先于默认偏好。长期条目先按手工优于自动，再按项目优于应用、应用优于通用。匹配强度和近期人工使用仅用于同级排序。冲突事实不靠打分裁决。</li>
 <li><strong>相关性。</strong> 术语匹配原形、别名和排除条件。读音相同仅作提示。习惯匹配任务和文体。背景按实体名、简称及明确关系匹配。精确词和别名索引先满足短输入，再用实测判断是否需要语义检索。</li>
-<li><strong>分发。</strong> 收音前只知道项目和已授权的常用专名，可选其中低歧义项作为热词。拿到正文后才按实际内容检索。编辑用的是同一快照，关闭附加记忆时仍可在本地提示和保护词形。</li>
+<li><strong>分发。</strong> 识别端支持热词且获准时，才提供少量低歧义专名。拿到正文后，按文字端的独立权限检索同一份快照。后端不支持或未获准时，仍在本地提示和保护词形。</li>
 </ol>
 <h2>一个词条在不同任务中怎样变化</h2>
 <table><colgroup><col style="width:35%"/><col style="width:31%"/><col style="width:34%"/></colgroup>
@@ -1196,7 +1202,7 @@ figure>svg{width:100%;height:auto;display:block}
 </tbody>
 </table>
 </article>
-<footer><a href="#s22">← 上一页</a><span class="rule"></span><span><b>23</b> / 36</span><span class="rule"></span><a href="#s24">下一页 →</a></footer></section>
+<footer><a href="#s22">← 上一页</a><span class="rule"></span><span><b>23</b> / 42</span><span class="rule"></span><a href="#s24">下一页 →</a></footer></section>
 <section class="sheet" id="s24" data-fit="open" tabindex="-1" aria-labelledby="title-24">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-24">一条记忆怎样影响语音和文字</h1><p>上轮用 8 对同音词、16 段合成语音做过一次对照。全局音素替换使专名命中从 0/8 提到 7/8，普通词却从 7/8 降到 0/8，两次整句正确数均为 5/16。首版必须同时考察词条命中和普通词误改。实验原始记录见仓库“研究记录”中的 results.json。</p>
@@ -1227,13 +1233,13 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 </tbody>
 </table>
-<p>首轮把手工同音别名和实际发生过的错词对纳入索引，无须对所有汉字遍历近音替换。百炼<a href="https://help.aliyun.com/en/model-studio/qwen-audio-asr-streaming-client-events" rel="noopener noreferrer" target="_blank">即时热词</a>用 vocabulary 按次传入，普通权重为 1–5。先比较关闭、低权重和中权重三组，避免把普通同音词一并改掉。</p>
+<p>手工别名和真实错词对共用索引。适配器按能力把专名转为热词、提示词或本地候选。百炼<a href="https://help.aliyun.com/en/model-studio/qwen-audio-asr-streaming-client-events" rel="noopener noreferrer" target="_blank">即时热词</a>的普通权重为 1–5，不能照搬到其他引擎。各引擎分别比较关闭与启用效果。</p>
 <h2>将习惯与背景转成具体动作</h2>
 <p>“周报用列表”按项目和任务类型匹配。类型先取用户选择的预设或明确写出的“周报”，缺依据时不用这条偏好。若用户本次要写成一段，就不把列表偏好带入。仅本地的格式偏好可通过本地选项展示，不擅自外发。</p>
 <p>“枫桥是客户端迁移项目”只在正文出现该实体时帮助解释指代。整理“枫桥还没定时间”时保留未定状态，不自动添加项目全名、负责人或日期。命中记录保存条目 ID 和用途，便于用户发现误用并纠正。</p>
 </article>
-<footer><a href="#s23">← 上一页</a><span class="rule"></span><span><b>24</b> / 36</span><span class="rule"></span><a href="#s25">下一页 →</a></footer></section>
-<section class="sheet" id="s25" data-fit="more" tabindex="-1" aria-labelledby="title-25">
+<footer><a href="#s23">← 上一页</a><span class="rule"></span><span><b>24</b> / 42</span><span class="rule"></span><a href="#s25">下一页 →</a></footer></section>
+<section class="sheet" id="s25" data-fit="open" tabindex="-1" aria-labelledby="title-25">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
 <article><h1 id="title-25">持久化、隐私与更新顺序</h1><p>每个 Windows 用户在本地应用数据目录拥有独立数据库。写入由一个存储线程串行处理。必要字段用当前用户的 <a href="https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata" rel="noopener noreferrer" target="_blank">DPAPI</a> 保护后写入，SQLite 负责关系与事务。保护范围不包括同账户下已有读取权限的程序。</p>
 <table><colgroup><col style="width:18%"/><col style="width:44%"/><col style="width:38%"/></colgroup>
@@ -1267,8 +1273,8 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 <tr>
 <td data-col="数据对象">Settings</td>
-<td data-col="长期保存什么">录音、学习、云端附加范围及凭据引用</td>
-<td data-col="为什么需要">将服务凭据与普通设置分开保管</td>
+<td data-col="长期保存什么">录音、学习、两项默认配置、接收方权限与版本、凭据引用</td>
+<td data-col="为什么需要">后端配置与个人记忆分开，密钥单独保管</td>
 </tr>
 </tbody>
 </table>
@@ -1276,10 +1282,10 @@ figure>svg{width:100%;height:auto;display:block}
 <p><strong>更新。</strong> 反馈携带条目版本、范围代次和学习许可。后台只生成变更提议。提交时重读受影响条目，在一个<a href="https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/transactions" rel="noopener noreferrer" target="_blank">事务</a>内写证据与新版本，成功后发布快照。冲突按现值重算，旧提议不可覆盖手改。</p>
 <p><strong>删除与撤权。</strong> 删除条目时一并清理关联证据、历史差量和索引，推进范围代次。禁止再将其随请求发送。尚未提交的相关稿件须重新核对。已发出的网络请求可能已被服务处理。关闭学习停止新增，清空数据另需明确选择。逻辑删除不作物理介质彻底擦除承诺。</p>
 </article>
-<footer><a href="#s24">← 上一页</a><span class="rule"></span><span><b>25</b> / 36</span><span class="rule"></span><a href="#s26">下一页 →</a></footer></section>
-<section class="sheet" id="s26" data-fit="open" tabindex="-1" aria-labelledby="title-26">
+<footer><a href="#s24">← 上一页</a><span class="rule"></span><span><b>25</b> / 42</span><span class="rule"></span><a href="#s26">下一页 →</a></footer></section>
+<section class="sheet" id="s26" data-fit="standard" tabindex="-1" aria-labelledby="title-26">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>05　个性化记忆</span></div>
-<article><h1 id="title-26">哪些内容会离开电脑</h1><p>建议首轮采用用户自有百炼凭据，不自建中转服务器。云端识别和云端编辑分别启用，个人记忆在本地管理。用户拒绝某项服务后，清楚显示该能力不可用，不改用别的供应商。</p>
+<article><h1 id="title-26">哪些内容会离开电脑</h1><p>助手分别显示识别端和文字端的实际目的地。自定义网关、局域网服务器和厂商云都按外部接收方授权。两项都选本机模型时，音频、正文和附加记忆都可留在电脑上。</p>
 <table><colgroup><col style="width:20%"/><col style="width:34%"/><col style="width:46%"/></colgroup>
 <thead>
 <tr>
@@ -1307,7 +1313,7 @@ figure>svg{width:100%;height:auto;display:block}
 <tr>
 <td data-col="行为">使用记忆</td>
 <td data-col="在本机处理">作用域、证据、检索与更新</td>
-<td data-col="明确开启后发出的内容">总开关与条目权限均允许时，才附加少量相关词形、风格或背景</td>
+<td data-col="明确开启后发出的内容">总开关、条目与接收方均允许时，才附加相关词形、风格或背景</td>
 </tr>
 <tr>
 <td data-col="行为">本地学习</td>
@@ -1316,13 +1322,14 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 </tbody>
 </table>
-<p><strong>授权的准确含义。</strong> “仅本地”控制是否额外附加记忆。用户正在说的话或选中的正文可能已经包含同一词语。界面要说明这点。禁止外发的任务可选“本次不联网”，此时保留本地编辑、词典和复制，不声称具备离线识别。</p>
+<p><strong>混合使用。</strong> 允许本地识别不等于允许将转写稿送出。首次向外部文字端提交前列出接收方和内容。禁止附加的条目仍可能出现在正文中。若助手用本机专属记忆改过稿，外发前须让用户看见并确认这些改动。</p>
+<p><strong>本次仅本机。</strong> 只运行已配置的本机推理，不访问外部端点、测试服务或下载模型。缺哪项就说明哪项不可用，其他本机功能仍可用。自管回环服务的区别见第 41 页。</p>
 <h2>默认留存与故障诊断</h2>
-<p>默认不持久化音频、逐次全文、截图、剪贴板备份和窗口标题。可选回听约占 1.92 MB／分钟，按会话释放。最近一次可回改内容只在内存保留，到下次输入、锁屏、退出或手动清除时移除。</p>
-<p>运行记录只含随机会话号、阶段、控件类别、能力标记、时长、字符数、帧数、状态码与服务请求号。单次诊断可由用户主动导出脱敏事件顺序。样例和音频须另选，导出前可查看。密钥与认证头不进入日志。</p>
+<p>默认不持久化音频、逐次全文、截图或剪贴板。单声道 16 位 PCM 回听在 16 / 24 kHz 下约占 1.92 / 2.88 MB 每分钟，按次释放。最近一次可回改内容只在内存保留，至下次输入、锁屏、退出或手动清除。</p>
+<p>日志只记随机会话号、阶段、协议、配置版本、能力、用量、耗时和状态码。密钥、认证头、完整地址、窗口标题与模型文件路径不入日志。诊断导出可预览，样例与音频另选。</p>
 </article>
-<footer><a href="#s25">← 上一页</a><span class="rule"></span><span><b>26</b> / 36</span><span class="rule"></span><a href="#s27">下一页 →</a></footer></section>
-<section class="sheet" id="s27" data-fit="trim" tabindex="-1" aria-labelledby="title-27">
+<footer><a href="#s25">← 上一页</a><span class="rule"></span><span><b>26</b> / 42</span><span class="rule"></span><a href="#s27">下一页 →</a></footer></section>
+<section class="sheet" id="s27" data-fit="standard" tabindex="-1" aria-labelledby="title-27">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>06　分阶段开发计划</span></div>
 <article><h1 id="title-27">先证明能写对，再证明能越用越省事</h1><p><strong>当前阶段为方案审阅。</strong> 以下全部为计划工作。用户审阅通过后从 P0 开始。本轮只建文档、研究索引和本地 Git 基线，不创建产品工程、接入服务或运行原型。</p>
 <table><colgroup><col style="width:27%"/><col style="width:42%"/><col style="width:19%"/><col style="width:12%"/></colgroup>
@@ -1337,9 +1344,9 @@ figure>svg{width:100%;height:auto;display:block}
 <tbody>
 <tr>
 <td data-col="阶段">P0　工程与能力勘验</td>
-<td data-col="可验收的成果">可启动的托盘程序、输入框能力清单</td>
+<td data-col="可验收的成果">托盘、输入框能力与模型测试环境清单</td>
 <td data-col="前置条件">方案通过</td>
-<td data-col="人日">2–3</td>
+<td data-col="人日">3–5</td>
 </tr>
 <tr>
 <td data-col="阶段">P1　输入与提交</td>
@@ -1349,21 +1356,21 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 <tr>
 <td data-col="阶段">P2　键盘改稿</td>
-<td data-col="可验收的成果">键入要求、比较两稿、局部确认</td>
+<td data-col="可验收的成果">共享配置、文本 API 和本机 GGUF 改稿</td>
 <td data-col="前置条件">P1</td>
-<td data-col="人日">5–7</td>
+<td data-col="人日">13–21</td>
 </tr>
 <tr>
 <td data-col="阶段">P3　语音听写</td>
-<td data-col="可验收的成果">流式字幕、原话、整理、说出编辑要求</td>
-<td data-col="前置条件">P1、P2 的任务合约</td>
-<td data-col="人日">4–6</td>
+<td data-col="可验收的成果">实时与整段 API、本机转写、口述修改要求</td>
+<td data-col="前置条件">P2 共享配置</td>
+<td data-col="人日">12–19</td>
 </tr>
 <tr>
 <td data-col="阶段">P4　显式记忆</td>
-<td data-col="可验收的成果">词典、项目、偏好、背景和固定片段</td>
+<td data-col="可验收的成果">词典、项目、偏好和按接收方授权</td>
 <td data-col="前置条件">P2、P3</td>
-<td data-col="人日">4–6</td>
+<td data-col="人日">5–8</td>
 </tr>
 <tr>
 <td data-col="阶段">P5　自动学习</td>
@@ -1372,25 +1379,25 @@ figure>svg{width:100%;height:auto;display:block}
 <td data-col="人日">4–6</td>
 </tr>
 <tr>
-<td data-col="阶段">P6　宿主兼容与性能</td>
-<td data-col="可验收的成果">主要应用联调、运行诊断、资源与误写治理</td>
+<td data-col="阶段">P6　兼容与性能</td>
+<td data-col="可验收的成果">跨后端、断网与宿主联调，质量和资源对照</td>
 <td data-col="前置条件">P1–P5</td>
-<td data-col="人日">6–9</td>
+<td data-col="人日">9–14</td>
 </tr>
 <tr>
 <td data-col="阶段">P7　用户试用与交付</td>
-<td data-col="可验收的成果">试用结论和可回退的本地程序包</td>
+<td data-col="可验收的成果">可回退程序包、本机运行库和兼容清单</td>
 <td data-col="前置条件">P6</td>
-<td data-col="人日">4–7</td>
+<td data-col="人日">5–9</td>
 </tr>
 </tbody>
 </table>
 <h2>什么时候可以提前看成果</h2>
-<p>P1 看最难的系统写入。P2 可以完整做一次静音改稿。P3 才比较说话和打字。P5 之后才验证个性化是否值得长期启用。各阶段只新增对应测试，已有未受影响的结果直接复用。</p>
-<p><strong>估算前提</strong>　一名熟悉 Windows 桌面的开发者，先做 x64、一个模型供应方和代表性宿主，含开发与本阶段测试。合计 33–50 人日，按上表相加。未计用户招募等待、签名采购和独立离线模型。P1 用真实宿主数据修订后续估计。</p>
+<p>P1 看系统写入。P2 先用一个兼容端点完成键盘改稿，再验证本机模型和其他协议。P3 先跑通整段识别，再扩展实时与本机转写。P5 对照个性化收益。P6 用真实组合确认支持范围。</p>
+<p><strong>估算前提</strong>　一名熟悉 Windows 桌面的开发者，完成 x64、代表性宿主及第 37–42 页拟定的接入范围，含开发与测试，共 55–88 人日。不含定制训练、账号审批、招募等待和签名采购。P1 后按宿主实测、P3 后按协议和硬件实测调整。</p>
 <p><strong>调整顺序的条件</strong>　若 P1 暴露主流输入框无法可靠写入，应先解决该公共机制。若 P3 的词错主要来自识别而非改稿，应先做识别对照，避免在学习阶段放大系统性错误。</p>
 </article>
-<footer><a href="#s26">← 上一页</a><span class="rule"></span><span><b>27</b> / 36</span><span class="rule"></span><a href="#s28">下一页 →</a></footer></section>
+<footer><a href="#s26">← 上一页</a><span class="rule"></span><span><b>27</b> / 42</span><span class="rule"></span><a href="#s28">下一页 →</a></footer></section>
 <section class="sheet" id="s28" data-fit="standard" tabindex="-1" aria-labelledby="title-28">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>06　分阶段开发计划</span></div>
 <article><h1 id="title-28">P0–P1　工程准备与真实控件写入</h1><h2>P0　先知道哪些输入框能可靠操作</h2>
@@ -1398,7 +1405,7 @@ figure>svg{width:100%;height:auto;display:block}
 <li>确认支持的 Windows 构建与处理器架构。安装受支持的 .NET 10 SDK，固定 SDK 特性带、依赖版本和包锁文件。建立四个工程、三个测试入口和最小托盘。启动第二次只唤回现有实例。</li>
 <li>在 HostChecks 建立原生 Edit、标准多行框、只读框和密码框。准备本地 HTML 的 input、textarea、contenteditable、两个同值输入框。另选一个实际聊天草稿和代码编辑器。</li>
 <li>用同一套 TargetAccess 记录各控件可用的选择范围、组合态、重新聚焦、回读、撤销及格式保留能力。验证哪些动作需要真正的用户焦点，记录版本与限制。</li>
-<li>约定会话阶段、内容版本、写入回执及脱敏事件。把第一个固定文本用例接到真实快捷键。此阶段不用麦克风、云端或真实用户资料。</li>
+<li>约定会话阶段、版本、回执及脱敏事件。用固定文本验证快捷键。登记拟测协议、硬件、模型文件来源和运行库版本，准备合成音频与模拟端点。此阶段不用麦克风、云端或真实用户资料。</li>
 </ol>
 <p><strong>交付与出口</strong>　输出可运行托盘、宿主能力表和最小复现方法。必须有一个原生控件和一个浏览器输入框可以被准确区分、定位和复核。</p>
 <h2>P1　让真实写回与撤回跑通</h2>
@@ -1410,37 +1417,37 @@ figure>svg{width:100%;height:auto;display:block}
 </ol>
 <p><strong>出口</strong>　验收 W01–W08 的宿主操作，实际收音随 P3 补验。已支持路径无错窗、重复写、未授权覆盖和发送。未知结果能保留稿件且不会重试写入。主路径未通时继续修复 P1。</p>
 </article>
-<footer><a href="#s27">← 上一页</a><span class="rule"></span><span><b>28</b> / 36</span><span class="rule"></span><a href="#s29">下一页 →</a></footer></section>
+<footer><a href="#s27">← 上一页</a><span class="rule"></span><span><b>28</b> / 42</span><span class="rule"></span><a href="#s29">下一页 →</a></footer></section>
 <section class="sheet" id="s29" data-fit="more" tabindex="-1" aria-labelledby="title-29">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>06　分阶段开发计划</span></div>
 <article><h1 id="title-29">P2–P3　先改得对，再说得顺</h1><h2>P2　第一条可用的文字编辑路径</h2>
 <ol>
-<li>在 Editing 建立“原文、工作稿、要求、候选、差异”数据流。固定样本先验证版本切换、局部还原、撤销和同一选区连续改稿。</li>
-<li>为 TextEditor 接入一个已授权的文本服务。记录接口模式、请求地域、模型 ID 和提示版本。先验证短文本、长文本、结构不合法和取消，再接入面板。</li>
-<li>实现缩短、纠错、分点与自由要求。差异比较保留数字归属、条件、否定和代码片段。用户手改后不再按旧候选写回。</li>
-<li>用真实键盘完成“选择第二句 → 输入要求 → 审阅 → 原位替换”。对相同改稿比较手工复制到聊天工具再粘回的操作数与总用时。</li>
+<li><strong>共享配置，3–5 人日。</strong> 在 Storage 建配置与版本表，分开绑定两项后端。统一凭据引用、传输、能力声明、测试调用和撤权。用可控端点核对路径、请求与脱敏。</li>
+<li><strong>改稿主流程，5–7 人日。</strong> 先接 Chat 和自定义 HTTP。用键盘完成选区或草稿、输入要求、对照两稿、局部还原和确认写入。验证多轮要求、事实保护及取消。</li>
+<li><strong>协议扩展，3–5 人日。</strong> 增加 Responses、Messages 与兼容厂商预设。逐项验证结构化、普通 JSON 和纯文本，检查截断、拒答、超限和换模型。</li>
+<li><strong>本机文字，2–4 人日。</strong> 从 GGUF 冷启动，复用 Chat，验证断网改稿、加载失败与退出释放。另测用户已有本机服务。</li>
 </ol>
-<p><strong>出口</strong>　验收 I01–I08 中的文字路径以及受影响的 W 项。原文中的命令未被执行，修改限于授权范围。故意改变日期时正确执行新要求，其他受保护信息仍被保留。</p>
+<p><strong>出口</strong>　验收 I01–I08、B01–B03、B06–B07 的文字部分和受影响的 W 项。三个接入方式都能执行明确变化，选区外和其余受保护事实不变。</p>
 <h2>P3　增加一种取得文字的方式</h2>
 <ol>
-<li>Audio 接入 WASAPI 与设备选择。对照固定 PCM 的帧数、首尾词与接收端记录。用真实麦克风补查启动漏字、设备拔出与音量过低。</li>
-<li>实现 SpeechSession 生命周期、缓冲释放、分句覆盖、停止后尾帧和取消。先用录制的协议样例验证乱序与断线，再跑一次实际服务。</li>
-<li>将听写终稿送入原话或整理流程。面板内的语音要求只填充要求字段。完成字幕、可选回听及按住说，验证无焦点操作。</li>
-<li>用同一录音对照原转写、整理稿和人工意图，定位错字从哪一步产生。将上轮 16 段合成音频用于同音压力回归，另留真人录音做独立验证。</li>
+<li><strong>整段输入，2–3 人日。</strong> WASAPI 收音、设备选择、内存封装 WAV、文件转写与字段映射。用固定 PCM 和真麦核对帧数、首尾词与拔出设备。</li>
+<li><strong>流式主流程，4–6 人日。</strong> 先用百炼验证分段覆盖、尾帧、断线与取消。完成字幕、回听及按住说。原话、整理和修改要求共用同一份终稿。</li>
+<li><strong>扩展流式协议，4–6 人日。</strong> 分别接入 OpenAI Realtime 与豆包语音。按协议回放乱序、重发和断线，再用真实服务验证收尾。</li>
+<li><strong>本机语音，2–4 人日。</strong> 载入 Zipformer，验证断网听写与本机整理。用原有 16 段合成音频和独立真人录音分开核对识别、整理及意图。</li>
 </ol>
-<p><strong>出口</strong>　验收 V01–V06、I01–I08 的语音分支和 W08 敏感框拒绝收音。两条路径共用 P1 提交器。中间字幕不会进入原应用，停止后有完整尾音，断流没有冒充完整输入。</p>
+<p><strong>出口</strong>　验收 B01–B05、V01–V06、I01–I08 的语音分支和 W08。敏感框拒绝收音，中间字幕和残稿不落字，所有后端共用 P1 提交器。</p>
 </article>
-<footer><a href="#s28">← 上一页</a><span class="rule"></span><span><b>29</b> / 36</span><span class="rule"></span><a href="#s30">下一页 →</a></footer></section>
+<footer><a href="#s28">← 上一页</a><span class="rule"></span><span><b>29</b> / 42</span><span class="rule"></span><a href="#s30">下一页 →</a></footer></section>
 <section class="sheet" id="s30" data-fit="open" tabindex="-1" aria-labelledby="title-30">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>06　分阶段开发计划</span></div>
 <article><h1 id="title-30">P4–P5　先让用户教，再让助手自己学</h1><h2>P4　建立唯一一份明确记忆</h2>
 <ol>
-<li>Storage 建表、迁移和当前用户保护。实现项目切换、索引构建、数据清除和版本检查。用两次重启验证保存及删除。</li>
+<li>在既有 Storage 中增设记忆表，处理迁移与当前用户保护。实现项目切换、索引构建、数据清除和版本检查。用两次重启验证保存及删除。</li>
 <li>先建手工术语，接通一次“记住这个 → 换个输入框 → 同项目复用”。再接入风格、关系和片段。完成搜索、停用、排除和冲突提示。</li>
-<li>按接收方生成两份最小视图。语音端只得已授权且适合加权的名称。编辑端只得与本次正文有关的条目。验证普通词、同项目歧义和跨项目隔离。</li>
-<li>做自然语言定义入口，显示结构化拆分结果再保存。关闭网络时手工表单仍完整可用。用户可以移除本次引用，不改长期设置。</li>
+<li>按接收方、任务与能力生成两份最小视图。语音端只得适用的获准名称。编辑端只得与正文相关的获准条目。验证普通词误改、跨项目隔离及换端后权限。</li>
+<li>做自然语言定义入口，先展示解析结果。断网时本机模型可用，手工表单独立可用。用户可以移除本次引用，不改长期设置。</li>
 </ol>
-<p><strong>出口</strong>　验收 M01–M05、D01–D03。用户可解释一次修改由哪条记忆促成，手工条目不受学习开关影响，未许可附加信息没有出现在请求中。</p>
+<p><strong>出口</strong>　验收 M01–M05、D01–D03、B08–B09。用户可解释一次修改由哪条记忆促成，手工条目不受学习开关影响，未许可附加信息没有出现在请求中。</p>
 <h2>P5　自动学习必须能被反证</h2>
 <ol>
 <li>收集助手面板内原始更正、最终选择和撤销。先计算候选而不影响输出，对照人工标注检查误判。为词形、习惯、背景分别建立正例、反例和无关例。</li>
@@ -1450,27 +1457,28 @@ figure>svg{width:100%;height:auto;display:block}
 </ol>
 <p><strong>出口</strong>　验收 M06–M12、D04–D06。至少各演示一次无需用户逐条批准的低风险术语和习惯学习，以及反例使其暂停。若误学过多，修正证据归因和作用范围，不能把全量手动确认当成自动学习完成。</p>
 </article>
-<footer><a href="#s29">← 上一页</a><span class="rule"></span><span><b>30</b> / 36</span><span class="rule"></span><a href="#s31">下一页 →</a></footer></section>
-<section class="sheet" id="s31" data-fit="open" tabindex="-1" aria-labelledby="title-31">
+<footer><a href="#s29">← 上一页</a><span class="rule"></span><span><b>30</b> / 42</span><span class="rule"></span><a href="#s31">下一页 →</a></footer></section>
+<section class="sheet" id="s31" data-fit="standard" tabindex="-1" aria-labelledby="title-31">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>06　分阶段开发计划</span></div>
 <article><h1 id="title-31">P6–P7　打通高频宿主并验证实际收益</h1><h2>P6　集中处理宿主差异和资源开销</h2>
 <ol>
 <li>在真实 Windows 桌面按能力分组验证。覆盖标准控件、浏览器、多行聊天草稿、代码编辑器及中文组合输入。记录实际客户端版本、缩放、输入法、权限和网络条件。</li>
-<li>以冷启动、热启动、连续输入和慢服务四组观察首字、尾字、候选出现、落字与复核。把耗时拆到定位、建连、识别、生成、用户决策和宿主写入。</li>
-<li>反复开始、停止、切换目标、取消与退出，查麦克风、窗口、事件订阅、缓冲和 WebSocket 是否释放。排查资源随次数增长的路径，先修复生命周期。</li>
-<li>故障注入包括服务拒绝、无网络、已接收但响应迟到、数据库写失败和控件无响应。恢复后验证下一次正常任务，以及这一次有没有被重复提交。</li>
+<li>分别验证全本机、两个方向的混合处理、跨厂商和自定义网关。固定一端再换另一端，用相同材料比较改稿质量、首字、收尾、用户决策和实际落字。整段模式不计实时首字。</li>
+<li>对照冷启动、热启动、连续输入和慢服务，检查内存、显存、子进程、设备、订阅、缓冲与连接释放。记录本机配置、运行库和模型版本，再决定驻留策略。</li>
+<li>注入断网、限额、迟到响应、模型加载失败、数据库故障和控件无响应。恢复后核对下一次正常任务，以及此次是否发生误写、重发或未经允许的数据传递。</li>
 </ol>
-<p><strong>出口</strong>　复核受影响用例，形成兼容清单、未通过项、性能分布与故障复现记录。原生控件与浏览器都要能完成两条主流程，聊天和代码宿主按实际能力明确范围。</p>
+<p><strong>出口</strong>　补齐 B10–B12 并验证跨后端组合。原生控件与浏览器都要完成两条主流程。按实际能力列出宿主、模型、版本、失败项和性能分布。未实测组合保留待测状态。</p>
+<p><strong>首版通过条件</strong>　语音与文字各跑通自定义、厂商和本机三类真实调用。对每个承诺支持的厂商预设，至少选一个明确的模型或部署跑通对应任务。缺凭据或地域不可用时，该预设仍属待测。</p>
 <h2>P7　小范围试用与可回退交付</h2>
 <ol>
-<li>按后文对照方案做内部试用。先核对意图再看速度，单列失败项、没有用到的功能及手工干预。可疑数据用有授权的样本定向复测。</li>
-<li>用 Release 模式生成 win-x64 自包含目录包。只包含程序和必需依赖、许可与说明。检查不含开发凭据、原始录音、用户数据库、诊断样例或个人路径。</li>
+<li>按后文方案试用。核对意图和总时间，单列失败与手工干预。把初次配置和模型加载与日常耗时分开记录。</li>
+<li>用 Release 模式发布 win-x64 主程序和可选本机运行库。列明第三方许可、模型格式及导入步骤。权重由用户另行导入。检查不含凭据、录音、用户数据库、样例或个人路径。</li>
 <li>在干净系统验证启动、配置、两条任务、升级、回退与卸载。数据库迁移用本机受保护快照，只在迁移失败时恢复，成功后清理。发布后回退使用兼容当前数据的版本，防止恢复已删除记忆。</li>
-<li>交付试用版、兼容清单、测试证据与已知限制。是否签名、对外分发或引入托管服务另行决定。</li>
+<li>在仅有本地文件且无外网的环境重验两条主流程。交付试用版、配置说明、兼容清单、测试证据与已知限制。签名和对外分发另定。</li>
 </ol>
 <p><strong>出口</strong>　根据成功标准判断扩大试用、收窄范围或返回具体阶段。不能用生成成功率替代实际落字和用户完成率。</p>
 </article>
-<footer><a href="#s30">← 上一页</a><span class="rule"></span><span><b>31</b> / 36</span><span class="rule"></span><a href="#s32">下一页 →</a></footer></section>
+<footer><a href="#s30">← 上一页</a><span class="rule"></span><span><b>31</b> / 42</span><span class="rule"></span><a href="#s32">下一页 →</a></footer></section>
 <section class="sheet" id="s32" data-fit="standard" tabindex="-1" aria-labelledby="title-32">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>07　验收与决策</span></div>
 <article><h1 id="title-32">验收一　写到正确位置</h1><p>每个有写入动作的用例都同时检查三件事。文字出现在哪里、出现了几次、选区外有没有变化。检查目标及容易被误写的邻近输入框，不能只看助手的成功提示。</p>
@@ -1529,7 +1537,7 @@ figure>svg{width:100%;height:auto;display:block}
 <p>每项记 Windows 构建、宿主及版本、控件类型、输入法、选区证据、写入路径和回读结果。按“可直写、仅预览后写、仅取回、禁止处理”区分能力。未经真机测试的应用标待测。</p>
 <p><strong>重点对照</strong>　先在可控窗口判断公共机制，再对照真实记事本、Edge 或 Chrome、聊天草稿与 VS Code。应用名称不能替代控件能力。测试使用未发送草稿或临时文档。</p>
 </article>
-<footer><a href="#s31">← 上一页</a><span class="rule"></span><span><b>32</b> / 36</span><span class="rule"></span><a href="#s33">下一页 →</a></footer></section>
+<footer><a href="#s31">← 上一页</a><span class="rule"></span><span><b>32</b> / 42</span><span class="rule"></span><a href="#s33">下一页 →</a></footer></section>
 <section class="sheet" id="s33" data-fit="trim" tabindex="-1" aria-labelledby="title-33">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>07　验收与决策</span></div>
 <article><h1 id="title-33">验收二　保住说话和改稿的原意</h1><p>先由人预写必保事实、允许变化和禁止新增的承诺。逐条核对原转写和最终稿。除要求逐字保真的内容外，允许有多种正确表述。</p>
@@ -1594,8 +1602,8 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 <tr>
 <td data-col="编号">V03</td>
-<td data-col="用户输入或异常">同一句中间结果修改三次，跨两句继续改口</td>
-<td data-col="通过条件">字幕覆盖，任务结束后整合一次</td>
+<td data-col="用户输入或异常">流式同一句修订三次，整段模式另测两句改口</td>
+<td data-col="通过条件">流式覆盖字幕，整段不伪造字幕。完成后只合并一次</td>
 </tr>
 <tr>
 <td data-col="编号">V04</td>
@@ -1615,7 +1623,7 @@ figure>svg{width:100%;height:auto;display:block}
 </tbody>
 </table>
 </article>
-<footer><a href="#s32">← 上一页</a><span class="rule"></span><span><b>33</b> / 36</span><span class="rule"></span><a href="#s34">下一页 →</a></footer></section>
+<footer><a href="#s32">← 上一页</a><span class="rule"></span><span><b>33</b> / 42</span><span class="rule"></span><a href="#s34">下一页 →</a></footer></section>
 <section class="sheet" id="s34" data-fit="standard" tabindex="-1" aria-labelledby="title-34">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>07　验收与决策</span></div>
 <article><h1 id="title-34">验收三　记住有用的内容，及时忘掉错误</h1><p>学习测试必须跨会话进行。先用独立样例提供证据，再换未见过的句子验证。测试时保留记忆来源、作用域、版本、命中和退出原因。</p>
@@ -1692,7 +1700,7 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <p><strong>基线与留出集</strong>　上轮 8 对同音词用于已知故障回归。另准备独立人名、缩写、技术词及同项目里的无关普通词。按词族划分调参与验收样本，防止同一对词同时决定阈值和证明效果。</p>
 </article>
-<footer><a href="#s33">← 上一页</a><span class="rule"></span><span><b>34</b> / 36</span><span class="rule"></span><a href="#s35">下一页 →</a></footer></section>
+<footer><a href="#s33">← 上一页</a><span class="rule"></span><span><b>34</b> / 42</span><span class="rule"></span><a href="#s35">下一页 →</a></footer></section>
 <section class="sheet" id="s35" data-fit="trim" tabindex="-1" aria-labelledby="title-35">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>07　验收与决策</span></div>
 <article><h1 id="title-35">验收四　数据边界、失败和资源</h1><table class="cases"><colgroup><col style="width:11%"/><col style="width:40%"/><col style="width:49%"/></colgroup>
@@ -1706,8 +1714,8 @@ figure>svg{width:100%;height:auto;display:block}
 <tbody>
 <tr>
 <td data-col="编号">D01</td>
-<td data-col="测试方法">分开关闭识别、编辑、记忆附加和全部联网</td>
-<td data-col="需要观察的证据">用合成内容与可控接收端核对发出的请求。禁用项无出站数据</td>
+<td data-col="测试方法">分开关闭识别、编辑、记忆附加，再选仅本机</td>
+<td data-col="需要观察的证据">用合成内容与可控接收端核对请求。禁用项不调用，本机任务无对外请求</td>
 </tr>
 <tr>
 <td data-col="编号">D02</td>
@@ -1770,13 +1778,13 @@ figure>svg{width:100%;height:auto;display:block}
 </table>
 <p>默认记录事件与耗时。只有经用户同意的复现实验才留存上表需要的原文和语音。每个问题记录宿主、版本、第一处异常、复现条件和受影响路径。没有证据时先补采样，不能用增加固定等待替代定位。</p>
 </article>
-<footer><a href="#s34">← 上一页</a><span class="rule"></span><span><b>35</b> / 36</span><span class="rule"></span><a href="#s36">下一页 →</a></footer></section>
+<footer><a href="#s34">← 上一页</a><span class="rule"></span><span><b>35</b> / 42</span><span class="rule"></span><a href="#s36">下一页 →</a></footer></section>
 <section class="sheet" id="s36" data-fit="standard" tabindex="-1" aria-labelledby="title-36">
 <div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>07　验收与决策</span></div>
 <article><h1 id="title-36">判断首版是否值得继续</h1><p><strong>主要指标是完成一份可用文字的总时间。</strong> 从用户开始操作算起，到目标位置文字正确、已检查修完、愿意发出为止。所有实验都在发送前结束。只测转写速度会漏掉最费时间的检查与返工。</p>
 <h2>首轮试用方法</h2>
 <p>找 6–8 位经常写中文协作消息或 AI 指令的 Windows 用户。先观察原有习惯。每人交替使用原有输入法、一个现成助手和本项目。换等难度题并轮换顺序。静音改稿只对比可键盘操作的方案。</p>
-<p>同一批人再分多次完成记忆学习与留出测试。固定模型、地域、设备和任务类型，分别比较无记忆、手工词典、手工加自动。学习阶段和新任务分开。短试用不能替代长期留存与遗忘验证。</p>
+<p>同一批人分次完成学习与留出测试。固定后端组合、地域、设备和任务类型，再比较无记忆、手工词典、手工加自动。跨模型对照另用相同原文和录音，单次只换识别或文字一端。</p>
 <table><colgroup><col style="width:22%"/><col style="width:44%"/><col style="width:34%"/></colgroup>
 <thead>
 <tr>
@@ -1803,15 +1811,290 @@ figure>svg{width:100%;height:auto;display:block}
 </tr>
 <tr>
 <td data-col="指标">交付与开销</td>
-<td data-col="统计方法">已确认写入占比、未知与失败数、首字及收尾 P50/P95、峰值内存和重试费用</td>
+<td data-col="统计方法">已确认写入占比、失败数、流式首字及各端收尾 P50/P95、峰值内存与显存、调用费</td>
 <td data-col="支持的决定">G4　是否支持目标宿主及工作负载</td>
 </tr>
 </tbody>
 </table>
-<p>P50 为中位数，P95 用于查找慢任务。各列同时报告样本数和失败原因。按成功任务分摊全部调用费，包括失败与重试。小样本另列逐人结果。</p>
+<p>P50 为中位数，P95 用于查找慢任务。各列标明样本数和失败原因。按成功任务分摊调用费，包含失败与重试。未知费用不算零。本机另列加载与资源开销，小样本按人展示。</p>
 <p><strong>建议继续条件</strong>　AI 指令、协作消息和静音改稿中，至少两类对多数参与者更快，事实错误不增加。错窗、越界覆盖、重复提交和自动发送出现一次就修复复测。自动学习相较手工词典应减少返工且不增加严重误改。否则按错误出处返回对应阶段。</p>
 </article>
-<footer><a href="#s35">← 上一页</a><span class="rule"></span><span><b>36</b> / 36</span><span class="rule"></span><a href="#s01">回到首页</a></footer></section>
+<footer><a href="#s35">← 上一页</a><span class="rule"></span><span><b>36</b> / 42</span><span class="rule"></span><a href="#s37">下一页 →</a></footer></section>
+<section class="sheet" id="s37" data-fit="standard" tabindex="-1" aria-labelledby="title-37">
+<div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>08　模型后端接入</span></div>
+<article><h1 id="title-37">语音与文字分别选，按任务组合</h1><p>在“设置 → 模型”中并列展示<strong>语音识别</strong>和<strong>文字编辑</strong>。每项都可选择本地模型文件、已有 API 服务或厂商预设，独立保存多份配置并指定当前使用的一份。两项均可单独关闭。选用本机模型无需厂商账号。</p>
+<table><colgroup><col style="width:17%"/><col style="width:20%"/><col style="width:21%"/><col style="width:42%"/></colgroup>
+<thead>
+<tr>
+<th>使用场景</th>
+<th>语音识别</th>
+<th>文字编辑</th>
+<th>哪些内容离开电脑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-col="使用场景">断网写作</td>
+<td data-col="语音识别">本机 Zipformer</td>
+<td data-col="文字编辑">本机 GGUF 指令模型</td>
+<td data-col="哪些内容离开电脑">两项都在本机运行，断网仍能整理、改稿</td>
+</tr>
+<tr>
+<td data-col="使用场景">不上传声音</td>
+<td data-col="语音识别">本机识别</td>
+<td data-col="文字编辑">自定义公司 API</td>
+<td data-col="哪些内容离开电脑">仅向获准接口提交文字。选原话时连文字也不发</td>
+</tr>
+<tr>
+<td data-col="使用场景">流式听写</td>
+<td data-col="语音识别">豆包语音或百炼</td>
+<td data-col="文字编辑">本机 GGUF</td>
+<td data-col="哪些内容离开电脑">识别端接收录音及获准热词。选区和改稿留在电脑</td>
+</tr>
+<tr>
+<td data-col="使用场景">跨厂商组合</td>
+<td data-col="语音识别">自选转写服务</td>
+<td data-col="文字编辑">另一家文本服务</td>
+<td data-col="哪些内容离开电脑">两个接收方分别授权。文字端接收终稿，不收音频</td>
+</tr>
+</tbody>
+</table>
+<h2>后端切换不改变操作含义</h2>
+<p><strong>测试配置</strong>时用内置短音频或合成例句，提示可能计费，用户确认后验证一次真实调用。展示目的地、模型、结果、耗时和已验证能力。仅能列出模型不算成功。</p>
+<p><strong>只选语音</strong>就能完成原话听写。<strong>只选文本</strong>就能用键盘编辑。口述修改要求时，语音端只处理要求的录音。整理、改稿和用户主动解析记忆复用当前文本配置，按任务分别控制输入。自动学习继续在本机运行。</p>
+<p><strong>一次会话固定两份选择。</strong> Core 根据动作、配置版本、授权和能力生成本次执行计划，只启动用得到的后端。普通设置调整从下次输入生效。用户主动切换当前任务的文本模型时，保留工作稿并取消旧请求，按新目的地再次确认。旧模型结果不能写回。</p>
+<p><strong>撤权即时生效。</strong> 停止对应发送、取消在途处理并作废旧结果。已发出的数据无法收回。录音中更换识别端先结束或取消当前段。未经同意，不把已录音频转交另一服务。</p>
+</article>
+<footer><a href="#s36">← 上一页</a><span class="rule"></span><span><b>37</b> / 42</span><span class="rule"></span><a href="#s38">下一页 →</a></footer></section>
+<section class="sheet" id="s38" data-fit="standard" tabindex="-1" aria-labelledby="title-38">
+<div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>08　模型后端接入</span></div>
+<article><h1 id="title-38">自定义 API 从配置到首次验证</h1><p>用户选择已知协议时，填写服务地址、模型或部署名及所需凭据即可。厂商预设只预填地址、协议和建议参数。自建网关可以保留自己的域名、版本前缀、认证头与模型别名。</p>
+<table><colgroup><col style="width:20%"/><col style="width:80%"/></colgroup>
+<thead>
+<tr>
+<th>配置项</th>
+<th>具体含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-col="配置项">连接</td>
+<td data-col="具体含义">显示名、服务根地址或完整端点、地域、认证方式、密钥引用。可为语音和文本分别指定</td>
+</tr>
+<tr>
+<td data-col="配置项">调用</td>
+<td data-col="具体含义">协议、模型或部署 ID、端点路径、API 版本、超时和必要的扩展参数。支持手填模型，无须提供模型列表</td>
+</tr>
+<tr>
+<td data-col="配置项">认证</td>
+<td data-col="具体含义">Bearer、指定请求头、厂商要求的组合头或无鉴权。密钥由系统凭据管理器保管，实际请求时按连接读取</td>
+</tr>
+<tr>
+<td data-col="配置项">能力</td>
+<td data-col="具体含义">语音的输入方式、格式、采样率和热词。文字的输出格式、上下文与输出上限。逐项标明是否验证</td>
+</tr>
+<tr>
+<td data-col="配置项">数据权限</td>
+<td data-col="具体含义">明确接收方，以及是否允许音频、正文、术语和背景。更换目的地后不继承原授权和密钥</td>
+</tr>
+</tbody>
+</table>
+<p>连接只保存一份。模型配置引用连接，再指定协议与模型。两项任务分别引用模型配置。能力结果按连接版本、协议和模型保存，修改其中一项只使相关记录失效。</p>
+<h2>三种配置示例</h2>
+<ul>
+<li><strong>兼容网关</strong>　根地址 <code>https://gw.example.com/team/v1</code> 配合 Chat Completions，追加 <code>/chat/completions</code>，保留 <code>/team</code>，不重复添加版本号。</li>
+<li><strong>自建识别服务</strong>　完整地址 <code>https://asr.example.com/recognize</code>，以 multipart 上传 WAV，字段名设为 <code>audio</code>，从响应的 <code>/data/text</code> 读取终稿。</li>
+<li><strong>自建编辑服务</strong>　以 JSON 提交任务、正文和要求，分别映射到 <code>task</code>、<code>source</code>、<code>instruction</code>。用 JSON Pointer <code>/result/draft</code> 读回纯文本候选。</li>
+</ul>
+<p>自定义 HTTP 映射只使用声明的字段和响应路径，不能执行脚本或读取其他配置。专有流式帧、签名或多步轮询需要专用适配器。保存前展示最终端点和脱敏请求。远端优先 HTTPS / WSS，不向重定向目标转发凭据或正文。</p>
+</article>
+<footer><a href="#s37">← 上一页</a><span class="rule"></span><span><b>38</b> / 42</span><span class="rule"></span><a href="#s39">下一页 →</a></footer></section>
+<section class="sheet" id="s39" data-fit="open" tabindex="-1" aria-labelledby="title-39">
+<div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>08　模型后端接入</span></div>
+<article><h1 id="title-39">语音适配　流式与整段识别共用一条链路</h1><p>语音适配器先声明接受的音频格式和提交方式。统一接收录音、停止、取消，向 Core 返回可选的暂定文本、分段定稿和整次成功或失败。每项服务只实现自身的收发和结束条件。</p>
+<table><colgroup><col style="width:23%"/><col style="width:38%"/><col style="width:39%"/></colgroup>
+<thead>
+<tr>
+<th>首版目标</th>
+<th>协议差异</th>
+<th>怎样得到完整转写</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-col="首版目标"><a href="https://developers.openai.com/api/docs/guides/speech-to-text" rel="noopener noreferrer" target="_blank">OpenAI 文件转写</a>及兼容端点</td>
+<td data-col="协议差异">停录后向 <code>/audio/transcriptions</code> 提交 multipart 文件和模型名</td>
+<td data-col="怎样得到完整转写">读取完整 text。上传后的逐字返回单独显示为处理进度</td>
+</tr>
+<tr>
+<td data-col="首版目标"><a href="https://developers.openai.com/api/docs/guides/realtime-transcription" rel="noopener noreferrer" target="_blank">OpenAI Realtime</a></td>
+<td data-col="协议差异">转写会话，按模型选择音频格式。首测 24 kHz PCM、手动提交一轮</td>
+<td data-col="怎样得到完整转写">用 item_id 关联提交回执和完成事件。增量只更新字幕，等待匹配终稿</td>
+</tr>
+<tr>
+<td data-col="首版目标"><a href="https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-websocket-api" rel="noopener noreferrer" target="_blank">阿里云百炼</a></td>
+<td data-col="协议差异">任务开始后传二进制帧，停止时发结束指令</td>
+<td data-col="怎样得到完整转写">按句子 ID 替换中间结果，整次任务结束后合并定稿</td>
+</tr>
+<tr>
+<td data-col="首版目标"><a href="https://docs.volcengine.com/docs/doubao-voice/large-model-streaming-automatic-speech-recognition-api-1?lang=zh" rel="noopener noreferrer" target="_blank">豆包语音</a></td>
+<td data-col="协议差异">双向流式 v3，配置资源 ID 和鉴权头，使用厂商二进制帧与末包标志</td>
+<td data-col="怎样得到完整转写">区分累计与单句结果，修订覆盖旧段。收到最终响应后结束</td>
+</tr>
+<tr>
+<td data-col="首版目标">自定义 HTTP 与 <a href="https://github.com/ggml-org/whisper.cpp/blob/c331e9ca30b539cb5104150cabd654b6d6cd011c/examples/server/README.md#L75-L84" rel="noopener noreferrer" target="_blank">whisper.cpp</a></td>
+<td data-col="协议差异">可配置文件字段和结果路径。后者示例为 <code>/inference</code> 和 <code>file</code></td>
+<td data-col="怎样得到完整转写">解析整段结果。不能把 HTTP 成功码当作非空转写</td>
+</tr>
+<tr>
+<td data-col="首版目标">本机 sherpa-onnx</td>
+<td data-col="协议差异">直接向模型输入波形，无需网络接口</td>
+<td data-col="怎样得到完整转写">停录后排空尚可解码的音频，再完成任务</td>
+</tr>
+</tbody>
+</table>
+<p><strong>边界和成本。</strong> 采集阶段只转换一次。实时路径按各自分帧要求发送。整段路径按实际编码字节数和服务限制提示剩余容量，停止后提交完整片段。超长时让用户决定分段，绝不截尾或自行改投其他后端。</p>
+<p><strong>结算。</strong> 缺定稿、断连或取消均不能报告成功。模型能否返回时间戳、是否支持中途修订和词表提示分别测试，不以“流式”一项概括全部能力。</p>
+</article>
+<footer><a href="#s38">← 上一页</a><span class="rule"></span><span><b>39</b> / 42</span><span class="rule"></span><a href="#s40">下一页 →</a></footer></section>
+<section class="sheet" id="s40" data-fit="standard" tabindex="-1" aria-labelledby="title-40">
+<div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>08　模型后端接入</span></div>
+<article><h1 id="title-40">文字适配　同一份改稿要求怎样跨模型保真</h1><p>Core 组织正文、独立要求、保护项和获准记忆。适配器只翻译请求和响应，不能改任务、增加外部工具、另行读取项目资料。下表为首版拟接入范围，按具体端点和模型验收。</p>
+<table><colgroup><col style="width:23%"/><col style="width:34%"/><col style="width:43%"/></colgroup>
+<thead>
+<tr>
+<th>协议</th>
+<th>拟提供的预设或入口</th>
+<th>关键差别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-col="协议"><a href="https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create" rel="noopener noreferrer" target="_blank">Chat Completions</a></td>
+<td data-col="拟提供的预设或入口">OpenAI、<a href="https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope" rel="noopener noreferrer" target="_blank">百炼</a>、<a href="https://api-docs.deepseek.com/zh-cn/" rel="noopener noreferrer" target="_blank">DeepSeek</a>、<a href="https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh" rel="noopener noreferrer" target="_blank">火山方舟</a>及兼容网关</td>
+<td data-col="关键差别">发送 messages，读取最终消息正文。按模型决定是否传 response_format</td>
+</tr>
+<tr>
+<td data-col="协议">同一协议的其他入口</td>
+<td data-col="拟提供的预设或入口"><a href="https://ai.google.dev/gemini-api/docs/openai" rel="noopener noreferrer" target="_blank">Gemini 兼容入口</a>、<a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/latest" rel="noopener noreferrer" target="_blank">Azure OpenAI v1</a></td>
+<td data-col="关键差别">分别保留 <code>/v1beta/openai</code>、<code>/openai/v1</code> 前缀。Azure 使用部署名</td>
+</tr>
+<tr>
+<td data-col="协议"><a href="https://developers.openai.com/api/docs/guides/migrate-to-responses" rel="noopener noreferrer" target="_blank">Responses</a></td>
+<td data-col="拟提供的预设或入口">OpenAI 与匹配此协议的自定义端点</td>
+<td data-col="关键差别">用 instructions 和 input，结构约束走 text.format。只取完成消息内的正文块</td>
+</tr>
+<tr>
+<td data-col="协议"><a href="https://platform.claude.com/docs/en/api/messages/create" rel="noopener noreferrer" target="_blank">Messages</a></td>
+<td data-col="拟提供的预设或入口">Anthropic Claude</td>
+<td data-col="关键差别">顶层 system 与 messages 分开，带<a href="https://platform.claude.com/docs/en/api/overview" rel="noopener noreferrer" target="_blank">版本及认证头</a>。只合并用户可见的文本块</td>
+</tr>
+<tr>
+<td data-col="协议">通用 JSON</td>
+<td data-col="拟提供的预设或入口">自定义 HTTP 服务</td>
+<td data-col="关键差别">按显式映射传输约定字段，指定正文、状态和错误路径</td>
+</tr>
+</tbody>
+</table>
+<h2>按验证过的能力请求输出</h2>
+<ol>
+<li><strong>严格结构化。</strong> 支持时用模型接受的 Schema 返回正文、疑点和改口依据。以本地原文检查引文、数值和变更范围。</li>
+<li><strong>普通 JSON。</strong> 按约定请求相同字段，本机校验类型和必需项。格式不符就保留工作稿，不能把整个响应当成正文。</li>
+<li><strong>纯文本。</strong> 只取指定的成稿字段，不生成虚构的疑点或依据。由本机比较原稿、用户修正和成稿。无依据的改口交给用户裁定。</li>
+</ol>
+<p>不输出思考过程、工具请求或服务包装。模型拒答、超限截断、字段缺失时保留原稿。请求过长时先移除可选背景，仍超限则提示缩小范围。不得截断正文和本次要求。切换格式由配置决定，不在失败后重复收费调用。</p>
+</article>
+<footer><a href="#s39">← 上一页</a><span class="rule"></span><span><b>40</b> / 42</span><span class="rule"></span><a href="#s41">下一页 →</a></footer></section>
+<section class="sheet" id="s41" data-fit="more" tabindex="-1" aria-labelledby="title-41">
+<div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>08　模型后端接入</span></div>
+<article><h1 id="title-41">本地模型　加载、运行与离线边界</h1><h2>直接加载语音模型</h2>
+<p>选择与 sherpa-onnx 匹配的<a href="https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-transducer/zipformer-transducer-models.html" rel="noopener noreferrer" target="_blank">中英双语流式模型包</a>，先适配带 encoder、decoder、joiner 和 tokens 的 Zipformer Transducer。显示缺失文件、采样率及可用运行库。冷加载期间先缓存已授权录音的起始帧。</p>
+<p>通过 <a href="https://www.nuget.org/packages/org.k2fsa.sherpa.onnx" rel="noopener noreferrer" target="_blank">C# 运行库</a>按模型复用识别器，每次录音<a href="https://github.com/k2-fsa/sherpa-onnx/blob/5e66ba3db9e93f1b76a7ae748f15e343ecbb6786/scripts/dotnet/OnlineRecognizer.cs#L15-L45" rel="noopener noreferrer" target="_blank">新建一条流</a>。工作线程送入波形，达到解码条件再取结果。停录后<a href="https://github.com/k2-fsa/sherpa-onnx/blob/5e66ba3db9e93f1b76a7ae748f15e343ecbb6786/scripts/dotnet/OnlineStream.cs#L17-L24" rel="noopener noreferrer" target="_blank">通知音频已结束</a>，排空并取得终稿，释放流。按词表和解码方法判断是否开放热词。</p>
+<h2>从 GGUF 文件加载文字模型</h2>
+<p>用户选择支持中文且包含可用对话模板的 GGUF 指令模型。由 LocalRuntime 启动匹配版本的 llama.cpp 服务，指定<a href="https://github.com/ggml-org/llama.cpp/blob/63cce872ae6c8e365c98fd04a39d48d7e88c8366/tools/server/README.md#L101-L113" rel="noopener noreferrer" target="_blank">本地模型与离线模式</a>，只监听<a href="https://github.com/ggml-org/llama.cpp/blob/63cce872ae6c8e365c98fd04a39d48d7e88c8366/tools/server/README.md#L199-L225" rel="noopener noreferrer" target="_blank">本机回环地址</a>，使用一次性访问凭据。按需启动，<a href="https://github.com/ggml-org/llama.cpp/blob/63cce872ae6c8e365c98fd04a39d48d7e88c8366/tools/server/README.md#L534-L548" rel="noopener noreferrer" target="_blank">就绪</a>后通过已有的 <a href="https://github.com/ggml-org/llama.cpp/blob/63cce872ae6c8e365c98fd04a39d48d7e88c8366/tools/server/README.md#L1516-L1526" rel="noopener noreferrer" target="_blank">Chat 适配器</a>验证中文改稿和上下文容量。</p>
+<p>以 Windows x64 CPU 为基线。记录首次加载、连续请求、内存和显存峰值，再选择 GPU 分担层数和驻留策略。语音已结束时优先释放其临时状态。内存不足时提示调整模型或上下文，不把任务切到云端。退出时只回收助手启动的进程。</p>
+<h2>接入已在运行的服务</h2>
+<p><a href="https://docs.ollama.com/api/openai-compatibility" rel="noopener noreferrer" target="_blank">Ollama</a> 和 <a href="https://lmstudio.ai/docs/developer/openai-compat" rel="noopener noreferrer" target="_blank">LM Studio</a> 可填写本机兼容地址，示例为 <code>http://127.0.0.1:11434/v1</code> 和 <code>http://127.0.0.1:1234/v1</code>。已有 whisper.cpp 服务使用文件识别配置。助手不负责启停用户自管的进程。</p>
+<p><strong>本机地址与离线能力分别显示。</strong> 外部进程可能继续访问云端。仅凭地址不能标记为离线。严格离线首版使用助手管理的本地推理组合，运行库与权重预先备齐，禁用云服务和自动下载。无需厂商凭据，断开外网后验证两项任务。</p>
+</article>
+<footer><a href="#s40">← 上一页</a><span class="rule"></span><span><b>41</b> / 42</span><span class="rule"></span><a href="#s42">下一页 →</a></footer></section>
+<section class="sheet" id="s42" data-fit="snug" tabindex="-1" aria-labelledby="title-42">
+<div class="running"><span><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Windows AI 输入助手</span><span>08　模型后端接入</span></div>
+<article><h1 id="title-42">验收五　换一个后端仍然写得对</h1><p>先在可控端点比对请求和返回事件，再用真实模型完成任务。记录协议、端点类别、地域、请求模型或部署、返回的模型标识、适配器版本和能力。无法核实上游身份时标明未知。</p>
+<table class="cases"><colgroup><col style="width:10%"/><col style="width:44%"/><col style="width:46%"/></colgroup>
+<thead>
+<tr>
+<th>编号</th>
+<th>操作与场景</th>
+<th>通过条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-col="编号">B01</td>
+<td data-col="操作与场景">分别只配置语音或文字，再交换其中一项</td>
+<td data-col="通过条件">独立使用，不要求另一项有账号。切换一项不改另一项</td>
+</tr>
+<tr>
+<td data-col="编号">B02</td>
+<td data-col="操作与场景">网关带路径前缀、完整地址、自定义头，无模型列表</td>
+<td data-col="通过条件">手填模型可用。路径、认证和请求内容符合预期</td>
+</tr>
+<tr>
+<td data-col="编号">B03</td>
+<td data-col="操作与场景">自定义音频字段、正文和返回路径，另测错误响应</td>
+<td data-col="通过条件">两类映射得到预期文字，错误对象不被写回</td>
+</tr>
+<tr>
+<td data-col="编号">B04</td>
+<td data-col="操作与场景">同一录音走整段、实时和本机识别</td>
+<td data-col="通过条件">分别核对首尾、改口、字幕和完成信号。缺尾或断流不提交</td>
+</tr>
+<tr>
+<td data-col="编号">B05</td>
+<td data-col="操作与场景">中间句覆盖、乱序、重复终稿和末包迟到</td>
+<td data-col="通过条件">依协议还原完整内容，未重复拼接或提前提交</td>
+</tr>
+<tr>
+<td data-col="编号">B06</td>
+<td data-col="操作与场景">Chat、Responses、Messages 逐项执行同一改稿</td>
+<td data-col="通过条件">正文和要求不互换。只返回完整候选，数字归属一致</td>
+</tr>
+<tr>
+<td data-col="编号">B07</td>
+<td data-col="操作与场景">按能力分别返回结构、JSON、纯文本、拒绝及截断</td>
+<td data-col="通过条件">只接受约定成稿，疑点仍可查，异常不暗中重发</td>
+</tr>
+<tr>
+<td data-col="编号">B08</td>
+<td data-col="操作与场景">本机语音配外部文字，反向再测一次</td>
+<td data-col="通过条件">正确接收方只得到授权数据，热词与背景按接收方控制</td>
+</tr>
+<tr>
+<td data-col="编号">B09</td>
+<td data-col="操作与场景">更换地址、重定向、撤权，测试旧任务晚到</td>
+<td data-col="通过条件">无凭据串用、越权调用、错稿写回和误学习</td>
+</tr>
+<tr>
+<td data-col="编号">B10</td>
+<td data-col="操作与场景">预装模型，断外网、无云密钥，从冷启动听写再改稿</td>
+<td data-col="通过条件">两项均得到真实结果。检查助手和子进程，无外联尝试</td>
+</tr>
+<tr>
+<td data-col="编号">B11</td>
+<td data-col="操作与场景">本地端口转云、模型缺失、内存不足、服务退出</td>
+<td data-col="通过条件">只标明实际能力，不转移数据。不终止用户已有服务</td>
+</tr>
+<tr>
+<td data-col="编号">B12</td>
+<td data-col="操作与场景">接口拒绝、限额、超时、取消，再次正常使用</td>
+<td data-col="通过条件">保留草稿，错误可定位，释放资源，无重复提交</td>
+</tr>
+</tbody>
+</table>
+<p><strong>兼容清单</strong>　按“仅有预设、协议样例通过、真实任务通过”分列。每个宣称支持的组合都要通过对应任务与失败用例。列出首字、收尾、总用时、改动质量和可得用量，未知费用单列。</p>
+</article>
+<footer><a href="#s41">← 上一页</a><span class="rule"></span><span><b>42</b> / 42</span><span class="rule"></span><a href="#s01">回到首页</a></footer></section>
 </main><script>(()=>{
  const $=id=>document.getElementById(id),root=document.body,toc=$('toc'),q=$('search'),blocks=[...document.querySelectorAll('.sheet')],links=[...toc.querySelectorAll('a')],groups=[...toc.querySelectorAll('details')],small=matchMedia('(max-width:1140px)');
  const clean=t=>t.toLowerCase().replace(/\s+/gu,'');
@@ -1843,7 +2126,15 @@ figure>svg{width:100%;height:auto;display:block}
    toc.scrollTop=0;if(!keys.length&&active>=0)choose(active,true);
  }
  q.addEventListener('input',filter);
- q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();toc.querySelector('a:not([hidden])')?.click()}});
+ const cases=new Map([...document.querySelectorAll('.cases tbody tr')].map(row=>[clean(row.cells[0].textContent),row]));
+ q.addEventListener('keydown',e=>{
+   if(e.key!=='Enter'||e.isComposing)return;
+   e.preventDefault();
+   const row=cases.get(clean(q.value));
+   if(!row){toc.querySelector('a:not([hidden])')?.click();return}
+   toc.querySelector('a[href="#'+row.closest('.sheet').id+'"]').click();
+   row.scrollIntoView({block:'nearest'});
+ });
  $('menu').onclick=()=>showToc(true,false);$('shade').onclick=$('dismiss').onclick=()=>showToc(false,true);
  $('clear').onclick=()=>{q.value='';filter();toc.scrollTop=0;if(small.matches)showToc(false,false);location.hash='s01';blocks[0].scrollIntoView()};
  $('print').onclick=()=>{showToc(false,false);window.print()};
