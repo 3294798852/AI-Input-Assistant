@@ -2,7 +2,11 @@
 
 在用户已有的输入法和应用里，帮助完成口述整理和文字改稿。首要目标是保留用户最终想表达的内容。助手只写草稿，发送由用户决定。
 
-**已进入开发。** [项目目标和阶段验收](GOAL.md)记录当前可用范围、待测项和续做点。模型联调暂用可控端点与合成样例。
+**Windows 11 x64 试用版 0.1.0-preview.1**　[使用指南](docs/09-试用指南.md) · [开发目标与验收记录](GOAL.md)
+
+解压本机生成的试用包，打开 `InputAssistant.Desktop.exe`。在普通输入框按 **Ctrl+Alt+E** 改稿，按 **Ctrl+Alt+D** 听写。按 **Ctrl+R** 生成，**Ctrl+Enter** 确认写入。关闭草稿后程序留在托盘。
+
+本轮只接入可控端点和合成输入。手动改稿、显式词典和本地纠正学习可独立使用。真实模型需另行配置。语音与文字分别支持自定义服务、厂商协议和本机模型文件，具体部署的验证状态见阶段记录。
 
 ## 本机开发
 
@@ -10,10 +14,16 @@
 
 ```powershell
 . ./eng/Environment.ps1
-dotnet run --project src/Desktop --no-build
+dotnet run --project src/Desktop --no-restore
 ```
 
+要试跑模型设置，不用提供密钥或下载权重。在完成构建的项目终端里执行 `dotnet run --project tests/HostChecks --no-restore -- --serve`，将打印出的两个地址分别填入助手，按控制台说明选择协议和字段，点“测试当前方案”。回环服务只为固定例句和内置音频返回预设结果。按 Enter 停止，随机端口随之失效，不必保存为日常方案。
+
 手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py`。测试新建临时窗口，只使用合成文字。
+
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.1-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本进入私有仓库，解压目录、压缩包、用户配置和凭据留在本机。
+
+## 已审阅的设计基线
 
 [打开可搜索的本地审阅版](output/AI输入助手设计与开发计划.html)　·　[查看 42 页 PDF](output/pdf/AI输入助手设计与开发计划.pdf)　·　[查看架构图](docs/一次输入的数据流.svg)
 
