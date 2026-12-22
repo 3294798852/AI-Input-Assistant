@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows7.0": {
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "Q9Ipt6b/cL2Kf6bxu432xjUUccvzBcsUq/4Ki8a+ZcDvs2Vz4U4jmVzt/iOKfFooEXmiLS4NQPgp/GmOny8y/Q=="
+      },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -67,6 +73,13 @@
           "InputAssistant.Core": "[1.0.0, )",
           "NAudio.Wasapi": "[3.4.0, )"
         }
+      }
+    },
+    "net10.0-windows7.0/win-x64": {
+      "org.k2fsa.sherpa.onnx.runtime.win-x64": {
+        "type": "Transitive",
+        "resolved": "2.0.4",
+        "contentHash": "9QKazotTPz5XeuuYV+fz8w7bNyGFZYc5rHjIL/g6/6f5aBwnw9fK45vy8u5YS/0vH0TBW21TevpKn6/ztPpS0w=="
       }
     }
   }

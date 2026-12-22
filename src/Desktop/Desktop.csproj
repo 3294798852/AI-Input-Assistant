@@ -6,9 +6,15 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <OutputType>WinExe</OutputType>
+    <Product>AI 输入助手</Product>
+    <ApplicationIcon>App.ico</ApplicationIcon>
+    <Version>0.1.0-preview.1</Version>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishSingleFile>true</PublishSingleFile>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="App.ico" LogicalName="InputAssistant.Desktop.App.ico" />
     <EmbeddedResource Include="$(IntermediateOutputPath)sample.pcm" LogicalName="InputAssistant.Sample" />
     <InternalsVisibleTo Include="InputAssistant.HostChecks" />
     <ProjectReference Include="../Core/Core.csproj" />

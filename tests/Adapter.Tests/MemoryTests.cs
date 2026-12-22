@@ -67,6 +67,9 @@ public sealed class MemoryTests
         Assert.IsEmpty(book.Lookup("API 签名 城市蓝图","这次展开 API").Hits);
         Assert.IsEmpty(book.Lookup("apiary 签名 城市蓝图").Hits);
         Assert.AreEqual(2,book.Lookup("本周周报中的 api").Hits.Length);
+        var words = Definitions.Local("项目叫蓝途，常听成蓝图，别名是兰图，周报先给结论，容易听成其他",Scope);
+        CollectionAssert.AreEqual(new[]{"蓝图","兰图"},words[0].Aliases);
+        Assert.IsEmpty(words[1].Aliases);
         var definitions = Definitions.Parse("""[{"kind":"fact","key":"枫桥","value":"客户端项目"}]""",Scope);
         Assert.AreEqual("客户端项目",definitions.Single().Value);
         Assert.IsEmpty(definitions[0].Receivers);

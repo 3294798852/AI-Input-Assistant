@@ -16,7 +16,11 @@ public sealed class AssistantException(string message) : Exception(message);
 public sealed record Connection(Guid Id, string Address, bool Exact = false, Auth Auth = Auth.None,
     string Header = "", Guid? Credential = null, string AuxiliaryId = "")
 {
+    public bool AllowPlaintext { get; init; }
+    public static bool NeedsPlaintextConsent(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri) && !uri.IsLoopback && uri.Scheme is "http" or "ws";
     public bool SameReceiver(Connection next) => Address == next.Address && Exact == next.Exact &&
+        AllowPlaintext == next.AllowPlaintext &&
         Auth == next.Auth && Header == next.Header && AuxiliaryId == next.AuxiliaryId;
 
     public Uri Resolve(Protocol protocol)
@@ -25,8 +29,13 @@ public sealed record Connection(Guid Id, string Address, bool Exact = false, Aut
             uri.Fragment.Length != 0 || Regex.IsMatch(uri.Query, @"(?i)(?:[?&])(?:key|token|api[-_]?key|access_token|authorization)="))
             throw new AssistantException("请填写有效的服务地址，密钥请单独保存。");
         bool stream = protocol.Streaming();
-        if (uri.Scheme != (stream ? "wss" : "https") && !(uri.IsLoopback && uri.Scheme == (stream ? "ws" : "http")))
-            throw new AssistantException(stream ? "实时服务需要 WSS，本机回环可用 WS。" : "远端需要 HTTPS，本机回环可用 HTTP。");
+        if (uri.Scheme != (stream ? "wss" : "https"))
+        {
+            if (uri.Scheme != (stream ? "ws" : "http"))
+                throw new AssistantException(stream ? "实时服务请填写 WSS 或 WS 地址。" : "请填写 HTTPS 或 HTTP 地址。");
+            if (!uri.IsLoopback && !AllowPlaintext)
+                throw new AssistantException("建议使用加密连接。自建明文服务须单独确认风险。");
+        }
         if (Auth == Auth.Header && (!Regex.IsMatch(Header, "^[A-Za-z0-9_-]+$") ||
             Header.ToUpperInvariant() is "HOST" or "CONTENT-LENGTH" or "TRANSFER-ENCODING" or "CONNECTION" or "COOKIE"))
             throw new AssistantException("请填写有效的认证请求头名。");

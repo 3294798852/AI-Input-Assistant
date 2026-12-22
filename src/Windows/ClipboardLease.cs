@@ -44,10 +44,17 @@ internal sealed class ClipboardLease : IDisposable
             try
             {
                 original.Clear();
+                List<uint> formats = [];
                 for (uint f = EnumClipboardFormats(0); f != 0; f = EnumClipboardFormats(f))
                 {
                     // CF_TEXT / OEMTEXT / UNICODETEXT / LOCALE are movable global memory.
                     if (f is not (1 or 7 or 13 or 16)) return false;
+                    formats.Add(f);
+                }
+                if (Marshal.GetLastWin32Error() != 0) return false;
+                // Never materialize text from a mixed clipboard we cannot restore.
+                foreach (uint f in formats)
+                {
                     nint data = GetClipboardData(f);
                     nuint size = GlobalSize(data);
                     if (size == 0 || size > (nuint)Array.MaxLength) return false;
@@ -58,7 +65,6 @@ internal sealed class ClipboardLease : IDisposable
                     finally { GlobalUnlock(data); }
                     original.Add((f, copy));
                 }
-                if (Marshal.GetLastWin32Error() != 0) return false;
                 pending = Encoding.Unicode.GetBytes(text + '\0');
                 if (!EmptyClipboard()) return false;
                 owned = true;
@@ -94,7 +100,8 @@ internal sealed class ClipboardLease : IDisposable
     public bool StillOwned()
     {
         var win = ready.Task.Result;
-        return win.Dispatcher.Invoke(() => owned && (nint)PInvoke.GetClipboardOwner() == win.Handle);
+        return win.Dispatcher.Invoke(() => owned && (nint)PInvoke.GetClipboardOwner() == win.Handle &&
+            sequence == PInvoke.GetClipboardSequenceNumber());
     }
 
     public bool End()

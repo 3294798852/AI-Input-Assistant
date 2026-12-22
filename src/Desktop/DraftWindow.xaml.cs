@@ -152,6 +152,7 @@ internal partial class DraftWindow : Window
 
     internal void BindTarget(Target next)
     {
+        bool scopeChanged = target.App != next.App;
         target = next;
         bool selection = target.Access == Access.Selection;
         Heading.Text = selection ? "编辑选区" : "文字草稿";
@@ -161,7 +162,8 @@ internal partial class DraftWindow : Window
         Original.Text = next.Text;
         Write.Content = selection ? "替换选区" : "写入原处";
         Status.Text = next.Writable ? "Ctrl + Enter 确认写入，Esc 取消" :
-            next.Hint + "  在目标输入框按编辑快捷键定位。";
+            next.Hint + $"  在目标输入框按 Ctrl+Alt+{services.Options.EditKey} 定位。";
+        if (scopeChanged) RefreshMemory();
         RefreshWrite();
     }
 
@@ -188,7 +190,9 @@ internal partial class DraftWindow : Window
         var active = next.Models.FirstOrDefault(x => x.Id == next.Editor);
         SettingsButton.Content = active == null ? "模型设置" : active.Name;
         SettingsButton.ToolTip = active == null ? "配置语音和文字模型" : "文字模型  ·  " + active.Model;
-        if (active == null) Status.Text = "先在模型设置中选择改稿服务，也可直接编辑正文。";
+        if (!target.Writable && target.Hint.Length > 0) return;
+        if (active == null && !target.Writable)
+            Status.Text = $"目标输入框内按 Ctrl+Alt+{next.EditKey} 编辑，Ctrl+Alt+{next.SpeakKey} 听写。首次使用 AI 请先配置模型。";
         else if (before.Editor != next.Editor) Status.Text = "已切换改稿服务。请核对接收方后生成。";
     }
 

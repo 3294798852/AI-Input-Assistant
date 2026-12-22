@@ -9,6 +9,8 @@ namespace InputAssistant.Adapters.Text;
 // Only owns the child started here. A user's pre-existing HTTP service uses a normal Chat profile.
 public sealed class LocalRuntime : IDisposable
 {
+    public const string Bundled = @"runtime\llama-server.exe";
+    public static string BundledPath => Path.Combine(AppContext.BaseDirectory, Bundled);
     private readonly SemaphoreSlim gate = new(1);
     private readonly HttpClient health = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
     private Process? child;
@@ -34,7 +36,8 @@ public sealed class LocalRuntime : IDisposable
 
     private async Task Start(ModelConfig config, CancellationToken token)
     {
-        if (!File.Exists(config.Runtime) || !Path.IsPathFullyQualified(config.Runtime))
+        string executable = config.Runtime == Bundled ? BundledPath : config.Runtime;
+        if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
             throw new AssistantException("找不到本机 llama-server.exe，请在设置中选择运行库。");
         if (!File.Exists(config.Model) || !config.Model.EndsWith(".gguf",StringComparison.OrdinalIgnoreCase))
             throw new AssistantException("未找到 GGUF 模型文件，请重新选择。");
@@ -46,9 +49,9 @@ public sealed class LocalRuntime : IDisposable
         }
         endpoint = new($"http://127.0.0.1:{port}/v1/chat/completions");
         key = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-        var start = new ProcessStartInfo(config.Runtime)
+        var start = new ProcessStartInfo(executable)
         {
-            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(config.Runtime)!,
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(executable)!,
             RedirectStandardOutput = true, RedirectStandardError = true
         };
         start.Environment.Clear();

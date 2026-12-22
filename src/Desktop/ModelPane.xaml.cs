@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using InputAssistant.Adapters;
+using InputAssistant.Adapters.Text;
 using InputAssistant.Core;
 using Microsoft.Win32;
 
@@ -76,11 +77,13 @@ internal partial class ModelPane : UserControl
         TitleBox.Text = m?.Name ?? p.Title;
         Address.Text = existing?.Address ?? p.Address;
         Exact.IsChecked = existing?.Exact ?? p.Exact;
+        Plaintext.IsChecked = existing?.AllowPlaintext ?? false;
         var auth = existing?.Auth ?? p.Auth;
         Authentication.SelectedIndex = (int)auth;
         Header.Text = auth == Auth.DoubaoLegacy ? existing?.AuxiliaryId ?? "" : existing?.Header ?? p.Header;
         Model.Text = m?.Model ?? p.Model;
-        Exe.Text = m?.Runtime ?? "";
+        Exe.Text = m?.Runtime ?? (p.Protocol == Protocol.Gguf && System.IO.File.Exists(LocalRuntime.BundledPath)
+            ? LocalRuntime.Bundled : "");
         Resource.Text = m?.Resource ?? p.Resource;
         InputPermission.IsChecked = m?.AllowInput ?? false;
         Terms.IsChecked = m?.AllowTerms ?? false;
@@ -130,12 +133,18 @@ internal partial class ModelPane : UserControl
     {
         var auth = (Auth)Authentication.SelectedIndex;
         return new Connection(Guid.Empty, Address.Text.Trim(), Exact.IsChecked == true, auth,
-            auth == Auth.Header ? Header.Text.Trim() : "", null, auth == Auth.DoubaoLegacy ? Header.Text.Trim() : "");
+            auth == Auth.Header ? Header.Text.Trim() : "", null, auth == Auth.DoubaoLegacy ? Header.Text.Trim() : "")
+            { AllowPlaintext = Plaintext.IsChecked == true && Connection.NeedsPlaintextConsent(Address.Text) };
     }
 
     private void Changed(object sender, RoutedEventArgs e)
     {
         if (updating || !IsInitialized || PresetBox.SelectedIndex < 0) return;
+        if (sender != Plaintext && Plaintext.IsChecked == true)
+        {
+            Plaintext.IsChecked = false;
+            return;
+        }
         Secret.Clear();
         InputPermission.IsChecked = Terms.IsChecked = BackgroundPermission.IsChecked = false;
         PreviewConnection();
@@ -144,6 +153,7 @@ internal partial class ModelPane : UserControl
     private void PreviewConnection()
     {
         var c = ReadConnection();
+        Plaintext.Visibility = See(Connection.NeedsPlaintextConsent(c.Address));
         Credential.Visibility = See(c.Auth != Auth.None);
         CustomHeader.Visibility = See(c.Auth is Auth.Header or Auth.DoubaoLegacy);
         HeaderLabel.Text = c.Auth == Auth.DoubaoLegacy ? "应用 ID" : "认证请求头名称";
@@ -185,6 +195,7 @@ internal partial class ModelPane : UserControl
             if (!reuse && !protocol.Managed() && MessageBox.Show(Window.GetWindow(this),
                 $"{plan.Endpoint}\n{model.Protocol}   ·   {model.Model}\n\n" +
                 (lane == Lane.Text ? "仅在发起改稿时提交正文和要求。" : "听写或口述要求时提交录音。") +
+                (c.AllowPlaintext ? "\n此连接未加密，传输内容与密钥可能被读取。" : "") +
                 (model.AllowTerms ? "\n允许附加相关术语。" : "") + (model.AllowContext ? "\n允许附加相关背景与偏好。" : ""),
                 "确认接收方", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
             await Persist(before, before.SaveModel(model,c), "已保存并启用 " + model.Name, write, write == null ? null : Secret.Password);

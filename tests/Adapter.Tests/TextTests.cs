@@ -35,6 +35,32 @@ public sealed class TextTests
         new("只加引号", RequirementOrigin.Keyboard), [new("term","privateword","never-send")]);
 
     [TestMethod]
+    public async Task M04StructuredDefinitionUsesEntriesInsteadOfAnEditingSchema()
+    {
+        var c = new Connection(Guid.NewGuid(),"https://example.invalid/v1");
+        var m = new ModelConfig(Guid.NewGuid(),"文字",c.Id,Protocol.Chat,"model")
+            { AllowInput=true, Output=OutputShape.Schema };
+        var fake = new Probe(async message =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync());
+            var schema = json.RootElement.GetProperty("response_format").GetProperty("json_schema");
+            Assert.AreEqual("memory_entries",schema.GetProperty("name").GetString());
+            Assert.AreEqual("array",schema.GetProperty("schema").GetProperty("properties").GetProperty("entries")
+                .GetProperty("type").GetString());
+            string content = """{"entries":[{"kind":"term","key":"蓝途软件","value":"","aliases":["蓝图软件"]}]}""";
+            return JsonSerializer.Serialize(new{choices=new[]{new{finish_reason="stop",message=new{content}}}});
+        });
+        using var transport = new Transport(new Keys(),fake);
+        using var runtime = new LocalRuntime();
+        var output = await new TextBackend(transport,runtime).Edit(Plan.Create(m,c,false),
+            Definitions.Request("蓝图软件其实应该写成蓝途软件"),default);
+        var item = Definitions.Parse(output.Text,new(ScopeKind.Project,"试用")).Single();
+        Assert.AreEqual(MemoryKind.Term,item.Kind);
+        Assert.AreEqual("蓝途软件",item.Key);
+        Assert.AreEqual("蓝图软件",item.Aliases.Single());
+    }
+
+    [TestMethod]
     [DataRow(Protocol.Chat, OutputShape.Text, "/chat/completions")]
     [DataRow(Protocol.Responses, OutputShape.Schema, "/responses")]
     [DataRow(Protocol.Messages, OutputShape.Json, "/messages")]
@@ -115,5 +141,11 @@ public sealed class TextTests
         var m = new ModelConfig(Guid.NewGuid(),"test",c.Id, Protocol.Chat,"a");
         Assert.ThrowsExactly<AssistantException>(()=>Plan.Create(m,c,false));
         Assert.ThrowsExactly<AssistantException>(()=>Plan.Create(m with { AllowInput=true },c,true));
+        var remote = c with { Address="http://gateway.invalid/team/v1" };
+        Assert.ThrowsExactly<AssistantException>(()=>remote.Resolve(Protocol.Chat));
+        var opted = remote with { AllowPlaintext=true };
+        Assert.AreEqual("/team/v1/chat/completions",opted.Resolve(Protocol.Chat).AbsolutePath);
+        Assert.IsFalse(remote.SameReceiver(opted));
+        Assert.ThrowsExactly<AssistantException>(()=>opted.Resolve(Protocol.Realtime));
     }
 }

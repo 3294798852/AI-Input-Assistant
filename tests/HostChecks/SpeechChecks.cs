@@ -68,6 +68,7 @@ internal static partial class Program
 internal sealed partial class Controlled
 {
     internal const string Phrase = "这是一张城市发展的蓝图。";
+    internal string CustomTranscript { get; set; } = Phrase;
     internal Plan Speech(Protocol p,string extra="")
     {
         var addr = p.Streaming() ? Address.Replace("http://","ws://") : Address;
@@ -84,14 +85,14 @@ internal sealed partial class Controlled
             var form = await c.Request.ReadFormAsync();
             bool custom = kind == nameof(Protocol.CustomSpeech);
             var file = form.Files[custom ? "sound" : "file"];
-            if (form["model"] != "controlled" || file == null || form.ContainsKey("prompt") || form.ContainsKey("words"))
+            if (form.Count != 1 || form["model"] != "controlled" || file == null || form.Files.Count != 1)
             { c.Response.StatusCode = 400; return; }
             using var wav = new MemoryStream();
             await file.CopyToAsync(wav);
             byte[] bytes = wav.ToArray();
             if (!bytes.AsSpan(0,4).SequenceEqual("RIFF"u8) || BitConverter.ToInt32(bytes,40) != bytes.Length-44 ||
                 !bytes.AsSpan(44).SequenceEqual(Services.Synthetic(16000))) { c.Response.StatusCode=422; return; }
-            if (custom) await c.Response.WriteAsJsonAsync(new{data=new{text=Phrase}});
+            if (custom) await c.Response.WriteAsJsonAsync(new{data=new{text=CustomTranscript}});
             else await c.Response.WriteAsJsonAsync(new{text=Phrase});
         });
         server.MapGet("/asr/{kind}/{fault?}",async (HttpContext c,string kind,string? fault) =>

@@ -9,14 +9,20 @@ internal static partial class Program
     // runs in a dedicated process before WPF/WinForms creates any windows.
     private static int CheckClipboard()
     {
-        nint station = CreateWindowStationW("InputAssistant_" + Guid.NewGuid().ToString("N"), 0, 0xF037F, 0);
-        if (station == 0 || !SetProcessWindowStation(station))
+        nint initial = GetProcessWindowStation();
+        // Clipboard, desktop creation, global atoms and station attributes only.
+        nint station = CreateWindowStationW("InputAssistant_" + Guid.NewGuid().ToString("N"), 0, 0x3F, 0);
+        if (station == 0 || station == initial || !SetProcessWindowStation(station))
         {
             Console.WriteLine($"Station created={station!=0}, error={Marshal.GetLastWin32Error()}");
             return 5;
         }
-        nint desktop = CreateDesktopW("Test", 0, 0, 0, 0xF01FF, 0);
-        if (desktop == 0 || !SetThreadDesktop(desktop) || GetProcessWindowStation() != station) return 6;
+        nint desktop = CreateDesktopW("Test", 0, 0, 0, 0x83, 0);
+        if (desktop == 0 || !SetThreadDesktop(desktop) || GetProcessWindowStation() != station)
+        {
+            Console.WriteLine($"Desktop created={desktop!=0}, error={Marshal.GetLastWin32Error()}");
+            return 6;
+        }
 
         using var lease = new ClipboardLease();
         Check(lease.Begin("项目\r\n一二"), "W05 empty clipboard");
@@ -64,7 +70,7 @@ internal static partial class Program
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetProcessWindowStation(nint station);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern nint CreateDesktopW(string name, nint device, nint mode, int flags, int access, nint sa);
-    [DllImport("user32.dll")] private static extern bool SetThreadDesktop(nint desktop);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetThreadDesktop(nint desktop);
     [DllImport("user32.dll")] private static extern nint GetDesktopWindow();
     [DllImport("user32.dll")] private static extern bool OpenClipboard(nint owner);
     [DllImport("user32.dll")] private static extern bool CloseClipboard();

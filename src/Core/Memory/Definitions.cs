@@ -7,8 +7,8 @@ public static partial class Definitions
 {
     private sealed record Definition(string Kind, string Key, string? Value, string[]? Aliases);
     private const string Format = """
-        把记忆说明拆为独立的手工草案，只返回 JSON 数组。示例
-        [{"kind":"term","key":"API","value":"","aliases":["api"]},{"kind":"style","key":"周报","value":"先写结论","aliases":[]}].
+        把记忆说明拆为独立的手工草案，只返回含 entries 数组的 JSON 对象。示例
+        {"entries":[{"kind":"term","key":"API","value":"","aliases":["api"]},{"kind":"style","key":"周报","value":"先写结论","aliases":[]}]}
         term 表示术语，key 为正确写法，aliases 为用户明确给出的别名。style 的 key 为任务类型，value 为写作偏好。
         fact 的 key 为实体，value 为关系。snippet 的 key 为片段名，value 为逐字片段。不要猜身份、项目范围和权限。
         """;
@@ -20,7 +20,11 @@ public static partial class Definitions
         try
         {
             var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) { RespectNullableAnnotations=true };
-            var rows = JsonSerializer.Deserialize<Definition[]>(json, options);
+            using var doc = JsonDocument.Parse(json);
+            var data = doc.RootElement;
+            if (data.ValueKind==JsonValueKind.Object && !data.TryGetProperty("entries",out data))
+                throw new JsonException();
+            var rows = data.Deserialize<Definition[]>(options);
             if (rows == null || rows.Length == 0) throw new JsonException();
             return rows.Select(r =>
             {
@@ -43,7 +47,6 @@ public static partial class Definitions
     public static Entry[] Local(string source,MemoryScope scope)
     {
         List<Entry> result = [];
-        string? term = null;
         foreach (string line in Regex.Split(source,"[，,。；;\\r\\n]+"))
         {
             string text = line.Trim();
@@ -67,11 +70,10 @@ public static partial class Definitions
                 result.Add(new Entry(Guid.NewGuid(),MemoryKind.Style,scope,style.Groups[1].Value){Value=style.Groups[2].Value});
             else if (title.Success)
             {
-                term = title.Groups[1].Value;
-                result.Add(new(Guid.NewGuid(),MemoryKind.Term,scope,term));
+                result.Add(new(Guid.NewGuid(),MemoryKind.Term,scope,title.Groups[1].Value));
             }
-            else if (term!=null && alias.Success)
-                result[^1] = result[^1] with { Aliases=[alias.Groups[1].Value] };
+            else if (alias.Success && result.Count>0 && result[^1].Kind==MemoryKind.Term && result[^1].Scope==scope)
+                result[^1] = result[^1] with { Aliases=[..result[^1].Aliases,alias.Groups[1].Value] };
             else if (text.Contains("是本项目的",StringComparison.Ordinal))
             {
                 var pair = text.Split("是本项目的",2);

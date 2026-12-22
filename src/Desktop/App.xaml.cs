@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,6 +27,7 @@ public partial class App : Application
     private IDisposable? observation;
     private int watchVersion;
     private Services services = null!;
+    private string? smokeFolder;
     private SettingsWindow? settings;
     internal Func<Services> CreateServices { get; init; } = () => new Services();
     internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -36,12 +38,14 @@ public partial class App : Application
         instance = new Mutex(false, @"Local\InputAssistant.x64", out var first);
         activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\InputAssistant.Open");
         if (!first) { activate.Set(); Shutdown(); return; }
-        services = CreateServices();
+        if (Array.Exists(e.Args, x => x == "--smoke"))
+            smokeFolder = Path.Combine(Path.GetTempPath(), "InputAssistant-smoke-" + Guid.NewGuid().ToString("N"));
+        services = smokeFolder == null ? CreateServices() : new Services(smokeFolder);
         try { await services.Settings.Load(); await services.Book.Load(); await services.Book.Expire(); }
         catch (AssistantException error)
         {
             MessageBox.Show(error.Message, "输入助手", MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown();
+            Shutdown(1);
             return;
         }
         targets = new();
@@ -54,7 +58,7 @@ public partial class App : Application
         tray = new Forms.NotifyIcon
         {
             Text = "AI 输入助手 · Ctrl+Alt+D 听写 / E 编辑",
-            Icon = System.Drawing.SystemIcons.Application, ContextMenuStrip = menu, Visible = true
+            Icon = new System.Drawing.Icon(typeof(App), "App.ico"), ContextMenuStrip = menu, Visible = true
         };
         tray.DoubleClick += (_, _) => OpenDraft();
         secondLaunch = ThreadPool.RegisterWaitForSingleObject(activate,
@@ -71,7 +75,7 @@ public partial class App : Application
                 CancelListening();
             if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey) RegisterKeys(next);
         };
-        if (Array.Exists(e.Args, x => x == "--smoke"))
+        if (smokeFolder != null)
         {
             OpenDraft();
             var check = new SettingsWindow(services);
@@ -273,10 +277,15 @@ public partial class App : Application
         CancelListening();
         SystemEvents.SessionSwitch -= OnSwitch;
         secondLaunch?.Unregister(null);
-        if (tray is not null) { tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Dispose(); }
+        if (tray is not null) { tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Icon?.Dispose(); tray.Dispose(); }
         hotkeys?.Dispose();
         targets?.Dispose();
         services?.Dispose();
+        if (smokeFolder != null && Directory.Exists(smokeFolder))
+        {
+            File.Delete(Path.Combine(smokeFolder, "workspace.db"));
+            Directory.Delete(smokeFolder);
+        }
         activate?.Dispose();
         instance?.Dispose();
         base.OnExit(e);

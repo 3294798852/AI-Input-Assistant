@@ -81,6 +81,38 @@ internal static partial class Program
                 edit.Focus();
                 edit.Select(3,scope.Length);
                 await Until(() => Targets.Foreground == form.Handle && edit.Focused);
+                if (args.Contains("--requirement"))
+                {
+                    const string spoken = "把周二改为周四，其余原样保留。";
+                    controlled.CustomTranscript = spoken;
+                    var speech = controlled.Speech(Protocol.CustomSpeech);
+                    before = services.Options;
+                    string name = System.Diagnostics.Process.GetCurrentProcess().ProcessName.ToUpperInvariant();
+                    await services.Settings.Save(before,before.SaveModel(speech.Model,speech.Connection) with
+                        { AppProjects = new() { [name]="示例" } });
+                    edit.Select(3,0);
+                    await app.OnAction(UserAction.Edit);
+                    var panel = (DraftWindow)app.MainWindow;
+                    Check(panel.Body.Text.Length==0, "I08 no text taken at caret");
+                    panel.Body.Text=scope;
+                    await Until(()=>panel.IsActive);
+                    Click(panel.Speak);
+                    await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                    Click(panel.Speak);
+                    await Until(()=>!panel.Busy);
+                    Check(panel.Instruction.Text==spoken && panel.Body.Text==scope && controlled.ChatCount==0,
+                        "I08 spoken instruction awaits explicit generation");
+                    Click(panel.Generate);
+                    await Until(()=>!panel.Busy);
+                    Check(panel.Body.Text==scope.Replace("周二","周四") && controlled.ChatCount==1 && original==edit.Text,
+                        "I08 same request as keyboard, no host edit before confirmation");
+                    Check((string)panel.Book.Content=="记忆 · 示例","application binding");
+                    panel.BindTarget(Target.NoTarget("位置变化"));
+                    Check((string)panel.Book.Content=="我的记忆" && !panel.Write.IsEnabled,
+                        "new target refreshes the project while preserving draft");
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--privacy"))
                 {
                     await CheckBoundaries(services,app,controlled,scope);
