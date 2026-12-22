@@ -1,0 +1,50 @@
+<Window x:Class="InputAssistant.Desktop.DraftWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="输入助手" Width="752" Height="526" MinWidth="620" MinHeight="396" WindowStartupLocation="CenterScreen"
+    Style="{StaticResource Surface}" PreviewKeyDown="OnKey" Closing="OnClosing">
+    <Grid Margin="22,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,15">
+            <Border Width="36" Height="36" Background="{StaticResource Accent}" CornerRadius="11" Margin="0,0,12,0">
+                <Path Stroke="White" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 1 9 L 1 13 M 6 4 L 6 17 M 11 1 L 11 21 M 16 5 L 16 15 M 21 9 L 21 12"/>
+            </Border>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="Actions"/>
+            <StackPanel>
+                <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Destination" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+        <Expander x:Name="OriginalPanel" Grid.Row="1" Header="原选区" Margin="0,0,0,12">
+            <TextBox x:Name="Original" MaxHeight="100" IsReadOnly="True" TextWrapping="Wrap"
+                     Margin="0,6,0,0" VerticalScrollBarVisibility="Auto" Background="White"/>
+        </Expander>
+        <Border Grid.Row="2" Style="{StaticResource Card}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,10">
+                    <TextBlock x:Name="Count" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="Version" Text="编辑正文" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBox Grid.Row="1" x:Name="Body" FontSize="17" TextChanged="BodyChanged" AcceptsReturn="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" BorderThickness="0" Padding="0,4"
+                         AutomationProperties.Name="正文" TextBlock.LineHeight="28"/>
+            </Grid>
+        </Border>
+        <StackPanel x:Name="Requirements" Grid.Row="3"/>
+        <DockPanel Grid.Row="4" Margin="0,15,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="复制" Click="Copy" Margin="10,0,8,0"/>
+                <Button x:Name="Write" Style="{StaticResource Primary}" Click="Apply" ToolTip="Ctrl + Enter"/>
+            </StackPanel>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        </DockPanel>
+    </Grid>
+</Window>

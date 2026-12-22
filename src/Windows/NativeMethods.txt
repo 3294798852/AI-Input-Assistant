@@ -10,3 +10,7 @@ UnregisterHotKey
 GetAsyncKeyState
 GetClipboardSequenceNumber
 GetClipboardOwner
+IUIAutomation
+CUIAutomation
+IUIAutomationTextEditPattern
+UIA_PATTERN_ID

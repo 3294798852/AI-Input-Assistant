@@ -11,8 +11,9 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Contains("--isolated-clipboard")) return CheckClipboard();
         if (args.Length != 0 && args[0] == "probe")
-            return Probe().GetAwaiter().GetResult();
+            return Probe(args.Contains("commit")).GetAwaiter().GetResult();
         Forms.Application.EnableVisualStyles();
         using var host = new Forms.Form { Text = "InputAssistant / 临时测试编辑器", Width = 560, Height = 270,
             StartPosition = Forms.FormStartPosition.CenterScreen };
@@ -55,6 +56,49 @@ internal static partial class Program
                 edit.Select(4,0);
                 var caret = await targets.CaptureAsync();
                 Check(caret.Access == Access.Caret, "P0 native caret", caret);
+                using (var panel = new Forms.Form { Text = "InputAssistant 测试面板" })
+                {
+                    panel.Show();
+                    panel.Activate();
+                    await Task.Yield();
+                    Check(Targets.Foreground == panel.Handle, "W03 panel active");
+                    bool restored = await targets.RestoreFocusAsync(caret, panel.Handle);
+                    Check(restored, $"W03 return from panel (host active={Targets.Foreground==host.Handle}, field focused={edit.Focused})");
+                }
+                if (args.Contains("--focus")) { code = 0; return; }
+                var saved = edit.Text;
+                var inserted = await targets.CommitAsync(caret, "版本 v2.1");
+                Check(inserted.Success && edit.Text == saved.Insert(4, "版本 v2.1"), "W01 insert and read back");
+                Check((await targets.UndoAsync()).Success && edit.Text == saved, "W01 undo");
+                edit.Select(4, 2);
+                var second = await targets.CaptureAsync();
+                var results = await Task.WhenAll(targets.CommitAsync(second, "蓝途"), targets.CommitAsync(second, "蓝途"));
+                Check(results.Count(x => x.Success) == 1 && edit.Text == "蓝图🧭蓝途 Done", "W02 W07 same length, double click");
+                Check((await targets.UndoAsync()).Success && edit.Text == saved, "W02 replacement undo");
+                edit.Select(4, 2);
+                var intent = await targets.CaptureAsync();
+                neighbor.Focus();
+                neighbor.Select(4, 2);
+                Check((await targets.CommitAsync(intent, "X")).State == WriteState.NotWritten &&
+                      edit.Text == saved && neighbor.Text == saved, "W03 different field refuses stale write");
+                edit.Focus();
+                edit.Select(0, 2);
+                Check(!(await targets.CommitAsync(intent, "X")).Success && edit.Text == saved, "W04 moved selection");
+                var cancel = await targets.CaptureAsync();
+                Check(!(await targets.CommitAsync(cancel, "X", new CancellationToken(true))).Success &&
+                      edit.Text == saved, "W06 cancellation");
+                var fresh = await targets.CaptureAsync();
+                Check((await targets.CommitAsync(fresh, "蓝途")).Success, "W06 next task");
+                edit.SelectedText = "新";
+                Check(!(await targets.UndoAsync()).Success && edit.Text.StartsWith("蓝途新", StringComparison.Ordinal),
+                    "W07 no rollback over newer changes");
+                edit.Text = saved;
+                edit.Select(4, 2);
+                var clipped = await targets.CaptureAsync();
+                edit.MaxLength = saved.Length;
+                var partial = await targets.CommitAsync(clipped, "测试截断");
+                Check(partial.State == WriteState.Unknown && !(await targets.CommitAsync(clipped,"重复")).Success,
+                    "W07 truncated native write not retried");
                 code = 0;
             }
             catch (Exception error) { Console.Error.WriteLine(error); }
@@ -71,14 +115,44 @@ internal static partial class Program
         }
     }
 
-    private static async Task<int> Probe()
+    private static async Task<int> Probe(bool write)
     {
         using var targets = new Targets();
-        var target = await targets.CaptureAsync();
+        var title = new System.Text.StringBuilder(128);
+        var stop = DateTime.UtcNow.AddSeconds(3);
+        Target target;
+        do
+        {
+            GetWindowTextW(Targets.Foreground, title, title.Capacity);
+            if (!title.ToString().Contains("InputAssistant 临时测试", StringComparison.Ordinal))
+            {
+                if (DateTime.UtcNow >= stop) return 4;
+                await Task.Delay(60);
+                target = Target.NoTarget("waiting");
+                continue;
+            }
+            target = await targets.CaptureAsync();
+            if (target.Access == Access.Selection) break;
+            await Task.Delay(50);
+        } while (DateTime.UtcNow < stop);
+        if (target.Hint == "waiting") return 4;
         bool ok = target is { Access: Access.Selection, Text: "蓝图" } && await targets.IsCurrentAsync(target);
         Console.WriteLine($"Probe {target.App} {target.Access} selected={target.Text.Length} correct={ok} {target.Hint}");
+        if (ok && write && target.App is "chrome" or "msedge")
+        {
+            var applied = await targets.CommitAsync(target, "蓝途");
+            Console.WriteLine($"{applied.State} {applied.Detail} {targets.ClipboardWarning}");
+            if (!applied.Success) return 2;
+            await Task.Delay(180);
+            var undo = await targets.UndoAsync();
+            Console.WriteLine($"{undo.State} {undo.Detail}");
+            return undo.Success ? 0 : 3;
+        }
         return ok ? 0 : 1;
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetWindowTextW(nint window, System.Text.StringBuilder title, int capacity);
 
     private static void Check(bool ok, string name, Target? target = null)
     {

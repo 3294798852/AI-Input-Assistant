@@ -11,7 +11,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace InputAssistant.Windows;
 
 // All AutomationElement/TextPatternRange objects stay on the same MTA thread.
-public sealed partial class Targets : ITargetAccess, IDisposable
+public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
 {
     private readonly BlockingCollection<Action> queue = new();
     private readonly Thread worker;
@@ -29,6 +29,7 @@ public sealed partial class Targets : ITargetAccess, IDisposable
         worker = new Thread(() =>
         {
             foreach (var job in queue.GetConsumingEnumerable()) job();
+            clipboard?.Dispose();
         }) { IsBackground = true, Name = "InputAssistant.UIA" };
         worker.SetApartmentState(ApartmentState.MTA);
         worker.Start();
@@ -48,6 +49,7 @@ public sealed partial class Targets : ITargetAccess, IDisposable
     public Task<Target> CaptureAsync() => Run(() =>
     {
         current = null;
+        last = null;
         try
         {
             var value = Inspect();
@@ -107,7 +109,8 @@ public sealed partial class Targets : ITargetAccess, IDisposable
         string app = process.ProcessName;
         Snapshot Deny(string hint, Access mode = Access.Unavailable) =>
             new(new Target(id, app, mode, Hint: hint), top, handle, "", -1, "", "");
-        if (app is "WindowsTerminal" or "conhost" or "LogonUI" or "CredentialUIBroker" or "Consent")
+        if (app is "WindowsTerminal" or "conhost" or "LogonUI" or "CredentialUIBroker" or "Consent" ||
+            !OrdinaryUserProcess(pid))
             return Deny("此处不接收辅助输入。", Access.Forbidden);
         Span<char> cls = stackalloc char[256];
         string name = new(cls[..PInvoke.GetClassName((HWND)handle, cls)]);
@@ -121,6 +124,7 @@ public sealed partial class Targets : ITargetAccess, IDisposable
                 return Deny("密码输入框不处理。", Access.Forbidden);
             if ((style & 0x800) != 0 || !PInvoke.IsWindowEnabled((HWND)handle))
                 return Deny("输入框只读。", Access.ReadOnly);
+            if (Composing(handle, true)) return Deny("请先完成输入法选词。", Access.Forbidden);
             return ReadNative(top, handle, identity, app, id);
         }
 
@@ -134,6 +138,7 @@ public sealed partial class Targets : ITargetAccess, IDisposable
         if ((type != ControlType.Edit && type != ControlType.Document) ||
             !element.TryGetCurrentPattern(TextPattern.Pattern, out var tp))
             return Deny("控件没有提供可核对的选区。");
+        if (Composing(handle, false)) return Deny("请先完成输入法选词。", Access.Forbidden);
         var ranges = ((TextPattern)tp).GetSelection();
         if (ranges.Length != 1) return Deny("请只选择一段文字。");
         var range = ranges[0];
@@ -188,5 +193,9 @@ public sealed partial class Targets : ITargetAccess, IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     private static extern nint SendMessageTimeoutW(nint hwnd, uint msg, nuint w, nint l, uint flags, uint ms, out nint result);
 
-    public void Dispose() => queue.CompleteAdding();
+    public void Dispose()
+    {
+        queue.CompleteAdding();
+        worker.Join(1000);
+    }
 }

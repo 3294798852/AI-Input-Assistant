@@ -1,0 +1,245 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Windows.Automation.Text;
+using InputAssistant.Core;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+
+namespace InputAssistant.Windows;
+
+public sealed partial class Targets
+{
+    private sealed record Applied(Snapshot After, string BeforeText, string Written, int Start, TextPatternRange? WrittenRange);
+    private Applied? last;
+    private ClipboardLease? clipboard;
+
+    public Task ForgetAsync() => Run(() => { current = null; last = null; return true; });
+
+    public Task<bool> RestoreFocusAsync(Target target, nint panel) => Run(() =>
+    {
+        if (current is not { } mark || target.Id != mark.Target.Id) return false;
+        if (Foreground != mark.Top)
+        {
+            if (Foreground != panel || !PInvoke.SetForegroundWindow((HWND)mark.Top)) return false;
+            var watch = Stopwatch.StartNew();
+            while (!SameFocus(mark) && watch.ElapsedMilliseconds < 450)
+            {
+                var active = Foreground;
+                if (active != 0 && active != panel && active != mark.Top) return false;
+                Thread.Sleep(12);
+            }
+        }
+        return Matches(target);
+    });
+
+    public Task<Receipt> CommitAsync(Target target, string text, CancellationToken cancellation = default)
+        => Run(() => Commit(target, text, false, cancellation));
+
+    private Receipt Commit(Target target, string text, bool undo, CancellationToken cancellation)
+    {
+        Receipt Fail(string detail) => new(target.Id, WriteState.NotWritten, detail);
+        if (text.Contains('\0') || (!undo && text.Length == 0)) return Fail("内容为空或含有空字符。");
+        if (!Matches(target) || current == null) return Fail("输入位置或原文已变化，请重新选择。");
+        var original = current;
+        bool prepared = false, issued = false;
+        ClipboardWarning = null;
+        Receipt result;
+        try
+        {
+            if (!original.Native)
+            {
+                var watch = Stopwatch.StartNew();
+                while ((Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12) || Hotkeys.IsDown(0x10)
+                       || Hotkeys.IsDown(0x5B) || Hotkeys.IsDown(0x5C)) &&
+                       watch.ElapsedMilliseconds < 1200 && !cancellation.IsCancellationRequested)
+                    Thread.Sleep(12);
+                if (watch.ElapsedMilliseconds >= 1200) return Fail("请松开修饰键再提交。");
+                if (text.Length > 0)
+                {
+                    clipboard ??= new ClipboardLease();
+                    prepared = clipboard.Begin(text);
+                    if (!prepared && (target.App is not ("chrome" or "msedge") ||
+                        text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029')))
+                        return Fail("现有剪贴板不能完整还原，已保留原内容。可主动复制或先清空剪贴板。");
+                }
+                if (!Matches(target) || (prepared && !clipboard!.StillOwned())) return Fail("焦点或剪贴板已改变。");
+            }
+            if (cancellation.IsCancellationRequested || !SameFocus(original)) return Fail("已取消或输入位置变化。");
+            current = null; // Serialized take. Once issued, a timeout cannot cause a second write.
+            last = null;
+            issued = true;
+            if (original.Native) ReplaceNative(original.Focus, text);
+            else if (!Inject(prepared, text))
+                throw new InvalidOperationException("键盘事件未完整发出。");
+            result = ReadBack(original, text, undo);
+        }
+        catch (Exception e) when (IsHostError(e))
+        {
+            result = new(target.Id, issued ? WriteState.Unknown : WriteState.NotWritten,
+                issued ? "无法核对写入结果，请在原应用检查。未重复写入。" : "目标已不可用。");
+        }
+        finally
+        {
+            if (prepared && !clipboard!.End())
+                ClipboardWarning = "剪贴板被占用，请检查原内容是否已还原。";
+        }
+        return result;
+    }
+
+    public string? ClipboardWarning { get; private set; }
+
+    private static unsafe void ReplaceNative(nint edit, string text)
+    {
+        fixed (char* ptr = text)
+            Message(edit, 0xC2, 1, (nint)ptr);
+    }
+
+    private Receipt ReadBack(Snapshot before, string text, bool undo)
+    {
+        var watch = Stopwatch.StartNew();
+        string expected = Normalize(text);
+        do
+        {
+            if (!SameFocus(before)) break;
+            var after = Inspect();
+            if (after.Identity != before.Identity || after.Target.Access == Access.Forbidden) break;
+            if (after.Target.Access == Access.Caret && after.Right == before.Right)
+            {
+                TextPatternRange? written = null;
+                bool exact;
+                if (before.Native)
+                {
+                    exact = after.Start == before.Start + text.Length &&
+                        NativeSpan(after.Focus, before.Start, text.Length) == text &&
+                        (before.Left + text).EndsWith(after.Left, StringComparison.Ordinal);
+                }
+                else
+                {
+                    written = RangeBehind(after.Range!, expected);
+                    exact = written != null && Normalize(Side(written, true)) == Normalize(before.Left);
+                }
+                if (exact)
+                {
+                    if (!undo) last = new(after, before.Target.Text, text, before.Start, written);
+                    return new(before.Target.Id, WriteState.Applied, undo ? "已撤回" : "已写入");
+                }
+            }
+            if (before.Native) break;
+            Thread.Sleep(24);
+        } while (watch.ElapsedMilliseconds < 1100);
+        return new(before.Target.Id, WriteState.Unknown, "未能确认完整写入，请检查原位置。未重复写入。");
+    }
+
+    private static string Normalize(string s) => s.ReplaceLineEndings("\n");
+
+    private static TextPatternRange? RangeBehind(TextPatternRange caret, string expected)
+    {
+        var segment = caret.Clone();
+        if (expected.Length == 0) return segment;
+        int chars = new StringInfo(expected).LengthInTextElements;
+        segment.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -chars);
+        if (Normalize(segment.GetText(-1)) == expected) return segment;
+        if (chars != expected.Length)
+        {
+            segment = caret.Clone();
+            segment.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expected.Length);
+            if (Normalize(segment.GetText(-1)) == expected) return segment;
+        }
+        return null;
+    }
+
+    private static unsafe string NativeSpan(nint hwnd, int start, int length)
+    {
+        var buffer = new char[checked(start + length + 1)];
+        fixed (char* ptr = buffer)
+        {
+            int count = (int)Message(hwnd, 0xD, (nuint)buffer.Length, (nint)ptr);
+            if (count < start + length) throw new InvalidOperationException();
+            return new string(buffer, start, length);
+        }
+    }
+
+    public Task<Target> SelectLastAsync() => Run(SelectLast);
+
+    private Target SelectLast()
+    {
+        var missing = Target.NoTarget("刚才的内容或位置已改变，请重新选择。");
+        if (last is not { } entry || !SameFocus(entry.After)) return missing;
+        try
+        {
+            var now = Inspect();
+            if (now.Identity != entry.After.Identity || now.Target.Access != Access.Caret ||
+                now.Start != entry.After.Start || now.Left != entry.After.Left || now.Right != entry.After.Right)
+                return missing;
+            if (now.Native)
+            {
+                if (NativeSpan(now.Focus, entry.Start, entry.Written.Length) != entry.Written) return missing;
+                Message(now.Focus, 0xB1, (nuint)entry.Start, entry.Start + entry.Written.Length);
+            }
+            else
+            {
+                var range = RangeBehind(now.Range!, Normalize(entry.Written));
+                if (range == null || !range.Compare(entry.WrittenRange!))
+                    return Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
+                range.Select();
+            }
+            var watch = Stopwatch.StartNew();
+            var selected = Inspect();
+            // Browser accessibility trees publish a programmatic selection asynchronously.
+            while (!now.Native && selected.Identity == now.Identity && selected.Target.Access == Access.Caret &&
+                   watch.ElapsedMilliseconds < 400)
+            {
+                Thread.Sleep(16);
+                selected = Inspect();
+            }
+            if (selected.Identity != now.Identity || Normalize(selected.Target.Text) != Normalize(entry.Written) ||
+                (now.Native ? selected.Start != entry.Start : !selected.Range!.Compare(entry.WrittenRange!)))
+                return Target.NoTarget("原应用没有选中刚才的文字，请重新选择。");
+            current = selected;
+            last = null;
+            return selected.Target;
+        }
+        catch (Exception e) when (IsHostError(e)) { return missing; }
+    }
+
+    public Task<Receipt> UndoAsync(CancellationToken cancellation = default) => Run(() =>
+    {
+        if (last is not { } latest || cancellation.IsCancellationRequested)
+            return new Receipt(Guid.Empty, WriteState.NotWritten, "没有可撤回的内容。");
+        var selected = SelectLast();
+        if (!selected.Writable) return new Receipt(Guid.Empty, WriteState.NotWritten, selected.Hint);
+        return Commit(selected, latest.BeforeText, true, cancellation);
+    });
+
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    private struct Input
+    {
+        [FieldOffset(0)] internal uint Type;
+        [FieldOffset(8)] internal ushort Key;
+        [FieldOffset(10)] internal ushort Scan;
+        [FieldOffset(12)] internal uint Flags;
+    }
+
+    private static bool Inject(bool paste, string text)
+    {
+        static Input Key(ushort vk, bool up = false) => new() { Type = 1, Key = vk, Flags = up ? 2u : 0 };
+        Input[] events;
+        if (text.Length == 0) events = [Key(0x2E), Key(0x2E,true)];
+        else if (paste) events = [Key(0x11), Key(0x56), Key(0x56,true), Key(0x11,true)];
+        else
+        {
+            // One ordered SendInput batch. No Enter/Tab or clipboard change for plain web text.
+            events = new Input[checked(2 * text.Length)];
+            for (int i = 0; i < text.Length; ++i)
+            {
+                events[i * 2] = new Input { Type = 1, Scan = text[i], Flags = 4 };
+                events[i * 2 + 1] = new Input { Type = 1, Scan = text[i], Flags = 6 };
+            }
+        }
+        return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == events.Length;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, Input[] inputs, int size);
+}
