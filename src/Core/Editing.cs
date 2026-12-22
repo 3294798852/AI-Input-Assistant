@@ -9,7 +9,10 @@ public sealed record Evidence(string Before, string After);
 public sealed record Hint(string Kind, string Key, string Value);
 public sealed record EditRequest(EditKind Task, string Source, Requirement[] Instructions, string[] Protected,
     Hint[] Hints);
-public sealed record Candidate(string Text, string[] Issues, Evidence[] Revisions);
+public sealed record Candidate(string Text, string[] Issues, Evidence[] Revisions)
+{
+    public Hint[] Attached { get; init; } = [];
+}
 public sealed record Review(string[] Warnings, IReadOnlyList<ChangeSpan> Changes);
 public interface ITextBackend
 {

@@ -11,17 +11,21 @@ public sealed class Transport : IDisposable
     private readonly ICredentials keys;
     private readonly HttpClient client;
     private readonly HttpMessageInvoker sockets;
+    private readonly HttpClient? direct;
+    private readonly HttpMessageInvoker directSockets;
 
     public Transport(ICredentials keys, HttpMessageHandler? handler = null)
     {
         this.keys = keys;
         client = new(handler ?? Handler()) { Timeout = Timeout.InfiniteTimeSpan };
         sockets = new(Handler());
+        if (handler==null) direct = new(Handler(false)) { Timeout = Timeout.InfiniteTimeSpan };
+        directSockets = new(Handler(false));
     }
 
-    private static SocketsHttpHandler Handler() => new()
+    private static SocketsHttpHandler Handler(bool proxy=true) => new()
     {
-        AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(8),
+        AllowAutoRedirect = false, UseCookies = false, UseProxy = proxy, PooledConnectionLifetime = TimeSpan.FromMinutes(8),
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
     };
 
@@ -52,7 +56,8 @@ public sealed class Transport : IDisposable
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, plan.Endpoint) { Content = content };
         Headers(plan, localKey, message.Headers.Add);
-        using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        var sender = plan.Endpoint!.IsLoopback ? direct ?? client : client;
+        using var response = await sender.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             string reason = (int)response.StatusCode switch
@@ -74,7 +79,7 @@ public sealed class Transport : IDisposable
     internal async Task Connect(Plan plan, ClientWebSocket socket, CancellationToken token)
     {
         Headers(plan, null, socket.Options.SetRequestHeader);
-        await socket.ConnectAsync(plan.Endpoint!, sockets, token).ConfigureAwait(false);
+        await socket.ConnectAsync(plan.Endpoint!, plan.Endpoint!.IsLoopback ? directSockets : sockets, token).ConfigureAwait(false);
     }
 
     internal static async Task<T> Timed<T>(ModelConfig model, Func<CancellationToken, Task<T>> work,
@@ -124,5 +129,5 @@ public sealed class Transport : IDisposable
         return !string.IsNullOrWhiteSpace(text) ? text : throw new AssistantException("指定路径没有返回有效文字。");
     }
 
-    public void Dispose() { client.Dispose(); sockets.Dispose(); }
+    public void Dispose() { client.Dispose(); sockets.Dispose(); direct?.Dispose(); directSockets.Dispose(); }
 }

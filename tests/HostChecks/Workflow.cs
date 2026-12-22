@@ -81,6 +81,13 @@ internal static partial class Program
                 edit.Focus();
                 edit.Select(3,scope.Length);
                 await Until(() => Targets.Foreground == form.Handle && edit.Focused);
+                if (args.Contains("--privacy"))
+                {
+                    await CheckBoundaries(services,app,controlled,scope);
+                    Check(original==edit.Text,"D04 no host mutation");
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--learning"))
                 {
                     before=services.Options;

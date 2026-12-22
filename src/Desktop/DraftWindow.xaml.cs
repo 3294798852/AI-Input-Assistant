@@ -285,7 +285,10 @@ internal partial class DraftWindow : Window
             cts.Token.ThrowIfCancellationRequested();
             result = result with {Warnings=[..result.Warnings, ..refs.CheckTerms(answer.Text)]};
             if (!draft.Accept(revision, request, answer, result)) return;
-            sent = refs.Hits.Where(h=>h.CanShare(plan,services.Options)).Select(h=>h.Item.Id).ToHashSet();
+            var attached = answer.Attached.ToHashSet();
+            sent = refs.Hits.Where(h=>h.CanShare(plan,services.Options) && attached.Contains(h.AsHint()))
+                .Select(h=>h.Item.Id).ToHashSet();
+            requiresReview=false;
             if (input.Origin != RequirementOrigin.Shortcut) Instruction.Clear();
             origin = RequirementOrigin.Keyboard;
             ShowVersion();
@@ -318,6 +321,8 @@ internal partial class DraftWindow : Window
     private async Task Confirm()
     {
         if (!Write.IsEnabled) return;
+        if (requiresReview && MessageBox.Show(this,"记忆、项目或接收方已有变化。核对当前正文后仍要写入吗？",
+            "重新核对",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
         using var operation = new CancellationTokenSource();
         writing = operation;
         Body.IsReadOnly = true;

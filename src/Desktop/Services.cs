@@ -32,8 +32,14 @@ internal sealed partial class Services : IDisposable
         Speech = new SpeechBackend(transport);
         Settings.Changed += (before, next) =>
         {
-            if (before.Editor != next.Editor || before.Models != next.Models) _ = Task.Run(local.Release);
-            if (before.Recognizer != next.Recognizer || before.Models != next.Models) _ = Task.Run(Speech.Release);
+            if (Changed(Lane.Text)) _ = Task.Run(local.Release);
+            if (Changed(Lane.Speech)) _ = Task.Run(Speech.Release);
+            bool Changed(Lane lane)
+            {
+                var oldModel=Array.Find(before.Models,m=>m.Id==before.Active(lane));
+                var newModel=Array.Find(next.Models,m=>m.Id==next.Active(lane));
+                return oldModel?.Id!=newModel?.Id || oldModel?.Model!=newModel?.Model || oldModel?.Runtime!=newModel?.Runtime;
+            }
         };
     }
 

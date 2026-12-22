@@ -39,16 +39,20 @@ public sealed class TextBackend(Transport transport, LocalRuntime runtime) : ITe
     private async Task<Candidate> Send(Plan plan, EditRequest request, string? localKey, CancellationToken ct)
     {
         var model = plan.Model;
-        var hints = request.Hints.Where(h => h.Kind == "term" ? model.AllowTerms : model.AllowContext).ToArray();
+        Hint[] hints = model.Protocol==Protocol.CustomText && model.Fields.Hints.Length==0 ? [] :
+            request.Hints.Where(h => h.Kind == "term" ? model.AllowTerms : model.AllowContext).ToArray();
         byte[] bytes = Build(model, request, hints);
         if (model.InputByteLimit > 0 && bytes.Length > model.InputByteLimit && hints.Length > 0)
-            bytes = Build(model, request, []);
+        {
+            hints = [];
+            bytes = Build(model, request, hints);
+        }
         if (model.InputByteLimit > 0 && bytes.Length > model.InputByteLimit)
             throw new AssistantException("正文和要求超过此服务的输入上限，请缩小范围。");
         var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         using var doc = await transport.Post(plan, content, ct, localKey).ConfigureAwait(false);
-        return Parse(model, doc.RootElement);
+        return Parse(model, doc.RootElement) with { Attached=hints };
     }
 
     private static byte[] Build(ModelConfig m, EditRequest r, Hint[] hints)
@@ -118,7 +122,7 @@ public sealed class TextBackend(Transport transport, LocalRuntime runtime) : ITe
                 var choice = choices[0];
                 var message = choice.GetProperty("message");
                 if (choice.GetProperty("finish_reason").GetString() != "stop" ||
-                    Present(message, "refusal") || Present(message, "tool_calls") || Present(message, "function_call"))
+                    Present(message, "refusal") || (Present(message, "tool_calls") && message.GetProperty("tool_calls").GetArrayLength()!=0) || Present(message, "function_call"))
                     throw BadEnd();
                 text = message.GetProperty("content").GetString();
                 break;

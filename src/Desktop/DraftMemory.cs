@@ -16,6 +16,7 @@ internal partial class DraftWindow
     private bool usingPrivate;
     private Guid? voiceRecipient;
     private Guid? boundTo;
+    private bool requiresReview;
     internal event Action<string,string>? MemoryRequested;
 
     private void InitReferences()
@@ -40,8 +41,9 @@ internal partial class DraftWindow
     private void RefreshMemory()
     {
         generation?.Cancel();
-        if (sent.Count>0)
+        if (sent.Count>0 || usingPrivate)
         {
+            requiresReview=true;
             usingPrivate = true;
             sent.Clear();
             Status.Text = "参考条目或范围已变化，请重新核对当前稿。";
