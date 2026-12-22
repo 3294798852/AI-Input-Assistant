@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using InputAssistant.Core;
+using InputAssistant.Windows;
 
 namespace InputAssistant.Desktop;
 
@@ -18,11 +19,28 @@ internal partial class SettingsWindow : Window
         EditKey.SelectedItem = prefs.EditKey;
         SpeakKey.SelectedItem = prefs.SpeakKey;
         Offline.IsChecked = prefs.Offline;
+        Device.ItemsSource = new[] { new InputDevice(prefs.Device,prefs.Device == "" ? "系统默认麦克风" : "已选择的麦克风") };
+        Device.SelectedIndex = 0;
+        Hold.IsChecked = prefs.HoldToSpeak;
+        Clean.IsChecked = prefs.CleanSpeech;
+        Preview.IsChecked = prefs.Preview;
         EditorPane.Init(services, Lane.Text, SetStatus);
         SpeechPane.Init(services, Lane.Speech, SetStatus);
         Tabs.SelectedIndex = lane == Lane.Text ? 0 : 1;
         SetStatus("选择已存方案，或新建连接后保存并启用。");
         Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
+    }
+    private async void GetDevices(object sender, EventArgs e)
+    {
+        string selected = Device.SelectedValue as string ?? "";
+        try
+        {
+            var list = await System.Threading.Tasks.Task.Run(Microphone.Devices);
+            if (list.All(d => d.Id != selected)) list.Add(new(selected,"先前设备已断开"));
+            Device.ItemsSource = list;
+            Device.SelectedValue = selected;
+        }
+        catch (Exception) { SetStatus("无法枚举录音设备，请检查 Windows 的音频设置。"); }
     }
     private void SetStatus(string message)
     {
@@ -35,6 +53,8 @@ internal partial class SettingsWindow : Window
     {
         var before = services.Options;
         var next = before with { Offline = Offline.IsChecked == true,
+            Device = Device.SelectedValue as string ?? before.Device, HoldToSpeak = Hold.IsChecked == true,
+            CleanSpeech = Clean.IsChecked == true, Preview = Preview.IsChecked == true,
             EditKey = (char)EditKey.SelectedItem, SpeakKey = (char)SpeakKey.SelectedItem };
         try
         {

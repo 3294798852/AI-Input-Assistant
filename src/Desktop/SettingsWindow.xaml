@@ -23,7 +23,13 @@
                             <TextBlock Text="听写   Ctrl + Alt +" VerticalAlignment="Center"/>
                             <ComboBox x:Name="SpeakKey" Width="62" Margin="8,0,0,0"/>
                         </WrapPanel>
-                        <StackPanel x:Name="SpeechOptions"/>
+                        <StackPanel x:Name="SpeechOptions">
+                            <TextBlock Text="麦克风" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="Device" DisplayMemberPath="Name" SelectedValuePath="Id" DropDownOpened="GetDevices"/>
+                            <CheckBox x:Name="Hold" Content="按住快捷键说话，松开结束（关闭时按一次开始，再按一次结束）"/>
+                            <CheckBox x:Name="Clean" Content="有口头重复或改口时，使用文字模型整理"/>
+                            <CheckBox x:Name="Preview" Content="每次听写先预览（关闭后只自动写入低风险的原话短句）"/>
+                        </StackPanel>
                         <Separator Margin="0,16,0,16" Background="{StaticResource Line}"/>
                         <TextBlock Text="数据与授权" FontWeight="SemiBold" FontSize="17" Margin="0,0,0,8"/>
                         <CheckBox x:Name="Offline" Content="仅本机模型文件，禁用所有 API 和已有本机服务"/>

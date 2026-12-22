@@ -26,9 +26,9 @@ public sealed record Preset(string Title, Protocol Protocol, string Address = ""
         new("OpenAI 兼容 · 文件转写", Protocol.Transcriptions, "https://api.openai.com/v1", Auth.Bearer,
             Model:"whisper-1"),
         new("OpenAI · Realtime", Protocol.Realtime, "wss://api.openai.com/v1/realtime?intent=transcription", Auth.Bearer,
-            Model:"gpt-4o-transcribe", Exact:true),
+            Model:"gpt-live-transcribe", Exact:true),
         new("阿里云百炼 · 实时转写", Protocol.BailianStream, "wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference",
-            Auth.Bearer, Exact:true),
+            Auth.Bearer, Model:"qwen-audio-3.1-asr-flash-streaming", Exact:true),
         new("豆包语音 · 流式 v3", Protocol.DoubaoStream, "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
             Auth.Header, "X-Api-Key", "bigmodel", true, "volc.bigasr.sauc.duration")
     ];

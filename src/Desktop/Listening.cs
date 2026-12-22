@@ -1,0 +1,126 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using InputAssistant.Core;
+using InputAssistant.Windows;
+
+namespace InputAssistant.Desktop;
+
+public partial class App
+{
+    private SpeechTurn? listening;
+    private bool cancelled;
+    private bool stopping;
+    private readonly DispatcherTimer held = new() { Interval = TimeSpan.FromMilliseconds(32) };
+
+    private void SpeakRequirement(bool fromKey)
+    {
+        if (listening != null) { StopListening(); return; }
+        if (draft != null && !draft.Busy)
+            BeginListening(Target.NoTarget("口述要求"), draft, fromKey);
+    }
+
+    private void BeginListening(Target target, DraftWindow? panel, bool fromKey)
+    {
+        var prefs = services.Options;
+        Plan? plan;
+        try { plan = prefs.Resolve(Lane.Speech); }
+        catch (AssistantException e) { Notify(e.Message); return; }
+        if (plan == null)
+        {
+            Notify("请先在设置中启用语音识别。");
+            if (panel != null) OpenSettings();
+            return;
+        }
+        var job = new SpeechJob(plan, []);
+        cancelled = stopping = false;
+        var action = panel == null ? "听写" : "口述要求";
+        ShowNotice($"正在准备{action}…", 0, ("停止",StopListening), ("取消",CancelListening));
+        var bar = notice!;
+        hotkeys.Register(UserAction.Cancel,0x1B,0);
+        panel?.Hearing(true);
+        var caption = new Progress<string>(s =>
+        {
+            if (notice != bar || stopping || cancelled || string.IsNullOrWhiteSpace(s)) return;
+            bar.SetText(s.Length > 64 ? "…" + s[^64..] : s);
+        });
+        var turn = new SpeechTurn(job,services.Input,prefs.Device,services.Speech,
+            () => Dispatcher.InvokeAsync(() =>
+            {
+                if (notice == bar && !stopping && !cancelled) bar.SetText($"{action}中  ·  {plan.Receiver}");
+            }), caption);
+        listening = turn;
+        if (fromKey && prefs.HoldToSpeak)
+        {
+            held.Tick += HeldKey;
+            held.Start();
+        }
+        _ = FinishListening(turn, panel, target, prefs);
+    }
+
+    private void HeldKey(object? sender, EventArgs e)
+    {
+        if (!Hotkeys.IsDown(services.Options.SpeakKey)) StopListening();
+    }
+
+    private void StopListening()
+    {
+        if (listening == null || stopping) return;
+        stopping = true;
+        held.Stop();
+        notice?.SetText("正在收齐终稿…");
+        listening.Stop();
+    }
+
+    private void CancelListening()
+    {
+        if (listening == null) return;
+        cancelled = true;
+        held.Stop();
+        listening.Cancel();
+        notice?.Close();
+    }
+
+    private async Task FinishListening(SpeechTurn turn, DraftWindow? panel, Target target, Preferences prefs)
+    {
+        await using var owner = turn;
+        Transcription result;
+        try { result = await turn.Result; }
+        catch (OperationCanceledException) { return; }
+        catch (AssistantException e) { if (!cancelled) Notify(e.Message); return; }
+        finally
+        {
+            held.Stop();
+            held.Tick -= HeldKey;
+            listening = null;
+            hotkeys.Unregister(UserAction.Cancel);
+            notice?.Close();
+            panel?.Hearing(false);
+        }
+        if (cancelled) return;
+        if (panel != null)
+        {
+            if (panel.IsVisible && draft == panel) panel.Received(result.Text,turn.TakeRecording());
+            return;
+        }
+
+        string text = result.Text;
+        bool needsClean = Intent.NeedsCleaning(text);
+        var stamp = session;
+        if (!prefs.Preview && target.Access == Access.Caret && !needsClean && Intent.Facts(text).Length == 0)
+        {
+            var written = await targets.CommitAsync(target,text);
+            if (session != stamp) return;
+            if (written.Success) { AfterCommit(); return; }
+            if (written.State == WriteState.Unknown) target = Target.NoTarget(written.Detail);
+        }
+        if (target.Writable && !await targets.IsCurrentAsync(target))
+            target = Target.NoTarget("原位置已变化，保留本次转写。");
+        if (session != stamp) return;
+        ShowDraft(target,text);
+        var window = draft!;
+        window.Attach(turn.TakeRecording());
+        if (needsClean && prefs.CleanSpeech && prefs.Editor != null && services.Options == prefs)
+            await window.CleanVoice();
+    }
+}

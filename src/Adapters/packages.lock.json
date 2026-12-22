@@ -11,6 +11,12 @@
           "SQLitePCLRaw.core": "2.1.14"
         }
       },
+      "org.k2fsa.sherpa.onnx.runtime.win-x64": {
+        "type": "Direct",
+        "requested": "[2.0.4, )",
+        "resolved": "2.0.4",
+        "contentHash": "9QKazotTPz5XeuuYV+fz8w7bNyGFZYc5rHjIL/g6/6f5aBwnw9fK45vy8u5YS/0vH0TBW21TevpKn6/ztPpS0w=="
+      },
       "SQLitePCLRaw.provider.winsqlite3": {
         "type": "Direct",
         "requested": "[3.0.5, )",

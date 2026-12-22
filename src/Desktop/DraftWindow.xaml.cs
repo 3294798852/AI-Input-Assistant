@@ -2,6 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.IO;
+using System.Media;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,27 +27,96 @@ internal partial class DraftWindow : Window
     private bool dirty;
     private Review? review;
     private RequirementOrigin origin;
+    private AudioTape? recording;
+    private MemoryStream? playback;
+    private SoundPlayer? player;
+    private bool dictating;
+    public event Action? SpeakRequested;
+    public event Action? CancelVoice;
     private Target target;
     private CancellationTokenSource? writing;
     private bool closing;
     internal event Action? Applied;
-    internal bool Busy => writing != null || generation != null;
+    internal bool Busy => writing != null || generation != null || dictating;
 
-    internal DraftWindow(Target target, Targets targets, Services services, Action openSettings)
+    internal DraftWindow(Target target, Targets targets, Services services, Action openSettings, string? spoken = null)
     {
         this.targets = targets;
         this.services = services;
         this.openSettings = openSettings;
-        draft = new(target.Text);
+        draft = new(spoken ?? target.Text);
         this.target = target;
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height;
         BindTarget(target);
+        if (spoken != null) Heading.Text = "听写预览";
         ShowVersion();
         SettingsChanged(services.Options, services.Options);
         services.Settings.Changed += SettingsChanged;
-        Closed += (_, _) => services.Settings.Changed -= SettingsChanged;
+        Closed += (_, _) =>
+        {
+            services.Settings.Changed -= SettingsChanged;
+            ReleaseRecording();
+        };
+        Instruction.TextChanged += (_, _) => origin = RequirementOrigin.Keyboard;
         Loaded += (_, _) => { Body.Focus(); Body.CaretIndex = Body.Text.Length; };
+    }
+
+    public Task CleanVoice() => Revise(EditKind.Clean,new("",RequirementOrigin.Shortcut));
+
+    public void Hearing(bool active)
+    {
+        dictating = active;
+        Speak.Content = active ? "停止" : "说要求";
+        Instruction.IsReadOnly = active;
+        Quick.IsEnabled = Generate.IsEnabled = History.IsEnabled = Replay.IsEnabled = !active;
+        RefreshWrite();
+    }
+
+    public void Received(string requirement, AudioTape tape)
+    {
+        Instruction.Text = (Instruction.Text.TrimEnd() + " " + requirement).Trim();
+        origin = RequirementOrigin.Voice;
+        Attach(tape);
+        Instruction.Focus();
+        Instruction.CaretIndex = Instruction.Text.Length;
+        Status.Text = "已填入语音要求，请核对后生成。";
+    }
+
+    private void ReleaseRecording()
+    {
+        player?.Stop();
+        player?.Dispose();
+        playback?.Dispose();
+        recording?.Dispose();
+        recording = null;
+        playback = null;
+        player = null;
+    }
+
+    public void Attach(AudioTape tape)
+    {
+        ReleaseRecording();
+        recording = tape;
+        Replay.Visibility = Visibility.Visible;
+        Replay.ToolTip = $"回听本次录音，{tape.Duration.TotalSeconds:F1} 秒";
+    }
+
+    private void Play(object sender, RoutedEventArgs e)
+    {
+        if (recording == null) return;
+        try
+        {
+            playback ??= recording.ForPlayback();
+            player ??= new SoundPlayer(playback);
+            player.Play();
+        }
+        catch (Exception) { Status.Text = "回听失败，请检查播放设备。"; }
+    }
+
+    private void SpeakInstruction(object sender, RoutedEventArgs e)
+    {
+        if (!Busy || dictating) { player?.Stop(); SpeakRequested?.Invoke(); }
     }
 
     internal void BindTarget(Target next)
@@ -247,7 +318,8 @@ internal partial class DraftWindow : Window
         else if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            if (generation != null) generation.Cancel();
+            if (dictating) CancelVoice?.Invoke();
+            else if (generation != null) generation.Cancel();
             else if (writing != null) writing.Cancel();
             else Close();
         }
@@ -260,6 +332,7 @@ internal partial class DraftWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (dictating) CancelVoice?.Invoke();
         generation?.Cancel();
         if (writing == null) return;
         e.Cancel = true;

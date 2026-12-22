@@ -19,6 +19,7 @@ internal sealed partial class Controlled : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
         server = builder.Build();
+        AttachSpeech();
         server.MapPost("/group/v1/chat/completions", async (HttpContext context) =>
         {
             Interlocked.Increment(ref ChatCount);

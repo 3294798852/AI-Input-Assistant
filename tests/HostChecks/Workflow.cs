@@ -14,7 +14,8 @@ internal static partial class Program
     private static int Workflow(string[] args)
     {
         var dir = Path.Combine(Path.GetTempPath(), "InputAssistant-" + Guid.NewGuid().ToString("N"));
-        var services = new Services(dir);
+        var input = new SyntheticInput();
+        var services = new Services(dir) { Input = input };
         var app = new App { CreateServices = () => services };
         app.InitializeComponent();
         int status = 2;
@@ -40,6 +41,24 @@ internal static partial class Program
                 edit.Focus();
                 edit.Select(3,scope.Length);
                 await Until(() => Targets.Foreground == form.Handle && edit.Focused);
+                if (args.Contains("--voice"))
+                {
+                    var speech = controlled.Speech(Protocol.CustomSpeech);
+                    before = services.Options;
+                    await services.Settings.Save(before,before.SaveModel(speech.Model,speech.Connection));
+                    edit.Select(3,0);
+                    await app.OnAction(UserAction.Dictate);
+                    await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                    await app.OnAction(UserAction.Dictate);
+                    await Until(() => app.MainWindow is DraftWindow { IsVisible: true });
+                    var voice = (DraftWindow)app.MainWindow;
+                    Check(voice.Body.Text == Controlled.Phrase && controlled.ChatCount == 0, "V01 no unnecessary generation");
+                    Click(voice.Write);
+                    await Until(() => !voice.Busy);
+                    Check(edit.Text == original.Insert(3, Controlled.Phrase), "V02 audio including tail into real field");
+                    status = 0;
+                    return;
+                }
                 await app.OnAction(UserAction.Edit);
                 var window = (DraftWindow)app.MainWindow!;
                 Check(window.Body.Text == scope, "W04 scoped text");

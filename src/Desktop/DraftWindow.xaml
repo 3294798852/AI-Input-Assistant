@@ -17,6 +17,7 @@
                       HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 1 9 L 1 13 M 6 4 L 6 17 M 11 1 L 11 21 M 16 5 L 16 15 M 21 9 L 21 12"/>
             </Border>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="Actions" VerticalAlignment="Center">
+                <Button x:Name="Replay" Content="回听" Click="Play" Margin="0,0,8,0" Visibility="Collapsed"/>
                 <Button x:Name="SettingsButton" Content="模型设置" Click="OpenSettings" MaxWidth="200"/>
             </StackPanel>
             <StackPanel>
@@ -59,6 +60,7 @@
             </DockPanel>
             <DockPanel>
                 <Button x:Name="Generate" DockPanel.Dock="Right" Content="生成改稿" Click="GenerateEdit" Margin="9,0,0,0" ToolTip="Ctrl + R"/>
+                <Button x:Name="Speak" DockPanel.Dock="Right" Content="说要求" Click="SpeakInstruction" Margin="9,0,0,0"/>
                 <TextBox x:Name="Instruction" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="64"
                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="改稿要求"/>
             </DockPanel>

@@ -59,6 +59,9 @@ public partial class App : Application
         RegisterKeys(services.Options);
         services.Settings.Changed += (before, next) =>
         {
+            if (before.Recognizer != next.Recognizer || before.Offline != next.Offline ||
+                before.Project != next.Project || before.Models != next.Models)
+                CancelListening();
             if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey) RegisterKeys(next);
         };
         if (Array.Exists(e.Args, x => x == "--smoke"))
@@ -84,6 +87,7 @@ public partial class App : Application
 
     private void OpenSettings()
     {
+        CancelListening();
         if (settings != null) { settings.Activate(); return; }
         settings = new SettingsWindow(services);
         if (draft is { IsVisible: true }) settings.Owner = draft;
@@ -93,7 +97,23 @@ public partial class App : Application
 
     internal async Task OnAction(UserAction action)
     {
-        if (acquiring || settings != null || draft is { IsActive: true } or { Busy: true }) return;
+        if (action == UserAction.Cancel) { CancelListening(); return; }
+        if (listening != null)
+        {
+            if (action == UserAction.Dictate && !services.Options.HoldToSpeak) StopListening();
+            return;
+        }
+        if (acquiring || settings != null || draft is { Busy: true }) return;
+        if (draft is { IsActive: true })
+        {
+            if (action == UserAction.Dictate) SpeakRequirement(true);
+            return;
+        }
+        if (draft != null && action == UserAction.Dictate)
+        {
+            Notify("当前有未完成草稿，请先处理该稿。");
+            return;
+        }
         acquiring = true;
         try
         {
@@ -103,7 +123,8 @@ public partial class App : Application
             if (revision != session) return;
             if (target.Access == Access.Forbidden) { Notify(target.Hint); return; }
             if (action == UserAction.Edit) ShowDraft(target);
-            else Notify("请先设置语音转写服务。");
+            else if (target.Writable) BeginListening(target,null,true);
+            else Notify("请先聚焦可编辑的普通输入框。");
         }
         finally { acquiring = false; }
     }
@@ -112,11 +133,12 @@ public partial class App : Application
 
     private void OpenDraft()
     {
+        if (listening != null) return;
         if (draft != null) { draft.Activate(); return; }
         ShowDraft(Target.NoTarget(""));
     }
 
-    private void ShowDraft(Target target)
+    private void ShowDraft(Target target, string? spoken = null)
     {
         if (draft != null)
         {
@@ -125,7 +147,9 @@ public partial class App : Application
             return;
         }
         notice?.Close();
-        var editor = new DraftWindow(target, targets, services, OpenSettings);
+        var editor = new DraftWindow(target, targets, services, OpenSettings, spoken);
+        editor.SpeakRequested += () => SpeakRequirement(false);
+        editor.CancelVoice += CancelListening;
         draft = editor;
         MainWindow = editor;
         editor.Applied += AfterCommit;
@@ -178,6 +202,7 @@ public partial class App : Application
             Dispatcher.InvokeAsync(() =>
             {
                 ++session;
+                CancelListening();
                 settings?.Close();
                 draft?.Close();
                 notice?.Close();
@@ -187,6 +212,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        CancelListening();
         SystemEvents.SessionSwitch -= OnSwitch;
         secondLaunch?.Unregister(null);
         if (tray is not null) { tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Dispose(); }

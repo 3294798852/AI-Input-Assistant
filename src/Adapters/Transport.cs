@@ -78,10 +78,10 @@ public sealed class Transport : IDisposable
     }
 
     internal static async Task<T> Timed<T>(ModelConfig model, Func<CancellationToken, Task<T>> work,
-        CancellationToken cancel)
+        CancellationToken cancel, bool boundDuration = true)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        timeout.CancelAfter(TimeSpan.FromSeconds(model.TimeoutSeconds));
+        if (boundDuration) timeout.CancelAfter(TimeSpan.FromSeconds(model.TimeoutSeconds));
         try
         {
             var value = await work(timeout.Token).ConfigureAwait(false);

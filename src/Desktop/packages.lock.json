@@ -10,6 +10,27 @@
           "SQLitePCLRaw.core": "2.1.14"
         }
       },
+      "NAudio.Core": {
+        "type": "Transitive",
+        "resolved": "3.4.0",
+        "contentHash": "O3zk7vTHEqe1escA5HSZKf8AxLVnlJd53MHrfYVsq6ejnveksW7Yg4PJzb4T1tfiNBabAY75Xng1Bfa+XOXdMQ==",
+        "dependencies": {
+          "System.Numerics.Tensors": "9.0.0"
+        }
+      },
+      "NAudio.Wasapi": {
+        "type": "Transitive",
+        "resolved": "3.4.0",
+        "contentHash": "h7i7uyPSCQoYpI8rjmIeNRqmYNBVyhMERIXmkxvqbI8Sla82vIq6OsDmgZw8Zj3si1iutgIzyk/gCr+Pj9aM2A==",
+        "dependencies": {
+          "NAudio.Core": "3.4.0"
+        }
+      },
+      "org.k2fsa.sherpa.onnx.runtime.win-x64": {
+        "type": "Transitive",
+        "resolved": "2.0.4",
+        "contentHash": "9QKazotTPz5XeuuYV+fz8w7bNyGFZYc5rHjIL/g6/6f5aBwnw9fK45vy8u5YS/0vH0TBW21TevpKn6/ztPpS0w=="
+      },
       "SQLitePCLRaw.core": {
         "type": "Transitive",
         "resolved": "3.0.5",
@@ -23,12 +44,18 @@
           "SQLitePCLRaw.core": "3.0.5"
         }
       },
+      "System.Numerics.Tensors": {
+        "type": "Transitive",
+        "resolved": "9.0.0",
+        "contentHash": "hyJB4UlpAi19Xr9AXzu2NuagKC4lPfHObNMEAA0HmqFz2rX7wKgzeYzO/jM/eBHDhnUGFFEjk5cOoJaxqg5J4A=="
+      },
       "InputAssistant.Adapters": {
         "type": "Project",
         "dependencies": {
           "InputAssistant.Core": "[1.0.0, )",
           "Microsoft.Data.Sqlite.Core": "[10.0.16, )",
-          "SQLitePCLRaw.provider.winsqlite3": "[3.0.5, )"
+          "SQLitePCLRaw.provider.winsqlite3": "[3.0.5, )",
+          "org.k2fsa.sherpa.onnx.runtime.win-x64": "[2.0.4, )"
         }
       },
       "InputAssistant.Core": {
@@ -37,7 +64,8 @@
       "InputAssistant.Windows": {
         "type": "Project",
         "dependencies": {
-          "InputAssistant.Core": "[1.0.0, )"
+          "InputAssistant.Core": "[1.0.0, )",
+          "NAudio.Wasapi": "[3.4.0, )"
         }
       }
     }

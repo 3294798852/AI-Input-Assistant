@@ -3,8 +3,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using InputAssistant.Adapters;
 using InputAssistant.Adapters.Storage;
+using InputAssistant.Adapters.Speech;
 using InputAssistant.Adapters.Text;
 using InputAssistant.Core;
+using InputAssistant.Windows;
 
 namespace InputAssistant.Desktop;
 
@@ -16,6 +18,8 @@ internal sealed partial class Services : IDisposable
     public Settings Settings { get; }
     public Preferences Options => Settings.Current;
     public ITextBackend Editor { get; }
+    public SpeechBackend Speech { get; }
+    public IAudioInput Input { get; init; } = new Microphone();
     public Services(string? directory = null)
     {
         store = new LocalStore(directory);
@@ -23,16 +27,27 @@ internal sealed partial class Services : IDisposable
         Settings = new Settings(store, credentials);
         transport = new Transport(credentials);
         Editor = new TextBackend(transport, local);
+        Speech = new SpeechBackend(transport);
         Settings.Changed += (before, next) =>
         {
-            if (before.Editor != next.Editor || before.Models != next.Models) _ = local.Release();
+            if (before.Editor != next.Editor || before.Models != next.Models) _ = Task.Run(local.Release);
+            if (before.Recognizer != next.Recognizer || before.Models != next.Models) _ = Task.Run(Speech.Release);
         };
     }
 
     public async Task<string> Probe(Plan plan, CancellationToken token)
     {
         if (plan.Model.Protocol.Lane() == Lane.Speech)
-            throw new AssistantException("语音测试需先载入测试音频。");
+        {
+            var job = new SpeechJob(plan, []);
+            using var tape = new AudioTape(job);
+            tape.Append(Synthetic(job.Rate));
+            tape.Finish();
+            var value = await Task.Run(() => Speech.Recognize(job, tape, null, token),token);
+            if (!value.Text.Contains("蓝图",StringComparison.Ordinal))
+                throw new AssistantException("已得到转写，但未保留“蓝图”。结果为“" + value.Text + "”");
+            return value.Text;
+        }
         var request = new Draft("项目暂定周二交付 v2.1。").Prepare(EditKind.Edit,
             new("把周二改为周四，其余原样保留。", RequirementOrigin.Shortcut));
         var result = await Editor.Edit(plan, request, token);
@@ -41,8 +56,26 @@ internal sealed partial class Services : IDisposable
         return result.Text;
     }
 
+    internal static byte[] Synthetic(int rate)
+    {
+        using var sample = typeof(Services).Assembly.GetManifestResourceStream("InputAssistant.Sample")!;
+        var pcm = new byte[sample.Length];
+        sample.ReadExactly(pcm);
+        if (rate == 16000) return pcm;
+        var input = System.Runtime.InteropServices.MemoryMarshal.Cast<byte,short>(pcm);
+        var bytes = new byte[input.Length * 3];
+        var output = System.Runtime.InteropServices.MemoryMarshal.Cast<byte,short>(bytes.AsSpan());
+        for (int i=0; i<output.Length; i++)
+        {
+            int k = 2 * i / 3, f = 2 * i % 3;
+            output[i] = (short)((input[k]*(3-f)+input[Math.Min(k+1,input.Length-1)]*f)/3);
+        }
+        return bytes;
+    }
+
     public void Dispose()
     {
+        Speech.Dispose();
         local.Dispose();
         transport.Dispose();
         store.Dispose();
