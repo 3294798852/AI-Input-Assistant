@@ -130,6 +130,12 @@ public sealed record Preferences
     public Guid? Recognizer { get; init; }
     public bool Offline { get; init; }
     public string Project { get; init; } = "";
+    public string[] Projects { get; init; } = [];
+    public Dictionary<string,string> AppProjects { get; init; } = new();
+    public bool ShareMemory { get; init; }
+    public MemoryKind[] LearnKinds { get; init; } = [MemoryKind.Term,MemoryKind.Style,MemoryKind.Fact];
+    public MemoryContext Context(string app) => new(Project.Length > 0 ? Project :
+        AppProjects.GetValueOrDefault(app.ToUpperInvariant(),"") ,app);
     public bool Learn { get; init; }
     public bool ObserveCorrections { get; init; }
     public bool HoldToSpeak { get; init; }

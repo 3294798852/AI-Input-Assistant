@@ -18,7 +18,9 @@
             </Border>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="Actions" VerticalAlignment="Center">
                 <Button x:Name="Replay" Content="回听" Click="Play" Margin="0,0,8,0" Visibility="Collapsed"/>
-                <Button x:Name="SettingsButton" Content="模型设置" Click="OpenSettings" MaxWidth="200"/>
+                <Button x:Name="ReferencesButton" Content="本次参考" Click="OpenReferences" Margin="0,0,8,0"/>
+                <Button x:Name="Book" Content="我的记忆" Margin="0,0,8,0" Click="Manage" MaxWidth="155"/>
+                <Button x:Name="SettingsButton" Content="模型设置" Click="OpenSettings" MaxWidth="175"/>
             </StackPanel>
             <StackPanel>
                 <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold"/>
@@ -43,7 +45,18 @@
                 </DockPanel>
                 <TextBox Grid.Row="1" x:Name="Body" FontSize="17" TextChanged="BodyChanged" AcceptsReturn="True" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" BorderThickness="0" Padding="0,4"
-                         AutomationProperties.Name="正文" TextBlock.LineHeight="28"/>
+                         AutomationProperties.Name="正文" TextBlock.LineHeight="28">
+                    <TextBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="记住这个" Click="Remember"/>
+                            <Separator/>
+                            <MenuItem Command="ApplicationCommands.Cut" Header="剪切"/>
+                            <MenuItem Command="ApplicationCommands.Copy" Header="复制"/>
+                            <MenuItem Command="ApplicationCommands.Paste" Header="粘贴"/>
+                            <MenuItem Command="ApplicationCommands.SelectAll" Header="全选"/>
+                        </ContextMenu>
+                    </TextBox.ContextMenu>
+                </TextBox>
             </Grid>
         </Border>
         <StackPanel x:Name="Requirements" Grid.Row="3">

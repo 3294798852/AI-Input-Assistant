@@ -16,6 +16,7 @@ internal sealed partial class Services : IDisposable
     private readonly LocalRuntime local = new();
     private readonly Transport transport;
     public Settings Settings { get; }
+    public MemoryBook Book { get; }
     public Preferences Options => Settings.Current;
     public ITextBackend Editor { get; }
     public SpeechBackend Speech { get; }
@@ -25,6 +26,7 @@ internal sealed partial class Services : IDisposable
         store = new LocalStore(directory);
         var credentials = new WindowsCredentials();
         Settings = new Settings(store, credentials);
+        Book = new MemoryBook(store);
         transport = new Transport(credentials);
         Editor = new TextBackend(transport, local);
         Speech = new SpeechBackend(transport);

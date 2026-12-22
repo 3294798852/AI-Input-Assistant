@@ -19,6 +19,7 @@ internal partial class SettingsWindow : Window
         EditKey.SelectedItem = prefs.EditKey;
         SpeakKey.SelectedItem = prefs.SpeakKey;
         Offline.IsChecked = prefs.Offline;
+        Share.IsChecked = prefs.ShareMemory;
         Device.ItemsSource = new[] { new InputDevice(prefs.Device,prefs.Device == "" ? "系统默认麦克风" : "已选择的麦克风") };
         Device.SelectedIndex = 0;
         Hold.IsChecked = prefs.HoldToSpeak;
@@ -53,6 +54,7 @@ internal partial class SettingsWindow : Window
     {
         var before = services.Options;
         var next = before with { Offline = Offline.IsChecked == true,
+            ShareMemory = Share.IsChecked == true,
             Device = Device.SelectedValue as string ?? before.Device, HoldToSpeak = Hold.IsChecked == true,
             CleanSpeech = Clean.IsChecked == true, Preview = Preview.IsChecked == true,
             EditKey = (char)EditKey.SelectedItem, SpeakKey = (char)SpeakKey.SelectedItem };

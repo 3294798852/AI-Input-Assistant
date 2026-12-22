@@ -31,6 +31,8 @@ internal partial class DraftWindow : Window
     private MemoryStream? playback;
     private SoundPlayer? player;
     private bool dictating;
+    private readonly bool oral;
+    internal string HostApp => target.App;
     public event Action? SpeakRequested;
     public event Action? CancelVoice;
     private Target target;
@@ -44,6 +46,7 @@ internal partial class DraftWindow : Window
         this.targets = targets;
         this.services = services;
         this.openSettings = openSettings;
+        oral = spoken != null;
         draft = new(spoken ?? target.Text);
         this.target = target;
         InitializeComponent();
@@ -53,10 +56,12 @@ internal partial class DraftWindow : Window
         ShowVersion();
         SettingsChanged(services.Options, services.Options);
         services.Settings.Changed += SettingsChanged;
+        InitReferences();
         Closed += (_, _) =>
         {
             services.Settings.Changed -= SettingsChanged;
             ReleaseRecording();
+            CloseReferences();
         };
         Instruction.TextChanged += (_, _) => origin = RequirementOrigin.Keyboard;
         Loaded += (_, _) => { Body.Focus(); Body.CaretIndex = Body.Text.Length; };
@@ -150,6 +155,8 @@ internal partial class DraftWindow : Window
     private void SettingsChanged(Preferences before, Preferences next)
     {
         if (!ReferenceEquals(before, next)) generation?.Cancel();
+        if (before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.AppProjects != next.AppProjects)
+            RefreshMemory();
         var active = next.Models.FirstOrDefault(x => x.Id == next.Editor);
         SettingsButton.Content = active == null ? "模型设置" : active.Name;
         SettingsButton.ToolTip = active == null ? "配置语音和文字模型" : "文字模型  ·  " + active.Model;
@@ -231,6 +238,10 @@ internal partial class DraftWindow : Window
             if (plan == null) { Status.Text = "请在模型设置中启用文字编辑。"; openSettings(); return; }
             draft.Manual(Body.Text);
             var request = draft.Prepare(kind, input);
+            string instruction = string.Join("\n",request.Instructions.Select(x=>x.Text));
+            var refs = ResolveReferences(instruction);
+            request = request with { Hints = refs.ForEditor(plan,services.Options) };
+            if (!ConfirmReceiver(plan,request)) return;
             int revision = draft.Revision;
             generation = cts;
             Body.IsReadOnly = Instruction.IsReadOnly = true;
@@ -242,7 +253,9 @@ internal partial class DraftWindow : Window
             cts.Token.ThrowIfCancellationRequested();
             var result = await Task.Run(() => Intent.Check(request, answer), cts.Token);
             cts.Token.ThrowIfCancellationRequested();
+            result = result with {Warnings=[..result.Warnings, ..refs.CheckTerms(answer.Text)]};
             if (!draft.Accept(revision, request, answer, result)) return;
+            sent = refs.Hits.Where(h=>h.CanShare(plan,services.Options)).Select(h=>h.Item.Id).ToHashSet();
             if (input.Origin != RequirementOrigin.Shortcut) Instruction.Clear();
             origin = RequirementOrigin.Keyboard;
             ShowVersion();

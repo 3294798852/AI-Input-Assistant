@@ -33,7 +33,9 @@
                         <Separator Margin="0,16,0,16" Background="{StaticResource Line}"/>
                         <TextBlock Text="数据与授权" FontWeight="SemiBold" FontSize="17" Margin="0,0,0,8"/>
                         <CheckBox x:Name="Offline" Content="仅本机模型文件，禁用所有 API 和已有本机服务"/>
-                        <StackPanel x:Name="PrivacyOptions"/>
+                        <StackPanel x:Name="PrivacyOptions">
+                            <CheckBox x:Name="Share" Content="允许附加记忆（每条记忆和对应方案还需分别授权）"/>
+                        </StackPanel>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,10,0,0"
                                    Text="切换接收方需要重新授权。关闭方案会取消进行中的请求。已经发送的内容无法收回。"/>
                         <Button Content="保存偏好" Style="{StaticResource Primary}" Click="SaveOptions" HorizontalAlignment="Left" Margin="0,20,0,0"/>

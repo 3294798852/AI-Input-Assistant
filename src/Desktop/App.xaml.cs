@@ -33,7 +33,7 @@ public partial class App : Application
         activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\InputAssistant.Open");
         if (!first) { activate.Set(); Shutdown(); return; }
         services = CreateServices();
-        try { await services.Settings.Load(); }
+        try { await services.Settings.Load(); await services.Book.Load(); }
         catch (AssistantException error)
         {
             MessageBox.Show(error.Message, "输入助手", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -44,6 +44,7 @@ public partial class App : Application
         hotkeys = new();
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("新建草稿", null, (_, _) => OpenDraft());
+        menu.Items.Add("我的记忆", null, (_, _) => OpenMemory());
         menu.Items.Add("模型与输入设置", null, (_, _) => OpenSettings());
         menu.Items.Add("退出", null, (_, _) => Shutdown());
         tray = new Forms.NotifyIcon
@@ -57,10 +58,11 @@ public partial class App : Application
         SystemEvents.SessionSwitch += OnSwitch;
         hotkeys.Triggered += async action => await OnAction(action);
         RegisterKeys(services.Options);
+        services.Book.Changed += CancelListening;
         services.Settings.Changed += (before, next) =>
         {
             if (before.Recognizer != next.Recognizer || before.Offline != next.Offline ||
-                before.Project != next.Project || before.Models != next.Models)
+                before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.Models != next.Models)
                 CancelListening();
             if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey) RegisterKeys(next);
         };
@@ -103,7 +105,7 @@ public partial class App : Application
             if (action == UserAction.Dictate && !services.Options.HoldToSpeak) StopListening();
             return;
         }
-        if (acquiring || settings != null || draft is { Busy: true }) return;
+        if (acquiring || settings != null || memory != null || draft is { Busy: true }) return;
         if (draft is { IsActive: true })
         {
             if (action == UserAction.Dictate) SpeakRequirement(true);
@@ -150,6 +152,7 @@ public partial class App : Application
         var editor = new DraftWindow(target, targets, services, OpenSettings, spoken);
         editor.SpeakRequested += () => SpeakRequirement(false);
         editor.CancelVoice += CancelListening;
+        editor.MemoryRequested += (name,seed) => OpenMemory(name,seed,editor);
         draft = editor;
         MainWindow = editor;
         editor.Applied += AfterCommit;
@@ -204,6 +207,7 @@ public partial class App : Application
                 ++session;
                 CancelListening();
                 settings?.Close();
+                memory?.Close();
                 draft?.Close();
                 notice?.Close();
                 _ = targets.ForgetAsync();

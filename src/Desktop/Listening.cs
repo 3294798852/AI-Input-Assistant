@@ -11,7 +11,39 @@ public partial class App
     private SpeechTurn? listening;
     private bool cancelled;
     private bool stopping;
+    private MemoryWindow? memory;
+    private Action<string>? definition;
+    private Action<bool>? definitionStatus;
     private readonly DispatcherTimer held = new() { Interval = TimeSpan.FromMilliseconds(32) };
+
+    private void OpenMemory(string name="",string seed="",DraftWindow? owner=null)
+    {
+        if (memory != null) { memory.Activate(); return; }
+        if (listening!=null || settings!=null) return;
+        var window = new MemoryWindow(services,name,seed,owner!=null);
+        memory=window;
+        if (owner!=null) memory.Owner=owner;
+        memory.Closed+=(_,_)=>memory=null;
+        if (window.ShowDialog()==true && owner!=null && window.Inserted!=null)
+            owner.InsertSnippet(window.Inserted);
+    }
+
+    internal void DefineVoice(Action<string> capture,Action<bool> status)
+    {
+        if (definition != null) { StopListening(); return; }
+        if (listening != null) return;
+        definition=capture;
+        definitionStatus=status;
+        status(true);
+        BeginListening(Target.NoTarget("定义记忆"),null,false);
+        if (listening==null) { status(false); definition=null; definitionStatus=null; }
+    }
+
+    internal void CancelDefinition()
+    {
+        if (definition==null) return;
+        CancelListening();
+    }
 
     private void SpeakRequirement(bool fromKey)
     {
@@ -32,9 +64,11 @@ public partial class App
             if (panel != null) OpenSettings();
             return;
         }
-        var job = new SpeechJob(plan, []);
+        string[] terms = definition==null ? services.Book.Index(prefs.Context(panel?.HostApp ?? target.App))
+            .ForSpeech(plan,prefs) : [];
+        var job = new SpeechJob(plan, terms);
         cancelled = stopping = false;
-        var action = panel == null ? "听写" : "口述要求";
+        var action = definition!=null ? "定义记忆" : panel == null ? "听写" : "口述要求";
         ShowNotice($"正在准备{action}…", 0, ("停止",StopListening), ("取消",CancelListening));
         var bar = notice!;
         hotkeys.Register(UserAction.Cancel,0x1B,0);
@@ -84,6 +118,7 @@ public partial class App
     private async Task FinishListening(SpeechTurn turn, DraftWindow? panel, Target target, Preferences prefs)
     {
         await using var owner = turn;
+        var define=definition;
         Transcription result;
         try { result = await turn.Result; }
         catch (OperationCanceledException) { return; }
@@ -93,11 +128,15 @@ public partial class App
             held.Stop();
             held.Tick -= HeldKey;
             listening = null;
+            definition = null;
+            definitionStatus?.Invoke(false);
+            definitionStatus = null;
             hotkeys.Unregister(UserAction.Cancel);
             notice?.Close();
             panel?.Hearing(false);
         }
         if (cancelled) return;
+        if (define!=null) { define(result.Text); return; }
         if (panel != null)
         {
             if (panel.IsVisible && draft == panel) panel.Received(result.Text,turn.TakeRecording());
@@ -107,7 +146,9 @@ public partial class App
         string text = result.Text;
         bool needsClean = Intent.NeedsCleaning(text);
         var stamp = session;
-        if (!prefs.Preview && target.Access == Access.Caret && !needsClean && Intent.Facts(text).Length == 0)
+        var references = services.Book.Index(prefs.Context(target.App)).Lookup(text);
+        if (!prefs.Preview && target.Access == Access.Caret && !needsClean && Intent.Facts(text).Length == 0 &&
+            references.Hits.Length == 0)
         {
             var written = await targets.CommitAsync(target,text);
             if (session != stamp) return;
