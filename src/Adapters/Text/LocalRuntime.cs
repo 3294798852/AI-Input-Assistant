@@ -52,7 +52,7 @@ public sealed class LocalRuntime : IDisposable
             RedirectStandardOutput = true, RedirectStandardError = true
         };
         start.Environment.Clear();
-        foreach (string name in new[] { "SystemRoot","TEMP","TMP","PATH","LOCALAPPDATA","USERPROFILE" })
+        foreach (string name in new[] { "SystemRoot","TEMP","TMP","PATH","LOCALAPPDATA","USERPROFILE","DOTNET_ROOT" })
             start.Environment[name] = Environment.GetEnvironmentVariable(name);
         start.Environment["LLAMA_API_KEY"] = key;
         foreach (string item in new[] { "--model", Path.GetFullPath(config.Model), "--alias", "input-assistant",

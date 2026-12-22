@@ -9,7 +9,7 @@ for ($i=12; $i+8 -le $wave.Length; ) {
     $length = [BitConverter]::ToInt32($wave, $i+4)
     $tag = [Text.Encoding]::ASCII.GetString($wave,$i,4)
     if ($tag -eq 'data') {
-        $file = [IO.File]::Create([IO.Path]::GetFullPath($Target, $PWD.Path))
+        $file = [IO.File]::Create((Join-Path -Path $PWD.Path -ChildPath $Target))
         try { $file.Write($wave,$i+8,$length) } finally { $file.Dispose() }
         exit 0
     }

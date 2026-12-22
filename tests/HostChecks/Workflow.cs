@@ -36,6 +36,46 @@ internal static partial class Program
                 var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled") { AllowInput = true };
                 var before = services.Options;
                 await services.Settings.Save(before, before.SaveModel(model,c));
+                if (args.Contains("--web"))
+                {
+                    Console.WriteLine("READY");
+                    await Console.In.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(7));
+                    var title = new System.Text.StringBuilder(160);
+                    GetWindowTextW(Targets.Foreground,title,title.Capacity);
+                    if (!title.ToString().Contains("InputAssistant 临时测试",StringComparison.Ordinal))
+                    {
+                        var top=System.Windows.Automation.AutomationElement.FromHandle(Targets.Foreground);
+                        Console.WriteLine("Actual foreground "+System.Diagnostics.Process.GetProcessById(top.Current.ProcessId).ProcessName);
+                        throw new InvalidOperationException("Controlled browser lost focus");
+                    }
+                    if (args.Contains("--voice"))
+                    {
+                        var speech=controlled.Speech(Protocol.CustomSpeech);
+                        before=services.Options;
+                        await services.Settings.Save(before,before.SaveModel(speech.Model,speech.Connection));
+                        await app.OnAction(UserAction.Dictate);
+                        await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                        await app.OnAction(UserAction.Dictate);
+                        await Until(()=>app.MainWindow is DraftWindow { IsVisible:true });
+                    }
+                    else await app.OnAction(UserAction.Edit);
+                    var web=(DraftWindow)app.MainWindow;
+                    if (!args.Contains("--voice"))
+                    {
+                        Check(web.Body.Text==scope,"web selected source");
+                        web.Instruction.Text="把周二改为周四，其余原样保留。";
+                        Click(web.Generate);
+                        await Until(()=>!web.Busy);
+                        Check(web.Body.Text==scope.Replace("周二","周四"),"web reviewed draft");
+                    }
+                    else Check(web.Body.Text==Controlled.Phrase,"web spoken draft");
+                    Click(web.Write);
+                    await Until(()=>!web.Busy);
+                    Check(!web.IsVisible,"web write verified"+(web.IsVisible ? " · "+web.Status.Text : ""));
+                    await app.Last(true);
+                    status=0;
+                    return;
+                }
                 form.Show();
                 form.Activate();
                 edit.Focus();

@@ -148,7 +148,7 @@ public partial class App
         bool needsClean = Intent.NeedsCleaning(text);
         var stamp = session;
         var references = services.Book.Index(prefs.Context(target.App)).Lookup(text);
-        if (!prefs.Preview && target.Access == Access.Caret && !needsClean && Intent.Facts(text).Length == 0 &&
+        if (!prefs.Preview && !target.PreviewOnly && target.Access == Access.Caret && !needsClean && Intent.Facts(text).Length == 0 &&
             references.Hits.Length == 0)
         {
             var written = await targets.CommitAsync(target,text);

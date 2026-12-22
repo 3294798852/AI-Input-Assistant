@@ -18,6 +18,6 @@
   <Target Name="SyntheticSample" BeforeTargets="PrepareResources"
           Inputs="../../eng/Sample.ps1;../../output/AI输入法调研与产品决策.html"
           Outputs="$(IntermediateOutputPath)sample.pcm">
-    <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;../../eng/Sample.ps1&quot; &quot;../../output/AI输入法调研与产品决策.html&quot; &quot;$(IntermediateOutputPath)sample.pcm&quot;" />
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -File &quot;../../eng/Sample.ps1&quot; &quot;../../output/AI输入法调研与产品决策.html&quot; &quot;$(IntermediateOutputPath)sample.pcm&quot;" />
   </Target>
 </Project>

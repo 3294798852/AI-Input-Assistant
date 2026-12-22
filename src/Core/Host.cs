@@ -2,7 +2,7 @@ namespace InputAssistant.Core;
 
 public enum Access { Unavailable, Forbidden, ReadOnly, Caret, Selection }
 
-public sealed record Target(Guid Id, string App, Access Access, string Text = "", string Hint = "")
+public sealed record Target(Guid Id, string App, Access Access, string Text = "", string Hint = "", bool PreviewOnly = false)
 {
     public bool Writable => Access is Access.Caret or Access.Selection;
     public static Target NoTarget(string reason, Access access = Access.Unavailable) =>

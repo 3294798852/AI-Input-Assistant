@@ -22,6 +22,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         int Start, string Left, string Right, TextPatternRange? Range = null)
     {
         internal bool Native => Range is null;
+        internal bool Mirrored { get; init; }
     }
 
     public Targets()
@@ -67,19 +68,24 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
             UnauthorizedAccessException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception;
 
     public Task<bool> IsCurrentAsync(Target target) => Run(() => Matches(target));
+    internal string? LastMismatch { get; private set; }
 
     private bool Matches(Target target)
     {
-        if (current is not { } original || original.Target.Id != target.Id || !SameFocus(original)) return false;
+        LastMismatch=null;
+        bool Mismatch(string reason) { LastMismatch=reason; return false; }
+        if (current is not { } original || original.Target.Id != target.Id) return Mismatch("expired");
+        if (!SameFocus(original)) return Mismatch("foreground");
         try
         {
             var now = Inspect();
-            if (!now.Target.Writable || now.Identity != original.Identity || now.Top != original.Top ||
-                now.Focus != original.Focus || now.Start != original.Start || now.Left != original.Left ||
-                now.Right != original.Right || now.Target.Text != original.Target.Text) return false;
-            return original.Native || (now.Range != null && original.Range!.Compare(now.Range));
+            if (!now.Target.Writable) return Mismatch(now.Target.Access + " " + now.Target.Hint);
+            if (now.Identity != original.Identity || now.Top != original.Top || now.Focus != original.Focus) return Mismatch("control");
+            if (now.Start != original.Start || now.Target.Text != original.Target.Text) return Mismatch("selection");
+            if (now.Left != original.Left || now.Right != original.Right) return Mismatch("boundary");
+            return original.Native || (now.Range != null && original.Range!.Compare(now.Range)) || Mismatch("range");
         }
-        catch (Exception e) when (IsHostError(e)) { return false; }
+        catch (Exception e) when (IsHostError(e)) { return Mismatch(e.GetType().Name); }
     }
 
     private static (nint top, nint field, uint pid) Focused()
@@ -149,8 +155,9 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         var right = Side(range, false);
         if (Focused() != (top, handle, pid)) return Deny("输入位置已变化。");
         identity += ":" + string.Join('.', element.GetRuntimeId());
-        return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected),
-            top, handle, identity, -1, left, right, range.Clone());
+        return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected,
+            app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : "",PreviewOnly:true),
+            top, handle, identity, -1, left, right, range.Clone()) {Mirrored=element.Current.ClassName=="native-edit-context"};
     }
 
     private static string Side(TextPatternRange range, bool left)

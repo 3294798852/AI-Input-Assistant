@@ -33,6 +33,8 @@ internal partial class DraftWindow : Window
     private bool dictating;
     private readonly bool oral;
     internal string HostApp => target.App;
+    internal bool Empty => !Busy && draft.Count==1 && draft.Original.Length==0 &&
+        Body.Text.Length==0 && Instruction.Text.Length==0 && recording==null;
     public event Action? SpeakRequested;
     public event Action? CancelVoice;
     private Target target;
@@ -153,7 +155,7 @@ internal partial class DraftWindow : Window
         target = next;
         bool selection = target.Access == Access.Selection;
         Heading.Text = selection ? "编辑选区" : "文字草稿";
-        Destination.Text = target.Writable ? target.App + (selection ? "  ·  只替换选中文字" : "  ·  插入原光标") : "独立草稿";
+        Destination.Text = target.Writable ? target.App + (selection ? "  ·  只替换选中文字" : "  ·  插入原光标") + (target.Hint.Length>0 ? "  ·  "+target.Hint : "") : "独立草稿";
         OriginalPanel.Visibility = selection ? Visibility.Visible : Visibility.Collapsed;
         OriginalPanel.IsExpanded = selection;
         Original.Text = next.Text;

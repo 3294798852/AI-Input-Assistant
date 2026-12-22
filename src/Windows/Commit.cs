@@ -60,7 +60,7 @@ public sealed partial class Targets
                 {
                     clipboard ??= new ClipboardLease();
                     prepared = clipboard.Begin(text);
-                    if (!prepared && (target.App is not ("chrome" or "msedge") ||
+                    if (!prepared && (target.App is not ("chrome" or "msedge" or "Code") ||
                         text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029')))
                         return Fail("现有剪贴板不能完整还原，已保留原内容。可主动复制或先清空剪贴板。");
                 }
@@ -102,9 +102,17 @@ public sealed partial class Targets
         string expected = Normalize(text);
         do
         {
-            if (!SameFocus(before)) break;
+            if (!SameFocus(before)) { LastMismatch="readback-focus"; break; }
             var after = Inspect();
-            if (after.Identity != before.Identity || after.Target.Access == Access.Forbidden) break;
+            if (after.Target.Access==Access.Unavailable && !before.Native)
+            {
+                LastMismatch="readback-unavailable";
+                Thread.Sleep(24);
+                continue;
+            }
+            if (after.Identity != before.Identity || after.Target.Access == Access.Forbidden)
+            { LastMismatch="readback-identity"; break; }
+            LastMismatch=after.Right!=before.Right ? "readback-right" : "readback-"+after.Target.Access;
             if (after.Target.Access == Access.Caret && after.Right == before.Right)
             {
                 TextPatternRange? written = null;
@@ -119,9 +127,11 @@ public sealed partial class Targets
                 {
                     written = RangeBehind(after.Range!, expected);
                     exact = written != null && Normalize(Side(written, true)) == Normalize(before.Left);
+                    LastMismatch=written==null ? "readback-range" : "readback-left";
                 }
                 if (exact)
                 {
+                    LastMismatch=null;
                     if (!undo) last = new(after, before.Target.Text, text, before.Start, written, before.Left);
                     return new(before.Target.Id, WriteState.Applied, undo ? "已撤回" : "已写入");
                 }
@@ -183,12 +193,30 @@ public sealed partial class Targets
                 var range = RangeBehind(now.Range!, Normalize(entry.Written));
                 if (range == null || !range.Compare(entry.WrittenRange!))
                     return Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
-                range.Select();
+                if (now.Mirrored)
+                {
+                    if (entry.Written.Any(char.IsControl) || Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12)
+                        || Hotkeys.IsDown(0x10) || !SameFocus(now)) return missing;
+                    // The UIA selection on an EditContext mirror does not change the editor's document.
+                    // Use actual cursor movement and re-read both endpoints before requesting a write.
+                    int count = new StringInfo(entry.Written).LengthInTextElements;
+                    var keys = new Input[count*2+2];
+                    keys[0] = new Input {Type=1,Key=0x10};
+                    for (int i=0;i<count;i++)
+                    {
+                        keys[1+i*2] = new Input {Type=1,Key=0x25,Flags=1};
+                        keys[2+i*2] = new Input {Type=1,Key=0x25,Flags=3};
+                    }
+                    keys[^1] = new Input {Type=1,Key=0x10,Flags=2};
+                    if (SendInput((uint)keys.Length,keys,Marshal.SizeOf<Input>())!=keys.Length) return missing;
+                }
+                else range.Select();
             }
             var watch = Stopwatch.StartNew();
             var selected = Inspect();
             // Browser accessibility trees publish a programmatic selection asynchronously.
-            while (!now.Native && selected.Identity == now.Identity && selected.Target.Access == Access.Caret &&
+            while (!now.Native && selected.Identity == now.Identity &&
+                   (selected.Target.Access == Access.Caret || now.Mirrored && selected.Target.Text.Length<entry.Written.Length) &&
                    watch.ElapsedMilliseconds < 400)
             {
                 Thread.Sleep(16);
@@ -230,7 +258,7 @@ public sealed partial class Targets
         else if (paste) events = [Key(0x11), Key(0x56), Key(0x56,true), Key(0x11,true)];
         else
         {
-            // One ordered SendInput batch. No Enter/Tab or clipboard change for plain web text.
+            // One ordered SendInput batch. No Enter/Tab or clipboard change for plain Chromium text.
             events = new Input[checked(2 * text.Length)];
             for (int i = 0; i < text.Length; ++i)
             {

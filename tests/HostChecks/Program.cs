@@ -11,6 +11,9 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Contains("--model") && args.Contains("--offline")) return LocalFixture(args).GetAwaiter().GetResult();
+        if (args.Contains("--lifecycle")) return Lifecycle().GetAwaiter().GetResult();
+        if (args.Contains("--code")) return CodeCheck().GetAwaiter().GetResult();
         if (args.Contains("--speech")) return SpeechChecks().GetAwaiter().GetResult();
         if (args.Contains("--workflow")) return Workflow(args);
         if (args.Contains("--isolated-clipboard")) return CheckClipboard();

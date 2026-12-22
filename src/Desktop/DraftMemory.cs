@@ -15,10 +15,12 @@ internal partial class DraftWindow
     private readonly DispatcherTimer referencesTimer = new() { Interval = TimeSpan.FromMilliseconds(220) };
     private bool usingPrivate;
     private Guid? voiceRecipient;
+    private Guid? boundTo;
     internal event Action<string,string>? MemoryRequested;
 
     private void InitReferences()
     {
+        boundTo=services.Options.Models.FirstOrDefault(x=>x.Id==services.Options.Editor)?.ConnectionId;
         services.Book.Changed += RefreshMemory;
         referencesTimer.Tick += (_,_)=>RefreshCount();
         Body.TextChanged += (_,_)=>Schedule();
@@ -78,12 +80,15 @@ internal partial class DraftWindow
 
     private bool ConfirmReceiver(Plan plan,EditRequest request)
     {
-        if (plan.Model.Protocol.Managed() || (!usingPrivate && (!oral || voiceRecipient == plan.Connection.Id))) return true;
+        bool changed = boundTo != null && boundTo != plan.Connection.Id;
+        if (plan.Model.Protocol.Managed()) { boundTo = plan.Connection.Id; return true; }
+        if (!changed && !usingPrivate && (!oral || voiceRecipient == plan.Connection.Id))
+        { boundTo=plan.Connection.Id; return true; }
         var text = request.Source.Length > 200 ? request.Source[..200]+"…" : request.Source;
-        string reason = usingPrivate ? "正文中使用过本机记忆。" : "语音转写稿将交给文字服务。";
+        string reason = changed ? "稿件将交给新的文字服务。" : usingPrivate ? "正文中使用过本机记忆。" : "语音转写稿将交给文字服务。";
         if (MessageBox.Show(this,$"{reason}\n接收方  {plan.Endpoint}\n\n{text}\n\n确认提交当前整段正文及改稿要求？",
             "核对本次外发",MessageBoxButton.OKCancel,MessageBoxImage.Information,MessageBoxResult.Cancel)!=MessageBoxResult.OK) return false;
-        voiceRecipient=plan.Connection.Id;
+        boundTo=voiceRecipient=plan.Connection.Id;
         return true;
     }
 

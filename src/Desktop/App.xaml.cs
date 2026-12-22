@@ -118,6 +118,7 @@ public partial class App : Application
             if (action == UserAction.Dictate) SpeakRequirement(true);
             return;
         }
+        if (draft is { Empty:true }) draft.Close();
         if (draft != null && action == UserAction.Dictate)
         {
             Notify("当前有未完成草稿，请先处理该稿。");

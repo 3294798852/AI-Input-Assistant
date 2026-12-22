@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import subprocess
 import locale
+import ctypes
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
@@ -10,6 +11,8 @@ parser.add_argument('--configuration', default='Debug')
 parser.add_argument('--channel', default='chrome')
 parser.add_argument('--commit', action='store_true')
 parser.add_argument('--field')
+parser.add_argument('--workflow', action='store_true')
+parser.add_argument('--collapsed', action='store_true', help='diagnose HTML whitespace normalization')
 args = parser.parse_args()
 host = Path(__file__).parent / 'bin' / args.configuration / 'net10.0-windows' / 'InputAssistant.HostChecks.dll'
 with sync_playwright() as pw:
@@ -24,6 +27,62 @@ with sync_playwright() as pw:
         page.wait_for_function("()=>document.readyState==='complete' && document.fonts.status==='loaded'")
         page.bring_to_front()
         print('Host', args.channel, browser.version)
+        if args.workflow:
+            for control, voice in [('textarea', False), ('[contenteditable]', True)]:
+                if args.field and args.field != control:
+                    continue
+                cmd = ['dotnet',str(host),'--workflow','--tray','--web']+(['--voice'] if voice else [])
+                probe = subprocess.Popen(cmd,stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                         creationflags=subprocess.CREATE_NO_WINDOW)
+                if probe.stdout.readline().strip() != b'READY':
+                    raise RuntimeError("Test host failed to initialize")
+                item = page.locator(control)
+                if voice and not args.collapsed:
+                    item.evaluate("e=>e.style.whiteSpace='pre-wrap'")
+                scope = "项目暂定周二交付 v2.1。"
+                before = "聊天草稿 " if voice else "前文 " + scope + " 尾段"
+                after = before + "这是一张城市发展的蓝图。" if voice else before.replace('周二', '周四')
+                page.bring_to_front()
+                item.click()
+                item.evaluate('''(e, before) => {
+                    if(e.setSelectionRange) { e.value=before; e.setSelectionRange(3, before.length-3); }
+                    else {
+                        e.textContent=before;
+                        getSelection().setBaseAndExtent(e.firstChild,before.length,e.firstChild,before.length);
+                    }
+                    window.samples=[];
+                    window.sent=0;
+                    e.onkeydown=event=>{if(event.key==='Enter') window.sent++};
+                    e.oninput=()=>samples.push(e.value??e.textContent)
+                }''', before)
+                page.wait_for_function("()=>document.hasFocus()", timeout=2500)
+                user32=ctypes.WinDLL('user32')
+                title=ctypes.create_unicode_buffer(200)
+                own=[]
+                @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+                def collect(hwnd,_):
+                    if user32.IsWindowVisible(hwnd):
+                        user32.GetWindowTextW(hwnd,title,len(title))
+                        if 'InputAssistant 临时测试' in title.value: own.append(hwnd)
+                    return True
+                user32.EnumWindows(collect,0)
+                print('Identified controlled host',len(own),'Foreground',user32.GetForegroundWindow() in own,flush=True)
+                if len(own)==1 and user32.GetForegroundWindow()!=own[0]:
+                    print('Activate controlled test',user32.SetForegroundWindow(own[0]),flush=True)
+                out,err=probe.communicate(b"start\n", timeout=25)
+                print(control, out.decode(locale.getencoding(),'replace'),err.decode(locale.getencoding(),'replace'), flush=True)
+                if probe.returncode:
+                    raise RuntimeError("Controlled flow failed")
+                states, sent = page.evaluate("[samples,sent]")
+                print("Fully applied",states.count(after),"Restored",states[-1]==before,"Enter",sent,flush=True)
+                if not(states.count(after)==1 and states[-1]==before):
+                    print("Controlled DOM",repr(before), repr(after),repr(states[-3:]), flush=True)
+                    if voice and args.collapsed and states[-1]==before.rstrip() and sent==0:
+                        print("LIMITATION: HTML white-space:normal collapses an invisible trailing space.")
+                        continue
+                assert states.count(after)==1 and states[-1]==before and sent==0
+                assert page.locator("input").evaluate_all("xs=>xs.every(e=>e.value==='蓝图和蓝图')")
+            raise SystemExit(0)
         for field in ['#first', '#second', 'textarea', '[contenteditable]']:
             if args.field and args.field!=field:
                 continue
