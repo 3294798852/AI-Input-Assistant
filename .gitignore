@@ -1,0 +1,27 @@
+# 本机开发与测试
+.vs/
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+__pycache__/
+*.pyc
+
+# 临时装配、测试样本和发布工作区
+/tmp/
+/artifacts/
+/local/
+
+# 本机凭据与运行数据
+.env
+.env.*
+!.env.example
+*.user.json
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+*.pfx

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 952" width="1080" height="952" role="img" aria-labelledby="t d">
+  <title id="t">Windows AI 输入助手的会话与记忆数据流</title>
+  <desc id="d">口述取识别终稿，编辑取选区或草稿，语音也可以填入编辑要求。两条路径共用任务、差异与提交。记忆只提供相关线索。写入核对成功后，用户的修订为后续会话提供证据。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8Z" fill="#446979"/></marker>
+    <marker id="jade" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8Z" fill="#11796c"/></marker>
+    <style>
+      .flow-map text{font-family:"Segoe UI","Microsoft YaHei","Noto Sans SC",sans-serif;fill:#173846;text-anchor:middle;font-size:23px}
+      .flow-map .big{font-size:27px;font-weight:700}
+      .flow-map .white{fill:white}
+      .flow-map .green{fill:#06675b}
+      .flow-map .note{font-size:21px}
+      .flow-map .box{stroke:#b5ccd2;stroke-width:2;fill:#f3f7f9}
+      .flow-map .paper{stroke:#82b6a9;stroke-width:2;fill:#ecf7f2}
+      .flow-map .task{fill:none;stroke:#446979;stroke-width:3;marker-end:url(#arrow)}
+      .flow-map .learn{fill:none;stroke:#11796c;stroke-width:3;stroke-dasharray:9 7;marker-end:url(#jade)}
+    </style>
+  </defs>
+  <g class="flow-map">
+    <rect x="6" y="5" width="701" height="109" rx="16" fill="#183c4a"/>
+    <text class="big white" x="356" y="50">快捷键或面板触发 · 建立会话</text>
+    <text class="white" x="356" y="88">确认输入框和授权范围，选定项目与记忆版本</text>
+    <path class="task" d="M180 114 V160"/><path class="task" d="M533 114 V160"/>
+    <rect x="6" y="164" width="337" height="145" rx="16" class="box"/>
+    <text class="big" x="174" y="208">口述输入</text>
+    <text x="174" y="248">麦克风 → 语音识别</text>
+    <text x="174" y="282">识别终稿作为正文</text>
+    <rect x="369" y="164" width="338" height="145" rx="16" class="box"/>
+    <text class="big" x="538" y="208">文字编辑</text>
+    <text x="538" y="248">选区或草稿作为正文</text>
+    <text x="538" y="282">键入或口述修改要求</text>
+    <path class="task" d="M180 309 V357"/><path class="task" d="M533 309 V357"/>
+    <rect x="6" y="361" width="701" height="122" rx="16" class="box"/>
+    <text class="big" x="356" y="410">按本次要求准备候选</text>
+    <text x="356" y="451">原话保留转写 · 整理和编辑按需请求文字模型</text>
+    <path class="task" d="M356 483 V531"/>
+    <rect x="6" y="536" width="701" height="138" rx="16" fill="#fff6e9" stroke="#e1be86" stroke-width="2"/>
+    <text class="big" x="356" y="578">本地比较原意与改动</text>
+    <text x="356" y="618">生成、替换或有疑点 → 用户复核</text>
+    <text x="356" y="651">简单原话、目标可靠且无选区 → 可直接提交</text>
+    <path class="task" d="M356 674 V722"/>
+    <rect x="6" y="727" width="701" height="114" rx="16" fill="#183c4a"/>
+    <text class="big white" x="356" y="773">唯一写入通道 · Windows</text>
+    <text class="white" x="356" y="813">复核目标 → 插入或替换一次 → 回读并判断结果</text>
+    <path class="task" d="M356 841 V885"/>
+    <text class="big" x="356" y="924">写入草稿，用户决定是否发送</text>
+    <rect x="780" y="5" width="294" height="937" rx="20" fill="#f5f9f7" stroke="#c8ded5" stroke-width="2"/>
+    <text class="big green" x="927" y="54">本机个人记忆</text>
+    <text x="927" y="97">人工定义立即生效</text>
+    <rect class="paper" x="796" y="139" width="262" height="167" rx="14"/>
+    <text class="big green" x="927" y="183">按范围读取</text>
+    <text x="927" y="225">识别前只选用</text>
+    <text x="927" y="261">获授权的专名</text>
+    <path class="learn" d="M796 204 H748 V139 H263 V159"/>
+    <rect class="paper" x="796" y="360" width="262" height="123" rx="14"/>
+    <text class="big green" x="927" y="408">按正文检索</text>
+    <text x="927" y="452">术语、习惯和关系</text>
+    <path class="learn" d="M796 420 H712"/>
+    <path class="learn" d="M929 727 V619"/>
+    <rect class="paper" x="796" y="530" width="262" height="86" rx="14"/>
+    <text class="big green" x="927" y="583">更新后供下次用</text>
+    <path class="learn" d="M796 573 H751 V287 H792"/>
+    <rect class="paper" x="796" y="727" width="262" height="155" rx="14"/>
+    <text class="big green" x="927" y="771">异步积累证据</text>
+    <text x="927" y="813">只学用户的表达</text>
+    <text x="927" y="848">和实际修正</text>
+    <path class="learn" d="M707 788 H792"/>
+    <text class="green note" x="927" y="923">可停用、纠正和删除</text>
+  </g>
+</svg>
