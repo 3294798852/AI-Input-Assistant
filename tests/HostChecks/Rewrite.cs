@@ -19,23 +19,52 @@ internal static partial class Program
     [DllImport("user32.dll",EntryPoint="SendInput")]
     private static extern uint SendKeysToPrompt(uint count,TestKey[] keys,int size);
 
+    [DllImport("user32.dll")] private static extern nint WindowFromPoint(System.Drawing.Point point);
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags,uint x,uint y,uint data,nuint extra);
+
+    // A routed click alone doesn't give the assistant foreground permission on Windows.
+    // Only the visible button of this test process over the verified test host can be clicked.
+    private static async Task PressEdit(App app)
+    {
+        var bar=app.Controller.Bar!;
+        var button=BarAction(bar,"改写");
+        var center=button.PointToScreen(new System.Windows.Point(button.ActualWidth/2,button.ActualHeight/2));
+        var point=new System.Drawing.Point((int)center.X,(int)center.Y);
+        var saved=Forms.Cursor.Position;
+        Check(app.Isolated && app.Controller.TestHost?.Invoke(Targets.Foreground)==true &&
+            bar.Handle!=0 && WindowFromPoint(point)==bar.Handle,"controlled toolbar hit test");
+        try
+        {
+            Forms.Cursor.Position=point;
+            await Until(()=>button.IsMouseOver,()=>"controlled button did not receive hover");
+            Check(Forms.Cursor.Position==point && WindowFromPoint(point)==bar.Handle,"controlled toolbar under pointer");
+            bool received=false;
+            button.Click+=(_,_)=>received=true;
+            mouse_event(2,0,0,0,0);
+            mouse_event(4,0,0,0,0);
+            await Until(()=>received,()=>"controlled WPF button did not receive click");
+        }
+        finally { if (Forms.Cursor.Position==point) Forms.Cursor.Position=saved; }
+    }
+
     private static async Task<InputBar> StartEdit(App app,bool button=false)
     {
         if (button)
         {
             await BarReady(app,"快捷输入");
-            Click(BarAction(app.Controller.Bar!,"改写"));
+            await PressEdit(app);
         }
         else await app.OnAction(UserAction.Edit);
         await BarReady(app,"改写要求");
         var bar=app.Controller.Bar!;
-        await Until(()=>bar.Editor!.IsKeyboardFocused && Targets.Foreground==bar.Handle,()=>Describe(app));
+        await Until(()=>bar.Editor!.IsKeyboardFocused && Targets.Foreground==bar.Handle,()=>
+            $"{Describe(app)} focused={bar.Editor?.IsKeyboardFocused} foreground={Targets.Foreground==bar.Handle}");
         return bar;
     }
 
-    private static async Task KeyboardEdit(App app,string instruction,bool enter=false,bool views=false)
+    private static async Task KeyboardEdit(App app,string instruction,bool enter=false,bool views=false,bool button=false)
     {
-        var bar=await StartEdit(app);
+        var bar=await StartEdit(app,button);
         if (views) Capture(bar,"requirement");
         bar.Editor!.Text=instruction;
         if (enter)
@@ -139,6 +168,16 @@ internal static partial class Program
         Check(edit.SelectedText==source,"preview cancel retains selection");
 
         int calls=host.ChatCount;
+        var previousTitle=edit.FindForm()!.Text;
+        var bar=await StartEdit(app,false);
+        bar.Editor!.Text=host.Example.Instruction;
+        edit.FindForm()!.Text="InputAssistant / 同一控件的另一会话";
+        Click(BarAction(bar,"改写"));
+        await Until(()=>!ui.Busy && edit.Focused,()=>Describe(app));
+        Check(host.ChatCount==calls && edit.SelectedText==source,
+            "same field with identical text in another document is not sent to the model");
+        edit.FindForm()!.Text=previousTitle;
+        await BarReady(app,"快捷输入");
         host.ReleaseAnswer=new(TaskCreationOptions.RunContinuationsAsynchronously);
         await KeyboardEdit(app,host.Example.Instruction);
         await Until(()=>host.ChatCount>calls,()=>Describe(app));

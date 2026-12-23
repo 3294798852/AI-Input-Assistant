@@ -150,13 +150,15 @@ public sealed record Preferences
     public bool ObserveCorrections { get; init; }
     public bool HoldToSpeak { get; init; }
     public bool Preview { get; init; }
+    public bool InlineIntroduced { get; init; }
     public bool CleanSpeech { get; init; } = true;
     public string Device { get; init; } = "";
     public char EditKey { get; init; } = 'E';
     public char SpeakKey { get; init; } = 'D';
-    public char SnippetKey { get; init; } = 'S';
+    public char? SnippetKey { get; init; } = 'S';
     public bool ShowToolbar { get; init; } = true;
     public bool SuggestSnippets { get; init; } = true;
+    public bool AllowTemporaryPaste { get; init; }
     public int FirstCandidateKey { get; init; } = 1;
     public string[] HiddenToolbarApps { get; init; } = [];
     public string[] NoSuggestionApps { get; init; } = [];

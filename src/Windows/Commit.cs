@@ -14,12 +14,13 @@ public sealed partial class Targets
         string LeftBoundary);
     private Applied? last;
     private ClipboardLease? clipboard;
+    public bool AllowTemporaryPaste { get; set; }
 
     public Task ForgetAsync() => Run(() => { current = null; last = null; return true; });
 
     public Task<bool> RestoreFocusAsync(Target target, nint panel) => Run(() =>
     {
-        if (current is not { } mark || target.Id != mark.Target.Id) return false;
+        if (current is not { } mark || target.Id != mark.Target.Id || !mark.SameDocument) return false;
         if (Foreground != mark.Top)
         {
             if (Foreground != panel || !PInvoke.SetForegroundWindow((HWND)mark.Top)) return false;
@@ -37,34 +38,51 @@ public sealed partial class Targets
     public Task<Receipt> CommitAsync(Target target, string text, CancellationToken cancellation = default)
         => Run(() => Commit(target, text, false, cancellation));
 
+    private static bool ModifiersReleased(CancellationToken token=default)
+    {
+        var watch=Stopwatch.StartNew();
+        while (Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12) || Hotkeys.IsDown(0x10)
+            || Hotkeys.IsDown(0x5B) || Hotkeys.IsDown(0x5C))
+        {
+            if (watch.ElapsedMilliseconds>=1200 || token.IsCancellationRequested) return false;
+            Thread.Sleep(12);
+        }
+        return true;
+    }
+
+    private static bool NeedsPaste(string text) =>
+        text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029');
+
+    private string? ContentIssue(Snapshot original,string text)
+    {
+        if (text.IndexOfAny(['\r','\n','\u2028','\u2029'])>=0 && SingleLine(original))
+            return "当前输入框仅接受单行，未写入多行内容。";
+        if (!original.DirectWrite && !AllowTemporaryPaste && NeedsPaste(text))
+            return "此处写入换行或控制字符需要在「输入与隐私」允许临时粘贴。";
+        return null;
+    }
+
     private Receipt Commit(Target target, string text, bool undo, CancellationToken cancellation)
     {
         Receipt Fail(string detail) => new(target.Id, WriteState.NotWritten, detail);
         if (text.Contains('\0') || (!undo && text.Length == 0)) return Fail("内容为空或含有空字符。");
         if (!Matches(target) || current == null) return Fail("输入位置或原文已变化，请重新选择。");
         var original = current;
-        if (original.Native && (GetWindowLongPtrW(original.Focus,-16)&4)==0 && text.IndexOfAny(['\r','\n'])>=0)
-            return Fail("当前输入框仅接受单行，未写入多行内容。");
         bool prepared = false, issued = false;
         ClipboardWarning = null;
         Receipt result;
         try
         {
+            if (ContentIssue(original,text) is string issue) return Fail(issue);
             if (!original.DirectWrite)
             {
-                var watch = Stopwatch.StartNew();
-                while ((Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12) || Hotkeys.IsDown(0x10)
-                       || Hotkeys.IsDown(0x5B) || Hotkeys.IsDown(0x5C)) &&
-                       watch.ElapsedMilliseconds < 1200 && !cancellation.IsCancellationRequested)
-                    Thread.Sleep(12);
-                if (watch.ElapsedMilliseconds >= 1200) return Fail("请松开修饰键再提交。");
-                if (text.Length > 0)
+                if (!ModifiersReleased(cancellation)) return Fail("请松开修饰键再提交。");
+                if (text.Length > 0 && AllowTemporaryPaste)
                 {
                     clipboard ??= new ClipboardLease();
                     prepared = clipboard.Begin(text);
-                    if (!prepared && (target.App is not ("chrome" or "msedge" or "Code") ||
-                        text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029')))
-                        return Fail("现有剪贴板不能完整还原，已保留原内容。可主动复制或先清空剪贴板。");
+                    if (!prepared && NeedsPaste(text))
+                        return Fail("这段文字含换行或控制字符，当前剪贴板无法完整还原，未写入。");
                 }
                 if (!Matches(target) || (prepared && !clipboard!.StillOwned())) return Fail("焦点或剪贴板已改变。");
             }
@@ -134,7 +152,7 @@ public sealed partial class Targets
                 if (exact)
                 {
                     LastMismatch=null;
-                    if (!undo) last = new(after, before.Target.Text, text, before.Start, written, before.Left);
+                    if (!undo) last = new(after with { Caption=before.Caption }, before.Target.Text, text, before.Start, written, before.Left);
                     return new(before.Target.Id, WriteState.Applied, undo ? "已撤回" : "已写入");
                 }
             }
@@ -181,7 +199,7 @@ public sealed partial class Targets
         if (last is not { } entry || !SameFocus(entry.After)) return missing;
         try
         {
-            var now = Inspect();
+            var now = Inspect() with { Caption=entry.After.Caption };
             if (now.Identity != entry.After.Identity || now.Target.Access != Access.Caret ||
                 now.Start != entry.After.Start || now.Left != entry.After.Left || now.Right != entry.After.Right)
                 return missing;
@@ -205,8 +223,7 @@ public sealed partial class Targets
                 return Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
             if (now.Mirrored)
             {
-                if (text.Any(char.IsControl) || Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12)
-                    || Hotkeys.IsDown(0x10) || !SameFocus(now)) return missing;
+                if (text.Any(char.IsControl) || !ModifiersReleased() || !SameFocus(now)) return missing;
                 // The UIA selection on an EditContext mirror does not change the editor's document.
                 // Use actual cursor movement and re-read both endpoints before requesting a write.
                 int count = new StringInfo(text).LengthInTextElements;
@@ -235,7 +252,7 @@ public sealed partial class Targets
         if (selected.Identity != now.Identity || Normalize(selected.Target.Text) != Normalize(text) ||
             (now.Native ? selected.Start != start : !selected.Range!.Compare(originalRange!)))
             return Target.NoTarget("原应用没有选中刚才的文字，请重新选择。");
-        current = selected;
+        current = selected with { Caption=now.Caption };
         last = null;
         return selected.Target;
     }
@@ -266,7 +283,7 @@ public sealed partial class Targets
         else if (paste) events = [Key(0x11), Key(0x56), Key(0x56,true), Key(0x11,true)];
         else
         {
-            // One ordered SendInput batch. No Enter/Tab or clipboard change for plain Chromium text.
+            // One ordered Unicode batch for a verified editable range. Never synthesize Enter or Tab.
             events = new Input[checked(2 * text.Length)];
             for (int i = 0; i < text.Length; ++i)
             {

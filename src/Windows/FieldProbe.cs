@@ -92,13 +92,13 @@ public sealed partial class Targets
             var field = new InputField(mark.Target.App,mark.Identity,mark.Top,mark.Focus,mark.Target.Access,
                 probe.Bounds,probe.Caret,mark.Start,mark.Left,advance);
             observed = (field,mark);
-            if (field.Tail.Length>0) anchors.Add(field,mark);
+            if (field.Tail.Length>0) anchors.Add(field,mark with { Caption=FieldEvents.Caption(mark.Top) });
             return field;
         }
         catch (Exception e) when (IsHostError(e)) { WatchField(null); return null; }
     });
 
-    public Task<Target> SelectSuffixAsync(InputField field, string typed) => Run(() =>
+    public Task<Target> SelectSuffixAsync(InputField field, string typed,string? replacement=null) => Run(() =>
     {
         var missing = Target.NoTarget("短名或输入位置已变化。");
         if (typed.Length==0 || field.Access!=Access.Caret || !anchors.TryGetValue(field,out var mark) ||
@@ -106,9 +106,10 @@ public sealed partial class Targets
         anchors.Remove(field);
         try
         {
-            var now = Inspect();
+            var now = Inspect() with { Caption=mark.Caption };
             if (now.Identity!=field.Identity || now.Target.Access!=Access.Caret || now.Start!=field.Position ||
                 (now.Range!=null && !now.Range.Compare(mark.Range!))) return missing;
+            if (replacement!=null && ContentIssue(now,replacement) is string issue) return Target.NoTarget(issue);
             var range = now.Native ? null : RangeBehind(now.Range!,typed);
             int start = now.Native ? now.Start-typed.Length : -1;
             if (now.Native ? start<0 : range==null) return missing;

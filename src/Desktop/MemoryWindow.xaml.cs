@@ -243,6 +243,12 @@ internal partial class MemoryWindow : WorkspaceWindow
     private async void Toggle(object sender,RoutedEventArgs e)
     {
         if (current==null) return;
+        if (current is { Kind:MemoryKind.Snippet,State:EntryState.Paused,ShortcutDigit:int digit } &&
+            Application.Current is App program && !program.DigitAvailable(digit))
+        {
+            Status.Text=$"Ctrl+Alt+{digit} 已被其他应用占用，请修改快捷键后恢复。";
+            return;
+        }
         await Change(()=>services.Book.Pause(current,current.State!=EntryState.Active),"已更新状态。");
     }
     private void Insert(object sender,RoutedEventArgs e)

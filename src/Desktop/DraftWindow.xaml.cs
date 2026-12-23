@@ -10,15 +10,12 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 using InputAssistant.Core;
-using InputAssistant.Windows;
 
 namespace InputAssistant.Desktop;
 
 internal partial class DraftWindow : WorkspaceWindow
 {
-    private readonly Targets targets;
     private readonly Services services;
     private readonly Action openSettings;
     private readonly Draft draft;
@@ -33,38 +30,23 @@ internal partial class DraftWindow : WorkspaceWindow
     private bool dictating;
     private bool oral;
     private bool recordingBody;
-    internal string HostApp => target.App;
     internal bool Empty => !Busy && draft.Count==1 && draft.Original.Length==0 &&
         Body.Text.Length==0 && Instruction.Text.Length==0 && recording==null;
     public event Action? SpeakRequested;
-    internal event Action<Target>? DictationRequested;
+    internal event Action? DictationRequested;
     public event Action? CancelVoice;
-    private Target target;
-    private CancellationTokenSource? writing;
-    private bool closing;
-    internal event Action<Feedback?,Preferences>? Applied;
-    internal Guid SessionId { get; set; } = Guid.NewGuid();
-    private readonly Attribution authors = new();
-    private Authorship nextAuthor;
-    internal bool Busy => writing != null || generation != null || dictating;
+    internal bool Busy => generation != null || dictating;
 
-    internal DraftWindow(Target target, Targets targets, Services services, Action openSettings, string? spoken = null)
+    internal DraftWindow(Services services, Action openSettings)
     {
-        this.targets = targets;
         this.services = services;
         this.openSettings = openSettings;
-        oral = spoken != null;
-        draft = new(spoken ?? target.Text);
-        this.target = target;
+        draft = new();
         InitializeComponent();
-        BindTarget(target);
-        if (spoken != null) Heading.Text = "听写预览";
         ShowVersion();
         SettingsChanged(services.Options, services.Options);
         services.Settings.Changed += SettingsChanged;
         InitReferences();
-        Body.PreviewTextInput += (_,_) => MarkNext(Authorship.Keyboard);
-        DataObject.AddPastingHandler(Body, (_,_) => MarkNext(Authorship.Paste));
         Closed += (_, _) =>
         {
             services.Settings.Changed -= SettingsChanged;
@@ -75,15 +57,9 @@ internal partial class DraftWindow : WorkspaceWindow
         {
             origin = RequirementOrigin.Keyboard;
             RefreshStart();
-            RefreshWrite();
+            RefreshActions();
         };
         Loaded += (_, _) => { Body.Focus(); Body.CaretIndex = Body.Text.Length; };
-    }
-
-    private void MarkNext(Authorship source)
-    {
-        nextAuthor=source;
-        Dispatcher.InvokeAsync(()=>nextAuthor=Authorship.Unknown,System.Windows.Threading.DispatcherPriority.Input);
     }
 
     public Task CleanVoice() => Revise(EditKind.Clean,new("",RequirementOrigin.Shortcut));
@@ -122,11 +98,12 @@ internal partial class DraftWindow : WorkspaceWindow
         Instruction.IsReadOnly = active;
         Quick.IsEnabled = History.IsEnabled = Replay.IsEnabled = !active;
         RefreshStart();
-        RefreshWrite();
+        RefreshActions();
     }
 
     public void Received(string requirement, AudioTape tape)
     {
+        oral=true;
         Instruction.Text = (Instruction.Text.TrimEnd() + " " + requirement).Trim();
         origin = RequirementOrigin.Voice;
         Attach(tape);
@@ -192,14 +169,13 @@ internal partial class DraftWindow : WorkspaceWindow
 
     private void StartDictation(object sender, RoutedEventArgs e)
     {
-        if (Empty || dictating) DictationRequested?.Invoke(target);
+        if (Empty || dictating) DictationRequested?.Invoke();
     }
 
     internal void ReceiveBody(string text)
     {
         oral = true;
         draft.Manual(text);
-        Heading.Text = "听写预览";
         Status.Text = "";
         ShowVersion();
         Body.Focus();
@@ -208,29 +184,9 @@ internal partial class DraftWindow : WorkspaceWindow
 
     private void RefreshStart()
     {
-        bool start = target.Hint.Length == 0 && (Empty || recordingBody);
+        bool start = Empty || recordingBody;
         InputActions.Visibility = start ? Visibility.Visible : Visibility.Collapsed;
         Requirements.Visibility = History.Visibility = start ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    internal void BindTarget(Target next)
-    {
-        bool scopeChanged = target.App != next.App;
-        target = next;
-        bool selection = target.Access == Access.Selection;
-        Heading.Text = selection ? "编辑选区" : "输入助手";
-        Destination.Text = target.Writable ? "·  " + target.App : "";
-        OriginalPanel.Visibility = selection ? Visibility.Visible : Visibility.Collapsed;
-        Write.Visibility = next.Writable ? Visibility.Visible : Visibility.Collapsed;
-        CopyButton.Visibility = next.Writable ? Visibility.Collapsed : Visibility.Visible;
-        OriginalPanel.IsChecked = false;
-        Quote.Visibility = Visibility.Collapsed;
-        Original.Text = next.Text;
-        Write.Content = selection ? "替换选区" : "写入原处";
-        Status.Text = next.Hint;
-        if (scopeChanged) RefreshMemory();
-        RefreshStart();
-        RefreshWrite();
     }
 
     private void BodyChanged(object sender, TextChangedEventArgs e)
@@ -238,15 +194,13 @@ internal partial class DraftWindow : WorkspaceWindow
         RefreshStart();
         if (!showing)
         {
-            foreach (var change in e.Changes.OrderBy(c=>c.Offset))
-                authors.Replace(change.Offset,change.RemovedLength,change.AddedLength,nextAuthor);
             dirty = true;
             review = null;
             Alert.Visibility = Visibility.Collapsed;
             CompareButton.Visibility = Visibility.Collapsed;
-            if (target.Hint.Length == 0) Status.Text = "";
+            Status.Text = "";
         }
-        RefreshWrite();
+        RefreshActions();
     }
 
     private void SettingsChanged(Preferences before, Preferences next)
@@ -267,8 +221,9 @@ internal partial class DraftWindow : WorkspaceWindow
     {
         showing = true;
         Body.Text = draft.Current.Text;
-        authors.Reset(Body.Text.Length,draft.Count==1 ? oral ? Authorship.Voice : Authorship.Host :
-            draft.Current.ModelText==draft.Current.Text ? Authorship.Model : Authorship.Unknown);
+        Original.Text=draft.Original;
+        OriginalPanel.Visibility=draft.Count>1 ? Visibility.Visible : Visibility.Collapsed;
+        if (draft.Count==1) { OriginalPanel.IsChecked=false; Quote.Visibility=Visibility.Collapsed; }
         dirty = false;
         showing = false;
         review = draft.Current.Review;
@@ -285,7 +240,7 @@ internal partial class DraftWindow : WorkspaceWindow
             Alert.ToolTip = string.Join("\n", warnings);
         }
         RefreshStart();
-        RefreshWrite();
+        RefreshActions();
     }
 
     private void Back(object sender, RoutedEventArgs e)
@@ -340,7 +295,7 @@ internal partial class DraftWindow : WorkspaceWindow
             var plan = services.Options.Resolve(Lane.Text);
             if (plan == null) { Status.Text = "请在模型设置中启用文字编辑。"; openSettings(); return; }
             draft.Manual(Body.Text);
-            var work=services.Prepare(draft,kind,input,plan,services.Options.Context(target.App),ignore);
+            var work=services.Prepare(draft,kind,input,plan,services.Options.Context(""),ignore);
             var request=work.Request;
             var refs=work.References;
             if (!ConfirmReceiver(plan,request)) return;
@@ -349,14 +304,13 @@ internal partial class DraftWindow : WorkspaceWindow
             Body.IsReadOnly = Instruction.IsReadOnly = true;
             Quick.IsEnabled = History.IsEnabled = false;
             Generate.Content = "取消生成";
-            RefreshWrite();
+            RefreshActions();
             Status.Text = $"正在使用 {plan.Receiver} 改稿…";
             var (answer,result)=await services.Generate(work,cts.Token);
             if (!draft.Accept(revision, request, answer, result)) return;
             var attached = answer.Attached.ToHashSet();
             sent = refs.Hits.Where(h=>h.CanShare(plan,services.Options) && attached.Contains(h.AsHint()))
                 .Select(h=>h.Item.Id).ToHashSet();
-            requiresReview=false;
             if (input.Origin != RequirementOrigin.Shortcut) Instruction.Clear();
             origin = RequirementOrigin.Keyboard;
             ShowVersion();
@@ -370,13 +324,12 @@ internal partial class DraftWindow : WorkspaceWindow
             Body.IsReadOnly = Instruction.IsReadOnly = false;
             Quick.IsEnabled = History.IsEnabled = true;
             Generate.Content = "生成改稿";
-            RefreshWrite();
+            RefreshActions();
         }
     }
 
-    private void RefreshWrite()
+    private void RefreshActions()
     {
-        Write.IsEnabled = !Busy && target.Writable && Body.Text.Length > 0;
         CopyButton.IsEnabled = Body.Text.Length > 0;
         Generate.IsEnabled = generation != null || (!Busy && !string.IsNullOrWhiteSpace(Instruction.Text));
     }
@@ -386,52 +339,6 @@ internal partial class DraftWindow : WorkspaceWindow
         if (Body.Text.Length == 0) return;
         try { Clipboard.SetText(Body.Text); Status.Text = "已复制，可在目标位置粘贴。"; }
         catch (COMException) { Status.Text = "剪贴板正忙，请稍后再试。"; }
-    }
-
-    private async void Apply(object? sender, RoutedEventArgs e) => await Confirm();
-
-    private async Task Confirm()
-    {
-        if (!Write.IsEnabled) return;
-        if (requiresReview && MessageBox.Show(this,"记忆、项目或接收方已有变化。核对当前正文后仍要写入吗？",
-            "重新核对",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
-        using var operation = new CancellationTokenSource();
-        writing = operation;
-        Body.IsReadOnly = true;
-        RefreshWrite();
-        Status.Text = "正在核对原位置…";
-        var text = Body.Text;
-        var prefs = services.Options;
-        Feedback? feedback = prefs.Learn ? new(SessionId,prefs.Context(target.App),draft.Current.Text,text,
-            draft.Original,draft.Current.ModelText!=null,authors.Capture(),draft.Current.Instructions,services.Book.Revision) : null;
-        var handle = new WindowInteropHelper(this).Handle;
-        Receipt receipt;
-        try
-        {
-            receipt = await targets.RestoreFocusAsync(target, handle)
-                ? await targets.CommitAsync(target, text, operation.Token)
-                : new(target.Id, WriteState.NotWritten, "原位置已变化，请在目标位置重新按编辑快捷键。");
-        }
-        finally
-        {
-            writing = null;
-            Body.IsReadOnly = false;
-        }
-        if (closing) { Close(); return; }
-        if (receipt.Success)
-        {
-            Close();
-            Applied?.Invoke(feedback,prefs);
-            return;
-        }
-        if (receipt.State == WriteState.Unknown)
-            BindTarget(Target.NoTarget(receipt.Detail));
-        else
-        {
-            Status.Text = receipt.Detail;
-            RefreshWrite();
-        }
-        if (IsVisible && !IsActive) System.Media.SystemSounds.Exclamation.Play();
     }
 
     private void OnKey(object sender, KeyEventArgs e)
@@ -446,13 +353,7 @@ internal partial class DraftWindow : WorkspaceWindow
             e.Handled = true;
             if (dictating) CancelVoice?.Invoke();
             else if (generation != null) generation.Cancel();
-            else if (writing != null) writing.Cancel();
             else Close();
-        }
-        else if (e.Key == Key.Return && Keyboard.Modifiers == ModifierKeys.Control)
-        {
-            e.Handled = true;
-            if (!e.IsRepeat) Apply(sender, e);
         }
     }
 
@@ -460,9 +361,5 @@ internal partial class DraftWindow : WorkspaceWindow
     {
         if (dictating) CancelVoice?.Invoke();
         generation?.Cancel();
-        if (writing == null) return;
-        e.Cancel = true;
-        closing = true;
-        writing.Cancel();
     }
 }

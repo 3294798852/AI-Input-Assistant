@@ -1,18 +1,28 @@
 # Windows AI 输入助手
 
-面向各类 Windows 应用，目标是在原输入框完成听写、选区改写和常用语填充。首要目标是保留用户最终想表达的内容。助手只写草稿，发送由用户决定。
+在 Windows 的当前输入框听写、改写选区或填入常用语。保留你正在用的中文输入法。写完后光标回到原处，发送、发布和执行由你决定。
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
-**正在开发**　[跨应用听写、改写与常用语](docs/12-原位输入重构方案.md)　在原输入框打出短名即显示候选，按提示键或点击即可原位替换。保留列表搜索和专属快捷键。下方试用版仍使用草稿窗口。
+**Windows 11 x64 试用版 0.1.0-preview.5**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
 
-**Windows 11 x64 试用版 0.1.0-preview.4**　[使用指南](docs/09-试用指南.md) · [界面预览与设计](docs/11-聚焦编辑与窗口整合.md) · [开发目标与验收记录](GOAL.md)
+解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。双击托盘图标打开设置。
 
-解压本机生成的试用包，打开 `InputAssistant.Desktop.exe`。光标已在[正文输入框](docs/images/preview.4/empty.png)中，直接打字即可。也可以粘贴或点“开始听写”。在普通输入框按 **Ctrl+Alt+E** 改稿，按 **Ctrl+Alt+D** 听写。按 **Ctrl+R** 生成，**Ctrl+Enter** 确认写入。关闭草稿后程序留在托盘。
+![输入框旁的三个动作](docs/images/preview.5/toolbar.png)
 
-本轮只接入可控端点和合成输入。手动改稿、显式词典和本地纠正学习可独立使用。真实模型需另行配置。语音与文字分别支持自定义服务、厂商协议和本机模型文件，具体部署的验证状态见阶段记录。
+| 动作 | 操作 | 原应用中的结果 |
+|---|---|---|
+| 听写 | 在光标处按 **Ctrl+Alt+D** 开始说话，再按一次停止 | 插入转写或整理后的正文。已有选区时先询问是否替换 |
+| 改写 | 选中文字，按 **Ctrl+Alt+E**。键入要求按回车，或点「口述」说完停止 | 只替换选中的文字。发现日期或否定等关键信息有疑问时，保留原文并[提示核对](docs/images/preview.5/risk.png) |
+| 常用语 | 直接打出短名，点候选或按 **Alt+1**。也可用 **Ctrl+Alt+S** 搜索，或给条目指定 **Ctrl+Alt+数字** | 在输入框内替换刚刚键入的短名。继续打字会收起候选 |
 
-![选区改稿，核对日期后再写回原应用](docs/images/preview.4/draft.png)
+**不配置模型也能试常用语。** 右键托盘图标打开[常用语](docs/images/preview.5/snippets.png)，保存短名“通过”和正文“已审阅，同意按此方案推进。”。回到记事本打出“通过”，选用后点「撤回」即可恢复短名。
+
+![直接打短名后自动出现的候选](docs/images/preview.5/suggestion.png)
+
+[改写要求条](docs/images/preview.5/requirement.png)只接收你的要求。结果写入后可在原处[再改或撤回](docs/images/preview.5/written.png)。临时草稿仅从托盘手动打开。
+
+听写和改写分别配置语音、文字后端，可用自定义 API、厂商协议或本机模型文件。试用包不含权重和密钥。本轮使用合成音频和受控服务验证，真实模型与语音效果待测。
 
 ## 本机开发
 
@@ -25,9 +35,9 @@ dotnet run --project src/Desktop --no-restore
 
 要试跑模型设置，不用提供密钥或下载权重。在完成构建的项目终端里执行 `dotnet run --project tests/HostChecks --no-restore -- --serve`，将打印出的两个地址分别填入助手，按控制台说明选择协议和字段，点“测试连接”。回环服务只为固定例句和内置音频返回预设结果。按 Enter 停止，随机端口随之失效，不必保存为日常方案。
 
-手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py`。测试新建临时窗口，只使用合成文字。
+手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build -- --workflow --tray --sequence`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py --inline`。测试新建临时窗口，只使用合成文字。
 
-发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.4-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.5-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线
 

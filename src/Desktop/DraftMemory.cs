@@ -16,7 +16,6 @@ internal partial class DraftWindow
     private bool usingPrivate;
     private Guid? voiceRecipient;
     private Guid? boundTo;
-    private bool requiresReview;
     internal event Action<string,string>? MemoryRequested;
 
     private void InitReferences()
@@ -43,7 +42,6 @@ internal partial class DraftWindow
         generation?.Cancel();
         if (sent.Count>0 || usingPrivate)
         {
-            requiresReview=true;
             usingPrivate = true;
             sent.Clear();
             Status.Text = "参考条目或范围已变化，请重新核对当前稿。";
@@ -51,12 +49,12 @@ internal partial class DraftWindow
         RefreshCount();
     }
     private References ResolveReferences(string instruction)
-        => services.Book.Index(services.Options.Context(target.App)).Lookup(Body.Text,instruction,ignore);
+        => services.Book.Index(services.Options.Context("")).Lookup(Body.Text,instruction,ignore);
 
     private void RefreshCount()
     {
         referencesTimer.Stop();
-        var project = services.Options.Context(target.App).Project;
+        var project = services.Options.Context("").Project;
         Book.Content = project == "" ? "我的记忆" : "记忆 · " + project;
         Book.ToolTip = Book.Content;
         var result = ResolveReferences(Instruction.Text);
@@ -67,15 +65,14 @@ internal partial class DraftWindow
         ReferencesButton.ToolTip = "查看本次候选与已附加的记忆";
     }
 
-    private void Manage(object sender,RoutedEventArgs e) => MemoryRequested?.Invoke(target.App,"");
-    private void Remember(object sender,RoutedEventArgs e) => MemoryRequested?.Invoke(target.App,Body.SelectedText);
+    private void Manage(object sender,RoutedEventArgs e) => MemoryRequested?.Invoke("","");
+    private void Remember(object sender,RoutedEventArgs e) => MemoryRequested?.Invoke("",Body.SelectedText);
 
     internal void InsertSnippet(string text)
     {
         if (Busy) return;
         usingPrivate = true;
         int start = Body.SelectionStart;
-        MarkNext(Authorship.Memory);
         Body.SelectedText = text;
         Body.Select(Math.Min(Body.Text.Length,start+text.Length),0);
         Body.Focus();
@@ -85,7 +82,7 @@ internal partial class DraftWindow
     {
         bool changed = boundTo != null && boundTo != plan.Connection.Id;
         if (plan.Model.Protocol.Managed()) { boundTo = plan.Connection.Id; return true; }
-        if (!changed && !usingPrivate && (!oral || voiceRecipient == plan.Connection.Id))
+        if (!changed && !usingPrivate && (!oral || plan.Model.AllowTranscript || voiceRecipient == plan.Connection.Id))
         { boundTo=plan.Connection.Id; return true; }
         var text = request.Source.Length > 200 ? request.Source[..200]+"…" : request.Source;
         string reason = changed ? "稿件将交给新的文字服务。" : usingPrivate ? "正文中使用过本机记忆。" : "语音转写稿将交给文字服务。";

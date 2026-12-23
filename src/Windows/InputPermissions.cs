@@ -24,6 +24,21 @@ public sealed partial class Targets
         return edit is IUIAutomationTextEditPattern p && p.GetActiveComposition() != null;
     }
 
+    private static bool SingleLine(Snapshot target)
+    {
+        if (target.DirectWrite) return (GetWindowLongPtrW(target.Focus,-16)&4)==0;
+        // UIA reports web inputs and textareas as Edit. Query the explicit capability
+        // only for a multiline write, before changing a short name into a selection.
+        var element=automation?.GetFocusedElement();
+        if (element==null) return false;
+        var properties=element.CurrentAriaProperties;
+        try
+        {
+            return properties.ToString().Split(';').Contains("multiline=false",StringComparer.OrdinalIgnoreCase);
+        }
+        finally { Marshal.FreeBSTR(properties); }
+    }
+
     private static bool OrdinaryUserProcess(uint pid)
     {
         using var process = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION

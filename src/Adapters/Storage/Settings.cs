@@ -5,12 +5,14 @@ namespace InputAssistant.Adapters.Storage;
 public sealed class Settings(LocalStore store, ICredentials keys)
 {
     private long revision;
-    public Preferences Current { get; private set; } = new();
+    public Preferences Current { get; private set; } = new() { InlineIntroduced=true };
     public event Action<Preferences,Preferences>? Changed;
     public async Task Load()
     {
         var record = (await store.Read<Preferences>("settings")).SingleOrDefault();
-        Current = record?.Value ?? new();
+        Current = record?.Value ?? new() { InlineIntroduced=true };
+        if (!Current.InlineIntroduced && (Current.SnippetKey==Current.EditKey || Current.SnippetKey==Current.SpeakKey))
+            Current=Current with { SnippetKey=null };
         revision = record?.Revision ?? 0;
     }
 

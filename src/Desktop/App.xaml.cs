@@ -37,7 +37,8 @@ public partial class App : Application
     internal bool Isolated { get; init; }
     internal bool HasNotice => notice!=null;
     internal void ClearNotice() => notice?.Close();
-    internal bool DigitAvailable(int digit) => hotkeys.DigitAvailable(digit);
+    internal bool DigitAvailable(int digit) => hotkeys.Available((uint)('0'+digit));
+    internal bool ShortcutAvailable(char key) => hotkeys.Available(key);
     internal Func<Services> CreateServices { get; init; } = () => new Services();
     internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -99,9 +100,27 @@ public partial class App : Application
             var check = new SettingsWindow(services);
             check.Show();
             check.Close();
+            var manager=new MemoryWindow(services,"",snippets:true);
+            manager.Show();
+            manager.Close();
             _ = Dispatcher.InvokeAsync(Shutdown, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
+        else if (!Isolated && !services.Options.InlineIntroduced) IntroduceInline();
         Ready.TrySetResult();
+    }
+
+    private void IntroduceInline()
+    {
+        async void Choose(bool preview)
+        {
+            ClearNotice();
+            var before=services.Options;
+            try { await services.Settings.Save(before,before with {Preview=preview,InlineIntroduced=true}); }
+            catch (AssistantException e) { Notify(e.Message); }
+        }
+        string previous=services.Options.Preview ? "每次预览" : "直接写入";
+        ShowNotice($"听写和改写现在直接在原处完成。当前为{previous}。短名在本机匹配，可在「输入与隐私」关闭。",0,
+            ("直接写入",()=>Choose(false)),("每次预览",()=>Choose(true)));
     }
 
     private void RegisterKeys(Preferences prefs)
@@ -110,10 +129,12 @@ public partial class App : Application
         hotkeys.Unregister(UserAction.Edit);
         hotkeys.Unregister(UserAction.Dictate);
         hotkeys.Unregister(UserAction.Snippet);
-        if (!hotkeys.Register(UserAction.Edit, prefs.EditKey)) Notify("编辑快捷键已被占用，请在设置中更换。");
+        if (!hotkeys.Register(UserAction.Edit, prefs.EditKey)) Notify("改写快捷键已被占用，请在设置中更换。");
         if (!hotkeys.Register(UserAction.Dictate, prefs.SpeakKey)) Notify("听写快捷键已被占用，请在设置中更换。");
-        if (!hotkeys.Register(UserAction.Snippet, prefs.SnippetKey)) Notify("常用语快捷键已被占用，请在设置中更换。");
-        tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 改写 / {prefs.SnippetKey} 常用语";
+        bool registered=prefs.SnippetKey is char key && hotkeys.Register(UserAction.Snippet,key);
+        if (!registered) Notify("常用语快捷键已被占用，请在「输入与隐私」中另选一个按键。");
+        tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 改写"+
+            (registered ? $" / {prefs.SnippetKey} 常用语" : "");
     }
 
     internal void OpenSettings(Lane lane = Lane.Text)
@@ -139,7 +160,7 @@ public partial class App : Application
         if (acquiring || settings != null || memory != null) return;
         if (draft is { IsActive: true })
         {
-            if (action == UserAction.Dictate) SpeakRequirement(true);
+            if (action==UserAction.Dictate) SpeakDraft(draft.Empty ? VoiceUse.DraftBody : VoiceUse.DraftRequirement,fromKey);
             return;
         }
         if (Controller.Busy)
@@ -167,21 +188,10 @@ public partial class App : Application
         StopObserving();
         if (listening != null) return;
         if (draft != null) { draft.Activate(); return; }
-        ShowDraft(Target.NoTarget(""));
-    }
-
-    private void ShowDraft(Target target, string? spoken = null)
-    {
-        if (draft != null)
-        {
-            draft.BindTarget(target);
-            draft.Activate();
-            return;
-        }
         notice?.Close();
-        var editor = new DraftWindow(target, targets, services, () => OpenSettings(), spoken);
+        var editor = new DraftWindow(services, () => OpenSettings());
         editor.SpeakRequested += () => SpeakRequirement(false);
-        editor.DictationRequested += input =>
+        editor.DictationRequested += () =>
         {
             if (listening != null) StopListening();
             else if (editor.Empty) SpeakDraft(VoiceUse.DraftBody,false);
@@ -190,7 +200,6 @@ public partial class App : Application
         editor.MemoryRequested += (name,seed) => OpenMemory(name,seed,editor);
         draft = editor;
         MainWindow = editor;
-        editor.Applied += AfterCommit;
         editor.Closed += (_, _) => draft = null;
         editor.Show();
         editor.Activate();

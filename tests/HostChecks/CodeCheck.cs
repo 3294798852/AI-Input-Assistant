@@ -10,7 +10,7 @@ namespace InputAssistant.HostChecks;
 
 internal static partial class Program
 {
-    private static async Task<int> CodeCheck()
+    private static async Task<int> CodeCheck(Func<nint,TextPattern,Task>? workflow=null)
     {
         var executable=Environment.GetEnvironmentVariable("ASSISTANT_CODE_EXE");
         if (executable==null || !File.Exists(executable) || !Path.GetFileName(executable).Equals("Code.exe",StringComparison.OrdinalIgnoreCase))
@@ -49,6 +49,7 @@ internal static partial class Program
             }
             Check(handle!=0,"isolated VS Code document");
             await Task.Delay(2400);
+            if (workflow!=null) await ActivateDocument(handle);
             Check(Targets.Foreground==handle,"controlled document active");
             using var targets=new Targets();
             var focus=AutomationElement.FocusedElement;
@@ -81,6 +82,11 @@ internal static partial class Program
             await Task.Delay(220);
             var verified=await targets.CaptureAsync();
             Check(verified.Text=="code-sample" && verified.App=="Code" && Targets.Foreground==handle,"VS Code selection");
+            if (workflow!=null)
+            {
+                await workflow(handle,(TextPattern)provider);
+                return 0;
+            }
             var receipt=await targets.CommitAsync(verified,"code-result");
             Console.WriteLine(receipt.State+" "+receipt.Detail+" "+targets.LastMismatch);
             if (!receipt.Success)

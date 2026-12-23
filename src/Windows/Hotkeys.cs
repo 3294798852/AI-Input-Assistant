@@ -36,10 +36,9 @@ public sealed class Hotkeys : IDisposable
         if (registered.Remove(id)) PInvoke.UnregisterHotKey((HWND)source.Handle,id);
     }
 
-    public bool DigitAvailable(int digit)
+    public bool Available(uint key)
     {
-        uint key=(uint)('0'+digit);
-        if (registered.ContainsKey(Id(UserAction.DirectSnippet,digit))) return true;
+        if (registered.Values.Any(binding=>binding.Modifiers==3 && binding.Key==key)) return true;
         if (!PInvoke.RegisterHotKey((HWND)source.Handle,1,(HOT_KEY_MODIFIERS)3,key)) return false;
         PInvoke.UnregisterHotKey((HWND)source.Handle,1);
         return true;

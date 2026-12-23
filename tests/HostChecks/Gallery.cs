@@ -53,10 +53,9 @@ internal static partial class Program
             Console.WriteLine($"{name} {window.ActualWidth:F0} x {window.ActualHeight:F0}");
         }
 
-        using var targets = new Targets();
         if (Want("empty"))
         {
-            var empty = new DraftWindow(Target.NoTarget(""), targets, services, () => {});
+            var empty = new DraftWindow(services, () => {});
             Open(empty);
             await Snap(empty, "empty");
             if (args.Contains("--maximize")) await CheckMaximize(empty);
@@ -131,6 +130,29 @@ internal static partial class Program
             tape.Finish();
             bar.Close();
         }
+        if (Want("snippets"))
+        {
+            var phrases=new MemoryWindow(services,"",snippets:true);
+            Open(phrases);
+            Check(phrases.Kind.SelectedIndex==(int)MemoryKind.Snippet && phrases.InlineHint.IsChecked==true &&
+                phrases.Shortcut.SelectedIndex==0,"empty phrase manager starts a global entry");
+            phrases.EntryKey.Text="再见";
+            phrases.Meaning.Text="感谢你的时间，期待下次交流。";
+            Click(phrases.SaveButton);
+            await Until(()=>phrases.IsEnabled);
+            Check(phrases.List.Items.Count==1,"create phrase in manager");
+            await services.Book.Save(new Entry(Guid.NewGuid(),MemoryKind.Snippet,new(ScopeKind.Global,""),"通过")
+                {Value="已审阅，同意按此方案推进。"});
+            phrases.Query.Text="通过";
+            phrases.Query.Clear();
+            phrases.List.SelectedIndex=0;
+            phrases.Shortcut.SelectedIndex=8;
+            Click(phrases.SaveButton);
+            await Until(()=>phrases.IsEnabled);
+            Check(phrases.List.Items.Count==2 && services.Book.Snippets.Shortcuts[7].Key=="通过","edit dedicated shortcut");
+            await Snap(phrases,"snippets");
+            phrases.Close();
+        }
         if (!Want("new") && !Want("memory") && !Want("voice") && !Want("draft") && !Want("review")) return;
         var connection = new Connection(Guid.NewGuid(), server.Address + "/group/v1");
         var model = new ModelConfig(Guid.NewGuid(), "本机编辑", connection.Id, Protocol.Chat, "controlled") { AllowInput = true };
@@ -185,8 +207,8 @@ internal static partial class Program
         }
         if (Want("voice"))
         {
-            var voice = new DraftWindow(new Target(Guid.NewGuid(),"Notepad",Access.Caret),targets,services,()=>{},
-                "麻烦帮我确认一下，蓝途软件的新版本能按计划发布吗？");
+            var voice = new DraftWindow(services,()=>{});
+            voice.ReceiveBody("麻烦帮我确认一下，蓝途软件的新版本能按计划发布吗？");
             var tape = new AudioTape(new SpeechJob(server.Speech(Protocol.CustomSpeech), []));
             tape.Append(Services.Synthetic(tape.Rate));
             tape.Finish();
@@ -202,12 +224,13 @@ internal static partial class Program
         if (Want("draft"))
         {
             server.Example = (source, instruction, output);
-            var draft = new DraftWindow(new Target(Guid.NewGuid(),"Notepad",Access.Selection,source),targets,services,()=>{});
+            var draft = new DraftWindow(services,()=>{});
+            draft.Body.Text=source;
             Open(draft);
             draft.Instruction.Text = instruction;
             Click(draft.Generate);
             await Until(() => !draft.Busy);
-            Check(draft.Body.Text == output && draft.Alert.IsVisible && draft.Write.IsEnabled, "controlled revision · " + draft.Status.Text);
+            Check(draft.Body.Text == output && draft.Alert.IsVisible && draft.CopyButton.IsEnabled, "controlled revision · " + draft.Status.Text);
             if (compact) draft.Instruction.Text = "保留日期和版本号，\r\n补充一行提醒，\r\n写成简明的通知。";
             await Snap(draft, "draft");
             Click(draft.History);

@@ -50,7 +50,7 @@ public partial class App
         if (listening!=null) { StopListening(); return; }
         if (draft is not { Busy:false } editor) return;
         bool body=use==VoiceUse.DraftBody;
-        CaptureVoice(use,editor.HostApp,fromKey,async (text,turn)=>
+        CaptureVoice(use,"",fromKey,async (text,turn)=>
         {
             if (!editor.IsVisible || draft!=editor) return;
             if (!body) editor.Received(text,turn.TakeRecording());

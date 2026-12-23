@@ -22,6 +22,7 @@ internal partial class SettingsWindow : WorkspaceWindow
         CandidateKey.SelectedItem=prefs.FirstCandidateKey;
         ShowInputBar.IsChecked=prefs.ShowToolbar;
         Suggestions.IsChecked=prefs.SuggestSnippets;
+        TemporaryPaste.IsChecked=prefs.AllowTemporaryPaste;
         ToolbarApps.Text=string.Join(", ",prefs.HiddenToolbarApps);
         SuggestionApps.Text=string.Join(", ",prefs.NoSuggestionApps);
         Offline.IsChecked = prefs.Offline;
@@ -85,15 +86,26 @@ internal partial class SettingsWindow : WorkspaceWindow
         if (TermLearning.IsChecked==true) kinds.Add(MemoryKind.Term);
         if (StyleLearning.IsChecked==true) kinds.Add(MemoryKind.Style);
         if (FactLearning.IsChecked==true) kinds.Add(MemoryKind.Fact);
-        var next = before with { Offline = Offline.IsChecked == true,
+        var next = before with { Offline = Offline.IsChecked == true, InlineIntroduced=true,
             Learn = Learn.IsChecked==true, LearnKinds=kinds.ToArray(), ObserveCorrections=Observe.IsChecked==true,
             ShareMemory = Share.IsChecked == true,
             Device = Device.SelectedValue as string ?? before.Device, HoldToSpeak = Hold.IsChecked == true,
             CleanSpeech = Clean.IsChecked == true, Preview = Preview.IsChecked == true,
-            SnippetKey=(char)SnippetKey.SelectedItem, FirstCandidateKey=(int)CandidateKey.SelectedItem,
+            SnippetKey=SnippetKey.SelectedItem as char?, FirstCandidateKey=(int)CandidateKey.SelectedItem,
             ShowToolbar=ShowInputBar.IsChecked==true, SuggestSnippets=Suggestions.IsChecked==true,
+            AllowTemporaryPaste=TemporaryPaste.IsChecked==true,
             HiddenToolbarApps=Apps(ToolbarApps.Text), NoSuggestionApps=Apps(SuggestionApps.Text),
             EditKey = (char)EditKey.SelectedItem, SpeakKey = (char)SpeakKey.SelectedItem };
+        if (Application.Current is App app)
+        {
+            foreach (var key in new char?[]{next.EditKey,next.SpeakKey,next.SnippetKey})
+            {
+                if (key==null || key==before.EditKey || key==before.SpeakKey || key==before.SnippetKey ||
+                    app.ShortcutAvailable(key.Value)) continue;
+                SetStatus($"Ctrl+Alt+{key} 已被占用，请选择其他快捷键。");
+                return;
+            }
+        }
         try
         {
             await services.Settings.Save(before, next);

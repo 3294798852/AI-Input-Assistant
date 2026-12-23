@@ -25,6 +25,8 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         internal bool RichEdit { get; init; }
         internal bool DirectWrite => Native || RichEdit;
         internal bool Mirrored { get; init; }
+        internal int? Caption { get; init; }
+        internal bool SameDocument => Caption==null || Caption==FieldEvents.Caption(Top);
     }
 
     public Targets()
@@ -53,12 +55,13 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
     public Task<Target> CaptureAsync()
     {
         var origin=Focused();
+        int caption=FieldEvents.Caption(origin.top);
         return Run(() =>
         {
             current = null;
             try
             {
-                var value = Inspect();
+                var value = Inspect() with { Caption=caption };
                 if (origin.top!=value.Top || origin.field!=value.Focus || !SameFocus(value))
                     return Target.NoTarget("输入位置已变化，请重新选择。");
                 current = value.Target.Writable ? value : null;
@@ -109,7 +112,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
     private static bool SameFocus(Snapshot before)
     {
         var f = Focused();
-        return f.top == before.Top && f.field == before.Focus;
+        return f.top == before.Top && f.field == before.Focus && before.SameDocument;
     }
 
     public static nint Foreground => PInvoke.GetForegroundWindow();

@@ -30,6 +30,7 @@ internal sealed partial class InputController : IDisposable
     internal InputBar? Bar { get; private set; }
     internal InputField? Location { get; private set; }
     internal bool Busy => operation!=null;
+    internal string? LastInterruption { get; private set; }
     internal Func<nint,bool>? TestHost { get; set; }
 
     internal InputController(App app,Services services,Targets targets,Hotkeys keys)
@@ -47,6 +48,7 @@ internal sealed partial class InputController : IDisposable
     internal void Update()
     {
         limitedApp=null;
+        targets.AllowTemporaryPaste=services.Options.AllowTemporaryPaste;
         shortcuts=services.Book.Snippets;
         var direct=shortcuts.Shortcuts;
         for (int i=0;i<=9;i++)
@@ -82,7 +84,12 @@ internal sealed partial class InputController : IDisposable
             if (Location!=null && (focus.top!=Location.Top || focus.field!=Location.Focus ||
                                    (change&FieldChange.Context)!=0))
             {
-                if (Busy) Interrupt();
+                if (Busy)
+                {
+                    LastInterruption=focus.top!=Location.Top ? "window" :
+                        focus.field!=Location.Focus ? "control" : "document";
+                    Interrupt();
+                }
                 else CloseBar();
                 Location=null;
                 _=targets.ReleaseProbeAsync();
@@ -163,7 +170,7 @@ internal sealed partial class InputController : IDisposable
             if (entered>0) run=Math.Min(field.Tail.Length,run+entered);
             if (entered==0 && matches.Length==0) typed=false;
         }
-        if (app.HasNotice && (typed || moved && same)) app.ClearNotice();
+        if (app.HasNotice && (moved && same || typed && field.Advance is >0)) app.ClearNotice();
         if (app.HasNotice) { CloseBar(); return; }
         if (check && field.Tail.Length>0 && run>0 && (typed || !moved && matches.Length>0))
         {
@@ -192,7 +199,7 @@ internal sealed partial class InputController : IDisposable
             bar.Action(row,"改写","IconEdit",async ()=>await app.OnAction(UserAction.Edit,fromKey:false),
                 emphasis==Access.Selection ? "Primary":"Ghost",$"Ctrl+Alt+{prefs.EditKey}");
             bar.Action(row,"常用语","IconNote",async ()=>await app.OnAction(UserAction.Snippet,fromKey:false),
-                tip:$"Ctrl+Alt+{prefs.SnippetKey}");
+                tip:prefs.SnippetKey is char key ? $"Ctrl+Alt+{key}" : null);
         }
         Bar!.Reveal(field);
     }
@@ -218,15 +225,19 @@ internal sealed partial class InputController : IDisposable
         if (previous.IsVisible) previous.Close();
     }
 
-    private CancellationToken Begin()
+    private bool TryBegin(out CancellationToken token)
     {
         DiscardRecovery();
+        LastInterruption=null;
         operation=new CancellationTokenSource();
+        token=operation.Token;
         pending=FieldChange.None;
         run=0;
+        // Closing a WPF window can synchronously dispatch a focus event. If it
+        // cancels this operation, do not capture or select text in the new window.
         app.ClearNotice();
         CloseBar();
-        return operation.Token;
+        return !token.IsCancellationRequested;
     }
 
     internal void Cancel()
@@ -279,7 +290,7 @@ internal sealed partial class InputController : IDisposable
 
     internal async Task<Receipt> Undo()
     {
-        var token=Begin();
+        if (!TryBegin(out var token)) return new Receipt(Guid.Empty,WriteState.NotWritten,"已取消撤回。");
         writing=true;
         var result=await targets.UndoAsync(token);
         if (await FinishWrite(result,token)) app.ShowNotice(result.Detail,5);

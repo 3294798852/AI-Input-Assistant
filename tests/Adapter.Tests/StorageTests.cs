@@ -9,6 +9,48 @@ namespace InputAssistant.Adapter.Tests;
 public sealed class StorageTests
 {
     [TestMethod]
+    public async Task InlineMigrationKeepsLegacyChoicesAndReleasesCollidingShortcut()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"InputAssistant-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var store=new LocalStore(folder);
+            var settings=new Settings(store,new WindowsCredentials());
+            await settings.Load();
+            Assert.IsFalse(settings.Current.Preview);
+            Assert.IsTrue(settings.Current.InlineIntroduced);
+            var id=Guid.NewGuid();
+            await store.Write(new Change("settings",Guid.Empty,0,new
+                { Preview=true,EditKey='S',SpeakKey='D',Offline=true,Project="项目" }),
+                new Change("memory",id,0,new {Id=id,Kind=MemoryKind.Snippet,Key="旧名称",Value="  旧正文  ",
+                    Scope=new MemoryScope(ScopeKind.Global,"")}));
+            await settings.Load();
+            var old=settings.Current;
+            Assert.IsTrue(old.Preview && !old.InlineIntroduced && old.Offline);
+            Assert.AreEqual('S',old.EditKey);
+            Assert.IsNull(old.SnippetKey);
+            Assert.AreEqual("项目",old.Project);
+            var book=new MemoryBook(store);
+            await book.Load();
+            var phrase=book.Snippets.Active.Single();
+            Assert.AreEqual(id,phrase.Id);
+            Assert.AreEqual("  旧正文  ",phrase.Value);
+            Assert.IsTrue(phrase.SuggestInline);
+            Assert.IsNull(phrase.ShortcutDigit);
+            await Assert.ThrowsExactlyAsync<AssistantException>(()=>settings.Save(old,old with { SnippetKey='D' }));
+            await settings.Save(old,old with { SnippetKey='F',InlineIntroduced=true,Preview=false });
+            await settings.Load();
+            Assert.AreEqual('F',settings.Current.SnippetKey);
+            Assert.IsTrue(settings.Current.InlineIntroduced && !settings.Current.Preview && settings.Current.Offline);
+        }
+        finally
+        {
+            File.Delete(Path.Combine(folder,"workspace.db"));
+            Directory.Delete(folder);
+        }
+    }
+
+    [TestMethod]
     public async Task B01B09D03D05ProtectedRestartTransactionAndKeyScope()
     {
         string folder = Path.Combine(Path.GetTempPath(),"InputAssistant-"+Guid.NewGuid().ToString("N"));

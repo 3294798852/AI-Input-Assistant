@@ -9,7 +9,7 @@ namespace InputAssistant.HostChecks;
 
 internal static partial class Program
 {
-    private static Button BarAction(InputBar bar,string text)
+    private static Button BarAction(System.Windows.Window bar,string text)
     {
         static IEnumerable<Button> Find(System.Windows.DependencyObject obj)
         {
@@ -24,7 +24,7 @@ internal static partial class Program
         Until(()=>app.Controller.Bar is {IsVisible:true} bar && bar.Mode==mode,
             ()=>$"expected {mode}, bar {app.Controller.Bar?.Mode}, access {app.Controller.Location?.Access}, "+
                 $"offset {app.Controller.Location?.Position}, tail length {app.Controller.Location?.Tail.Length}, "+
-                $"notice {app.HasNotice}, active {app.Controller.Busy}");
+                $"notice {app.HasNotice}, active {app.Controller.Busy}, interrupted {app.Controller.LastInterruption}");
 
     private static async Task Inline(App app,Services services,Forms.TextBox edit)
     {

@@ -35,31 +35,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="Switch" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-            <Setter Property="Margin" Value="0,11"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
-                        <DockPanel Background="Transparent">
-                            <Border DockPanel.Dock="Right" x:Name="Track" Width="40" Height="22" CornerRadius="11" Background="#A5A8BA"
-                                    VerticalAlignment="Center" Margin="18,0,0,0" Padding="3">
-                                <Ellipse x:Name="Knob" Width="16" Height="16" Fill="White" HorizontalAlignment="Left"/>
-                            </Border>
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Background" Value="#878BA4"/></Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent}"/>
-                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Track" Property="Opacity" Value=".7"/></Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".52"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </Window.Resources>
     <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="194"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -90,9 +65,9 @@
                             <TextBlock Text="快捷键" Style="{StaticResource SectionTitle}" Margin="0,12,0,10"/>
                             <Border Background="{StaticResource Paper}" CornerRadius="10" Padding="14,12">
                                 <WrapPanel>
-                                    <TextBlock Text="编辑" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Text="改写" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                     <TextBlock Text="Ctrl + Alt +" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
-                                    <ComboBox x:Name="EditKey" Width="65" Margin="6,0,28,0" AutomationProperties.Name="编辑快捷键"/>
+                                    <ComboBox x:Name="EditKey" Width="65" Margin="6,0,28,0" AutomationProperties.Name="改写快捷键"/>
                                     <TextBlock Text="听写" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                     <TextBlock Text="Ctrl + Alt +" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
                                     <ComboBox x:Name="SpeakKey" Width="65" Margin="6,0,24,0" AutomationProperties.Name="听写快捷键"/>
@@ -135,6 +110,8 @@
                             </Border>
                             <CheckBox x:Name="Offline" Style="{StaticResource Switch}" Content="仅用本机模型文件，停用 API"
                                       ToolTip="禁用所有 API 和已有本机服务。"/>
+                            <CheckBox x:Name="TemporaryPaste" Style="{StaticResource Switch}" Content="允许用剪贴板临时粘贴（历史或同步可能留痕）"
+                                      ToolTip="网页等控件写入多行时需要。只临时替换能还原的纯文本剪贴板，优先保留新复制的内容。"/>
                             <StackPanel x:Name="PrivacyOptions">
                                 <CheckBox x:Name="Share" Style="{StaticResource Switch}" Content="向模型附加已授权的记忆"
                                           ToolTip="每条记忆和对应方案还需分别授权。"/>

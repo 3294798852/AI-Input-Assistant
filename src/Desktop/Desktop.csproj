@@ -8,7 +8,7 @@
     <OutputType>WinExe</OutputType>
     <Product>AI 输入助手</Product>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>0.1.0-preview.4</Version>
+    <Version>0.1.0-preview.5</Version>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <PublishSingleFile>true</PublishSingleFile>
     <ImplicitUsings>disable</ImplicitUsings>

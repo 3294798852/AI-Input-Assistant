@@ -51,7 +51,7 @@ internal sealed partial class InputController
 
     internal async Task Dictate(bool fromKey)
     {
-        var token=Begin();
+        if (!TryBegin(out var token)) return;
         var active=await Bind(UserAction.Dictate,token);
         if (active==null) return;
         void Record(bool hold)
@@ -217,7 +217,7 @@ internal sealed partial class InputController
             if (recovered==null) return;
             if (Location?.Access!=Access.Caret) { app.Notify("请先单击要插入的位置。"); return; }
             string text=recovered;
-            var token=Begin();
+            if (!TryBegin(out var token)) return;
             transcript=text;
             var active=await Bind(UserAction.Dictate,token);
             if (active==null) return;

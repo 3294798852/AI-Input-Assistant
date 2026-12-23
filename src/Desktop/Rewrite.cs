@@ -11,7 +11,7 @@ internal sealed partial class InputController
 
     internal async Task Edit(bool again=false,Guid? proof=null)
     {
-        var token=Begin();
+        if (!TryBegin(out var token)) return;
         var selected=again ? await targets.SelectLastAsync() : null;
         if (token.IsCancellationRequested) return;
         var active=await Bind(UserAction.Edit,token,selected,proof);

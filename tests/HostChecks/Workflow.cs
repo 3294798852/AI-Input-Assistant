@@ -43,6 +43,19 @@ internal static partial class Program
                     { AllowInput=true, AllowTranscript=true };
                 var before = services.Options;
                 await services.Settings.Save(before, before.SaveModel(model,c));
+                if (args.Contains("--code-editor"))
+                {
+                    controlled.Example=("code-sample","把code-sample改为code-result","code-result");
+                    status=await CodeCheck((handle,provider)=>ExerciseEditor(app,services,controlled,input,
+                        "scope-A "," scope-B",()=>provider.DocumentRange.GetText(96).TrimEnd('\r','\n'),h=>h==handle));
+                    return;
+                }
+                if (args.Contains("--word") || args.Contains("--note"))
+                {
+                    await DocumentWorkflow(app,services,controlled,input,args.Contains("--word"));
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--body"))
                 {
                     var speech = controlled.Speech(Protocol.CustomSpeech);
@@ -58,7 +71,7 @@ internal static partial class Program
                         System.Windows.Input.Keyboard.FocusedElement, "直接输入中文");
                     System.Windows.Input.TextCompositionManager.StartComposition(typing);
                     Check(panel.Body.Text == "直接输入中文" && panel.Body.IsKeyboardFocused && panel.Instruction.IsVisible &&
-                          panel.CopyButton.IsVisible && !panel.Write.IsVisible && !panel.InputActions.IsVisible,
+                          panel.CopyButton.IsVisible && !panel.InputActions.IsVisible,
                         "Chinese composition fills the body and keeps focus");
                     panel.Body.Clear();
                     Check(panel.Body.IsKeyboardFocused && panel.Dictate.IsVisible && !panel.CopyButton.IsVisible,
@@ -70,7 +83,7 @@ internal static partial class Program
                     await Until(() => !panel.Busy);
                     Check(panel.Body.Text == Controlled.Phrase && panel.Instruction.Text == "" && controlled.ChatCount == 0,
                         "standalone dictation fills the body only");
-                    Check(panel.Replay.IsVisible && panel.CopyButton.IsVisible && !panel.Write.IsVisible && !panel.Dictate.IsVisible,
+                    Check(panel.Replay.IsVisible && panel.CopyButton.IsVisible && !panel.Dictate.IsVisible,
                         "preview and replay without an external target");
                     status = 0;
                     return;
@@ -121,8 +134,9 @@ internal static partial class Program
                     app.Controller.Refresh();
                     if (args.Contains("--inline"))
                     {
+                        bool lines=args.Contains("--lines");
                         await services.Book.Save(new Entry(Guid.NewGuid(),MemoryKind.Snippet,
-                            new(ScopeKind.Global,""),"通过") { Value="已审阅，同意。" });
+                            new(ScopeKind.Global,""),"通过") { Value=lines ? "已审阅，\r\n同意。" : "已审阅，同意。" });
                         using var probe=new FieldEvents();
                         FieldChange changes=FieldChange.None;
                         probe.Changed+=change=>changes|=change;
@@ -131,9 +145,16 @@ internal static partial class Program
                         try { await BarReady(app,"常用语候选"); }
                         finally { Console.WriteLine("Web events "+changes); }
                         await app.OnAction(UserAction.AcceptSnippet);
-                        Console.WriteLine("Fill "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message);
-                        await app.Last(true);
-                        Console.WriteLine("Undo "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message);
+                        string? notice=app.Windows.OfType<Notice>().FirstOrDefault()?.Message;
+                        Console.WriteLine("Fill "+notice);
+                        if (lines)
+                            Check(notice?.Contains(args.Contains("--single") ? "单行" : "临时粘贴")==true,
+                                "multi-line refused before selection");
+                        else
+                        {
+                            await app.Last(true);
+                            Console.WriteLine("Undo "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message);
+                        }
                         status=0;
                         return;
                     }
@@ -149,7 +170,7 @@ internal static partial class Program
                         status=0;
                         return;
                     }
-                    await KeyboardEdit(app,controlled.Example.Instruction,enter:true);
+                    await KeyboardEdit(app,controlled.Example.Instruction,enter:true,button:true);
                     await Until(()=>!app.Controller.Busy,()=>Describe(app));
                     Console.WriteLine("Edit "+Describe(app));
                     await app.Last(true);
@@ -159,11 +180,28 @@ internal static partial class Program
                 form.Show();
                 form.Activate();
                 edit.Focus();
-                edit.Select(3,scope.Length);
                 await Until(() => Targets.Foreground == form.Handle && edit.Focused, () =>
                     $"test host={form.Handle:X}, foreground={Targets.Foreground:X}, edit focused={edit.Focused}");
+                edit.Select(3,scope.Length);
                 app.Controller.TestHost=h=>h==form.Handle;
                 app.Controller.Refresh();
+                if (args.Contains("--begin"))
+                {
+                    await BarReady(app,"快捷输入");
+                    // Closing a popup dispatches window messages before Close returns.
+                    // Reproduce the focus handler cancelling the pending operation there.
+                    app.Controller.Bar!.Closing+=(_,_)=>app.Controller.Cancel();
+                    await app.OnAction(UserAction.Edit);
+                    Check(!app.Controller.Busy && controlled.ChatCount==0 && edit.Text==original,
+                        "cancellation during toolbar close leaves no pending operation");
+                    await BarReady(app,"快捷输入");
+                    var request=await StartEdit(app,true);
+                    Click(BarAction(request,"×"));
+                    await Until(()=>!app.Controller.Busy && edit.Focused);
+                    Check(edit.SelectedText==scope,"next toolbar action still owns the correct selection");
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--sequence"))
                 {
                     await Sequence(app,services,controlled,input,edit,args.Contains("--views"));

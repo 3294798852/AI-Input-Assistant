@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace InputAssistant.Windows;
 
@@ -14,6 +15,7 @@ public sealed class FieldEvents : IDisposable
     private nint events;
     private uint process;
     private nint top, focus;
+    private int caption;
     public event Action<FieldChange>? Changed;
 
     public FieldEvents()
@@ -26,6 +28,7 @@ public sealed class FieldEvents : IDisposable
     public void Follow()
     {
         (top,focus,uint pid)=Targets.Focused();
+        caption=Caption(top);
         if (pid==process) return;
         if (events!=0) UnhookWinEvent(events);
         process=pid;
@@ -56,17 +59,36 @@ public sealed class FieldEvents : IDisposable
             return;
         }
         if (window!=focus && window!=top) return;
+        if (type==0x800C && window==top && obj==0)
+        {
+            var next=Caption(top);
+            if (next!=caption) Changed?.Invoke(FieldChange.Context);
+            caption=next;
+            return;
+        }
         var what=type switch
         {
             0x800E => FieldChange.Text,
             0x8014 => FieldChange.Selection,
             0x800B when obj==-8 => FieldChange.Selection,
             0x800B when obj==0 => FieldChange.Layout,
-            0x800C when window==top && obj==0 => FieldChange.Context,
             _ => FieldChange.None
         };
         if (what!=FieldChange.None) Changed?.Invoke(what);
     }
+
+    // Dirty markers are a result of writing, not a switch to another document.
+    // Retain only a local comparison value, never the window title.
+    internal static int Caption(nint top)
+    {
+        if (top==0) return 0;
+        var value=new StringBuilder(GetWindowTextLengthW(top)+1);
+        GetWindowTextW(top,value,value.Capacity);
+        return value.ToString().TrimStart('*','●','•',' ').GetHashCode(StringComparison.Ordinal);
+    }
+
+    [DllImport("user32.dll")] private static extern int GetWindowTextLengthW(nint window);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetWindowTextW(nint window,StringBuilder text,int size);
 
     public void Dispose()
     {

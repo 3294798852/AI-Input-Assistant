@@ -12,8 +12,10 @@ parser.add_argument('--channel', default='chrome')
 parser.add_argument('--commit', action='store_true')
 parser.add_argument('--suffix', action='store_true')
 parser.add_argument('--inline', action='store_true')
+parser.add_argument('--lines', action='store_true', help='probe multi-line eligibility without clipboard access')
 parser.add_argument('--field')
 parser.add_argument('--workflow', action='store_true')
+parser.add_argument('--action', choices=['dictate','edit'], help='exercise one workflow in the selected field')
 parser.add_argument('--collapsed', action='store_true', help='diagnose HTML whitespace normalization')
 args = parser.parse_args()
 host = Path(__file__).parent / 'bin' / args.configuration / 'net10.0-windows' / 'InputAssistant.HostChecks.dll'
@@ -47,7 +49,11 @@ with sync_playwright() as pw:
         if args.inline:
             for control in ['textarea','[contenteditable]','#first']:
                 if args.field and args.field!=control: continue
-                with subprocess.Popen(['dotnet', str(host), '--workflow', '--tray', '--web', '--inline'],
+                cmd=['dotnet', str(host), '--workflow', '--tray', '--web', '--inline']
+                if args.lines:
+                    cmd.append('--lines')
+                    if control=='#first': cmd.append('--single')
+                with subprocess.Popen(cmd,
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                         creationflags=subprocess.CREATE_NO_WINDOW) as probe:
                     assert probe.stdout.readline().strip()==b'READY'
@@ -71,10 +77,18 @@ with sync_playwright() as pw:
                         raise RuntimeError("Controlled name selection failed")
                     states,sent=page.evaluate('[states,sent]')
                     print("Observed",states,"Enter",sent)
-                    assert states.count("蓝图和蓝图已审阅，同意。")==1 and states[-1]=="蓝图和蓝图通过" and sent==0
+                    if args.lines:
+                        assert states==["蓝图和蓝图通过"] and sent==0
+                        assert item.evaluate('e=>e.selectionStart===7 && e.selectionEnd===7 ||'
+                                             'e.isContentEditable && getSelection().isCollapsed && getSelection().anchorOffset===7')
+                    else:
+                        assert states.count("蓝图和蓝图已审阅，同意。")==1 and states[-1]=="蓝图和蓝图通过" and sent==0
             raise SystemExit(0)
         if args.workflow:
-            for control, voice in [('textarea', False), ('[contenteditable]', True)]:
+            scenarios = [('textarea', False), ('[contenteditable]', True)]
+            if args.action:
+                scenarios = [(c, args.action=='dictate') for c in ['#first','textarea','[contenteditable]']]
+            for control, voice in scenarios:
                 if args.field and args.field != control:
                     continue
                 cmd = ['dotnet',str(host),'--workflow','--tray','--web']+(['--voice'] if voice else [])
@@ -88,21 +102,25 @@ with sync_playwright() as pw:
                 scope = "项目暂定周二交付 v2.1。"
                 before = "聊天草稿 " if voice else "前文 " + scope + " 尾段"
                 after = before + "这是一张城市发展的蓝图。" if voice else before.replace('周二', '周四')
+                siblings = """e=>Array.from(document.querySelectorAll('input,textarea,[contenteditable]'))
+                    .filter(x=>x!==e).map(x=>x.value??x.textContent)"""
+                untouched=item.evaluate(siblings)
                 page.bring_to_front()
                 item.click()
-                item.evaluate('''(e, before) => {
-                    if(e.setSelectionRange) { e.value=before; e.setSelectionRange(3, before.length-3); }
+                item.evaluate('''(e, [before, voice]) => {
+                    const left=voice ? before.length : 3, right=voice ? before.length : before.length-3;
+                    if(e.setSelectionRange) { e.value=before; e.setSelectionRange(left,right); }
                     else {
                         e.textContent=before;
-                        getSelection().setBaseAndExtent(e.firstChild,before.length,e.firstChild,before.length);
+                        getSelection().setBaseAndExtent(e.firstChild,left,e.firstChild,right);
                     }
                     window.samples=[];
                     window.sent=0;
                     e.onkeydown=event=>{if(event.key==='Enter') window.sent++};
                     e.oninput=()=>samples.push(e.value??e.textContent)
-                }''', before)
-                page.wait_for_function("()=>document.hasFocus()", timeout=2500)
+                }''', [before,voice])
                 activate_host()
+                page.wait_for_function("()=>document.hasFocus()", timeout=2500)
                 out,err=probe.communicate(b"start\n", timeout=25)
                 print(control, out.decode(locale.getencoding(),'replace'),err.decode(locale.getencoding(),'replace'), flush=True)
                 if probe.returncode:
@@ -115,7 +133,7 @@ with sync_playwright() as pw:
                         print("LIMITATION: HTML white-space:normal collapses an invisible trailing space.")
                         continue
                 assert states.count(after)==1 and states[-1]==before and sent==0
-                assert page.locator("input").evaluate_all("xs=>xs.every(e=>e.value==='蓝图和蓝图')")
+                assert item.evaluate(siblings)==untouched
             raise SystemExit(0)
         for field in ['#first', '#second', 'textarea', '[contenteditable]']:
             if args.field and args.field!=field:

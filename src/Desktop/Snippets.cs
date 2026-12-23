@@ -55,7 +55,7 @@ internal sealed partial class InputController
             chosen=hit.Choices[slot];
         }
         if (action==UserAction.DirectSnippet && !services.Book.Snippets.Shortcuts.TryGetValue(slot,out chosen)) return;
-        var token=Begin();
+        if (!TryBegin(out var token)) return;
         if (chosen!=null && hit!=null && hit.Choices.Contains(chosen))
         {
             await Fill(null,chosen,hit,token);
@@ -104,7 +104,7 @@ internal sealed partial class InputController
         CloseBar();
         if (hit!=null && hit.Choices.Contains(item))
         {
-            target=await targets.SelectSuffixAsync(hit.Field,hit.Typed);
+            target=await targets.SelectSuffixAsync(hit.Field,hit.Typed,item.Value);
             if (token.IsCancellationRequested) return;
             if (!target.Writable) { Fail(target.Hint); return; }
         }
