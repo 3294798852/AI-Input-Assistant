@@ -1,6 +1,6 @@
 # Windows AI 输入助手开发目标
 
-**状态　原位输入目标已启用 · R0–R10 本机试用版已交付 · R11 选区翻译开发中 · 待真实模型联调**　以 `3425614` [原位输入重构方案第三版](docs/12-原位输入重构方案.md)为基线。[原设计](docs/01-产品与交互.md) · [P0–P7](docs/06-开发计划.md) · [验收](docs/07-验收与决策.md) · [模型接入](docs/08-模型后端接入.md)
+**状态　原位输入目标已启用 · R0–R11 本机试用版已交付 · 待真实模型联调**　以 `3425614` [原位输入重构方案第三版](docs/12-原位输入重构方案.md)为基线。[原设计](docs/01-产品与交互.md) · [P0–P7](docs/06-开发计划.md) · [验收](docs/07-验收与决策.md) · [模型接入](docs/08-模型后端接入.md)
 
 **交付条件**　打开原应用就能经热键和鼠标操作。对同一输入框验证“听写 → 选区改写 → 选区翻译 → 打短名选用 → 撤回”，不依赖主窗口，不代发。记录各控件已测组合与限制。语音与文本推理继续使用受控服务和合成数据。
 
@@ -202,3 +202,4 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 - **界面与按键**　[普通浮条](docs/images/preview.11/toolbar-dark.png)、[极简浮条](docs/images/preview.11/icons-small.png)和[外观预览](docs/images/preview.11/appearance.png)沿用 Fluent System Icons 1.1.347 的 translate 矢量图。`--toolbar --views` 验证四个动作的顺序、三档尺寸、明暗色、空选区提示和恢复已打开的设置页。最初试用的 Ctrl+Alt+T 在此机被占用，Win32 返回 1409。改用 [Ctrl+Alt+Y](docs/images/preview.11/input.png) 后实键触发与配置冲突分别用 `--translation` 和 `InlineMigrationKeepsLegacyChoicesAndReleasesCollidingShortcut` 检查。
 - **设置与接收方**　`--gallery --frame --only=translation,input,appearance` 和浅色翻译页检查了[当前文字模型](docs/images/preview.11/translation.png)、[独立 API](docs/images/preview.11/translation-api.png)、隐藏无关字段、语言和要求保存重载。`--profiles` 用表单中的未保存要求和默认自定义字段试译固定例句，不更换活动方案。配置步骤和 JSON 示例见[试用指南](docs/09-试用指南.md#设置翻译)。
 - **原位验收**　`tests/HostChecks` 的 `--workflow --tray --translation` 在真实 Edit 上点浮条、发送已注册的 Ctrl+Alt+Y，核对前后文、原文撤回、版本号变更需确认、取消、选区移动及 API 报错不重试或改投。`--sequence` 串联四个动作并撤回短名替换。另以 `--translation --word`、`--translation --note` 和 `browser.py --workflow --action translate`（另加 `--group --field "[contenteditable]"`）验证临时文档和隔离网页，结果见[当前兼容范围](#当前兼容范围)。
+- **发布包**　`8884142`，`artifacts/AI-Input-Assistant-0.1.0-preview.11-win-x64.zip`（97,739,200 字节）。解压后 46 个文件，含项目许可和 12 份组件许可文件。移除 SDK 搜索路径后 `--smoke` 返回 0。旧版通过托盘退出，新版常驻，重复启动只打开一个设置窗口。确认文字模型尚未启用后，在独立进程的临时输入框分别点击正式包“翻译”和按 Ctrl+Alt+Y，两次经提示“设置”打开同一翻译页，原选区保留，前台窗口可交互。此机当时的托盘显示 D、Y 已注册，E、S 被占用，未改用户已有按键。
