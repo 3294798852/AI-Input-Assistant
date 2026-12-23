@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
+using static InputAssistant.Windows.FieldEvents;
 using System.Windows.Threading;
 using InputAssistant.Core;
 using Windows.Win32;
@@ -108,9 +108,5 @@ public sealed partial class Targets
             if (subscription!=0) UnhookWinEvent(subscription);
             subscription=0;
         }
-        private delegate void WinEvent(nint hook,uint evt,nint window,int obj,int child,uint tid,uint time);
-        [DllImport("user32.dll")] private static extern nint SetWinEventHook(uint min,uint max,nint module,
-            WinEvent handler,uint pid,uint tid,uint flags);
-        [DllImport("user32.dll")] private static extern bool UnhookWinEvent(nint hook);
     }
 }

@@ -183,53 +183,59 @@ public sealed partial class Targets
             if (now.Identity != entry.After.Identity || now.Target.Access != Access.Caret ||
                 now.Start != entry.After.Start || now.Left != entry.After.Left || now.Right != entry.After.Right)
                 return missing;
-            if (now.Native)
-            {
-                if (NativeSpan(now.Focus, entry.Start, entry.Written.Length) != entry.Written) return missing;
-                Message(now.Focus, 0xB1, (nuint)entry.Start, entry.Start + entry.Written.Length);
-            }
-            else
-            {
-                var range = RangeBehind(now.Range!, Normalize(entry.Written));
-                if (range == null || !range.Compare(entry.WrittenRange!))
-                    return Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
-                if (now.Mirrored)
-                {
-                    if (entry.Written.Any(char.IsControl) || Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12)
-                        || Hotkeys.IsDown(0x10) || !SameFocus(now)) return missing;
-                    // The UIA selection on an EditContext mirror does not change the editor's document.
-                    // Use actual cursor movement and re-read both endpoints before requesting a write.
-                    int count = new StringInfo(entry.Written).LengthInTextElements;
-                    var keys = new Input[count*2+2];
-                    keys[0] = new Input {Type=1,Key=0x10};
-                    for (int i=0;i<count;i++)
-                    {
-                        keys[1+i*2] = new Input {Type=1,Key=0x25,Flags=1};
-                        keys[2+i*2] = new Input {Type=1,Key=0x25,Flags=3};
-                    }
-                    keys[^1] = new Input {Type=1,Key=0x10,Flags=2};
-                    if (SendInput((uint)keys.Length,keys,Marshal.SizeOf<Input>())!=keys.Length) return missing;
-                }
-                else range.Select();
-            }
-            var watch = Stopwatch.StartNew();
-            var selected = Inspect();
-            // Browser accessibility trees publish a programmatic selection asynchronously.
-            while (!now.Native && selected.Identity == now.Identity &&
-                   (selected.Target.Access == Access.Caret || now.Mirrored && selected.Target.Text.Length<entry.Written.Length) &&
-                   watch.ElapsedMilliseconds < 400)
-            {
-                Thread.Sleep(16);
-                selected = Inspect();
-            }
-            if (selected.Identity != now.Identity || Normalize(selected.Target.Text) != Normalize(entry.Written) ||
-                (now.Native ? selected.Start != entry.Start : !selected.Range!.Compare(entry.WrittenRange!)))
-                return Target.NoTarget("原应用没有选中刚才的文字，请重新选择。");
-            current = selected;
-            last = null;
-            return selected.Target;
+            return SelectRange(now,entry.Start,entry.Written,entry.WrittenRange,missing);
         }
         catch (Exception e) when (IsHostError(e)) { return missing; }
+    }
+
+    private Target SelectRange(Snapshot now,int start,string text,TextPatternRange? originalRange,Target missing)
+    {
+        if (!SameFocus(now)) return missing;
+        if (now.Native)
+        {
+            if (NativeSpan(now.Focus, start, text.Length) != text) return missing;
+            Message(now.Focus, 0xB1, (nuint)start, start + text.Length);
+        }
+        else
+        {
+            var range = RangeBehind(now.Range!, Normalize(text));
+            if (range == null || !range.Compare(originalRange!))
+                return Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
+            if (now.Mirrored)
+            {
+                if (text.Any(char.IsControl) || Hotkeys.IsDown(0x11) || Hotkeys.IsDown(0x12)
+                    || Hotkeys.IsDown(0x10) || !SameFocus(now)) return missing;
+                // The UIA selection on an EditContext mirror does not change the editor's document.
+                // Use actual cursor movement and re-read both endpoints before requesting a write.
+                int count = new StringInfo(text).LengthInTextElements;
+                var keys = new Input[count*2+2];
+                keys[0] = new Input {Type=1,Key=0x10};
+                for (int i=0;i<count;i++)
+                {
+                    keys[1+i*2] = new Input {Type=1,Key=0x25,Flags=1};
+                    keys[2+i*2] = new Input {Type=1,Key=0x25,Flags=3};
+                }
+                keys[^1] = new Input {Type=1,Key=0x10,Flags=2};
+                if (SendInput((uint)keys.Length,keys,Marshal.SizeOf<Input>())!=keys.Length) return missing;
+            }
+            else range.Select();
+        }
+        var watch = Stopwatch.StartNew();
+        var selected = Inspect();
+        // Browser accessibility trees publish a programmatic selection asynchronously.
+        while (!now.Native && selected.Identity == now.Identity &&
+               (selected.Target.Access == Access.Caret || now.Mirrored && selected.Target.Text.Length<text.Length) &&
+               watch.ElapsedMilliseconds < 400)
+        {
+            Thread.Sleep(16);
+            selected = Inspect();
+        }
+        if (selected.Identity != now.Identity || Normalize(selected.Target.Text) != Normalize(text) ||
+            (now.Native ? selected.Start != start : !selected.Range!.Compare(originalRange!)))
+            return Target.NoTarget("原应用没有选中刚才的文字，请重新选择。");
+        current = selected;
+        last = null;
+        return selected.Target;
     }
 
     public Task<Receipt> UndoAsync(CancellationToken cancellation = default) => Run(() =>

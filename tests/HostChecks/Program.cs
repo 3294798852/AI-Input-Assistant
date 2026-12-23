@@ -20,7 +20,7 @@ internal static partial class Program
         if (args.Contains("--workflow")) return Workflow(args);
         if (args.Contains("--isolated-clipboard")) return CheckClipboard();
         if (args.Length != 0 && args[0] == "probe")
-            return Probe(args.Contains("commit")).GetAwaiter().GetResult();
+            return Probe(args.Contains("commit"),args.Contains("suffix")).GetAwaiter().GetResult();
         Forms.Application.EnableVisualStyles();
         using var host = new Forms.Form { Text = "InputAssistant / 临时测试编辑器", Width = 560, Height = 270,
             StartPosition = Forms.FormStartPosition.CenterScreen };
@@ -59,6 +59,32 @@ internal static partial class Program
                 secret.Focus();
                 var restricted = await targets.CaptureAsync();
                 Check(restricted.Access == Access.Forbidden && restricted.Text == "", "W08 password", restricted);
+                if (args.Contains("--suffix"))
+                {
+                    Check(await targets.ProbeAsync(_=>2)==null,"R0 password probe refused");
+                    edit.Focus();
+                    edit.Select(6,0);
+                    var here = await targets.ProbeAsync(_=>2);
+                    Check(here is {Tail:"蓝图", Position:6} && !here.Bounds.IsEmpty,
+                        $"R0 bounded tail (length={here?.Tail.Length}, position={here?.Position})");
+                    edit.Select(2,0);
+                    Check(!(await targets.SelectSuffixAsync(here!,"蓝图")).Writable,"R0 moved to identical word");
+                    edit.Select(6,0);
+                    var freshField = await targets.ProbeAsync(_=>2);
+                    var selection = await targets.SelectSuffixAsync(freshField!,"蓝图");
+                    Check(selection.Text=="蓝图" && (await targets.CommitAsync(selection,"已通过")).Success &&
+                        edit.Text=="蓝图🧭已通过 Done","R0 replace only second word");
+                    await targets.ProbeAsync();
+                    Check((await targets.UndoAsync()).Success && edit.Text==neighbor.Text,"R0 probe keeps undo");
+                    using var events = new FieldEvents();
+                    var changed=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    events.Changed+=reason=>{ if (reason.HasFlag(FieldChange.Text)) changed.TrySetResult(); };
+                    edit.SelectedText="新";
+                    await changed.Task.WaitAsync(TimeSpan.FromSeconds(2));
+                    Check((await targets.ProbeAsync(_=>2))?.Tail=="图新","R0 observe a committed edit");
+                    code=0;
+                    return;
+                }
                 edit.Focus();
                 edit.Select(4,0);
                 var caret = await targets.CaptureAsync();
@@ -137,7 +163,7 @@ internal static partial class Program
         }
     }
 
-    private static async Task<int> Probe(bool write)
+    private static async Task<int> Probe(bool write,bool suffix)
     {
         using var targets = new Targets();
         var title = new System.Text.StringBuilder(128);
@@ -153,7 +179,14 @@ internal static partial class Program
                 target = Target.NoTarget("waiting");
                 continue;
             }
-            target = await targets.CaptureAsync();
+            if (suffix)
+            {
+                var here=await targets.ProbeAsync(_=>2);
+                if (here is { Tail:"蓝图", App:"chrome" or "msedge" })
+                    target=await targets.SelectSuffixAsync(here,"蓝图");
+                else target=Target.NoTarget($"probe {here?.Access} length={here?.Tail.Length}");
+            }
+            else target = await targets.CaptureAsync();
             if (target.Access == Access.Selection) break;
             await Task.Delay(50);
         } while (DateTime.UtcNow < stop);

@@ -65,9 +65,10 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         }
     });
 
-    private static bool IsHostError(Exception e) =>
+    internal static bool IsHostError(Exception e) =>
         e is InvalidOperationException or COMException or ElementNotAvailableException or
-            UnauthorizedAccessException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception;
+            UnauthorizedAccessException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception
+            or NotSupportedException;
 
     public Task<bool> IsCurrentAsync(Target target) => Run(() => Matches(target));
     internal string? LastMismatch { get; private set; }
@@ -90,7 +91,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         catch (Exception e) when (IsHostError(e)) { return Mismatch(e.GetType().Name); }
     }
 
-    private static (nint top, nint field, uint pid) Focused()
+    internal static (nint top, nint field, uint pid) Focused()
     {
         var top = PInvoke.GetForegroundWindow();
         var tid = PInvoke.GetWindowThreadProcessId(top, out uint pid);
@@ -107,7 +108,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
 
     public static nint Foreground => PInvoke.GetForegroundWindow();
 
-    private static Snapshot Inspect()
+    private static Snapshot Inspect(Probe? probe = null)
     {
         var (top, handle, pid) = Focused();
         var id = Guid.NewGuid();
@@ -115,6 +116,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
             return new(Target.NoTarget("请先聚焦文字输入框。"), top, handle, "", -1, "", "");
         using var process = Process.GetProcessById((int)pid);
         string app = process.ProcessName;
+        int limit = probe?.Limit(app) ?? 0;
         Snapshot Deny(string hint, Access mode = Access.Unavailable) =>
             new(new Target(id, app, mode, Hint: hint), top, handle, "", -1, "", "");
         if (app is "WindowsTerminal" or "conhost" or "LogonUI" or "CredentialUIBroker" or "Consent" ||
@@ -133,6 +135,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
             if ((style & 0x800) != 0 || !PInvoke.IsWindowEnabled((HWND)handle))
                 return Deny("输入框只读。", Access.ReadOnly);
             if (Composing(handle, true)) return Deny("请先完成输入法选词。", Access.Forbidden);
+            if (probe != null) return InspectNativeCaret(probe, top, handle, identity, app, id, limit);
             return ReadNative(top, handle, identity, app, id);
         }
 
@@ -152,11 +155,20 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         var range = ranges[0];
         if (range.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is true)
             return Deny("输入框只读。", Access.ReadOnly);
+        identity += ":" + string.Join('.', element.GetRuntimeId());
+        if (probe != null)
+        {
+            bool empty = range.CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.End) == 0;
+            probe.Bounds = element.Current.BoundingRectangle;
+            probe.Caret = RectangleAt(range, empty);
+            string suffix = empty && limit > 0 ? Tail(range, limit) : "";
+            return new(new Target(id, app, empty ? Access.Caret : Access.Selection), top, handle, identity,
+                -1, suffix, "", range.Clone());
+        }
         string selected = range.GetText(-1);
         var left = Side(range, true);
         var right = Side(range, false);
         if (Focused() != (top, handle, pid)) return Deny("输入位置已变化。");
-        identity += ":" + string.Join('.', element.GetRuntimeId());
         return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected,
             app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : "",PreviewOnly:true),
             top, handle, identity, -1, left, right, range.Clone())

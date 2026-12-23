@@ -10,11 +10,27 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--configuration', default='Debug')
 parser.add_argument('--channel', default='chrome')
 parser.add_argument('--commit', action='store_true')
+parser.add_argument('--suffix', action='store_true')
 parser.add_argument('--field')
 parser.add_argument('--workflow', action='store_true')
 parser.add_argument('--collapsed', action='store_true', help='diagnose HTML whitespace normalization')
 args = parser.parse_args()
 host = Path(__file__).parent / 'bin' / args.configuration / 'net10.0-windows' / 'InputAssistant.HostChecks.dll'
+def activate_host():
+    user32=ctypes.WinDLL('user32')
+    title=ctypes.create_unicode_buffer(200)
+    own=[]
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def collect(hwnd,_):
+        if user32.IsWindowVisible(hwnd):
+            user32.GetWindowTextW(hwnd,title,len(title))
+            if 'InputAssistant 临时测试' in title.value: own.append(hwnd)
+        return True
+    user32.EnumWindows(collect,0)
+    print('Identified controlled host',len(own),'Foreground',user32.GetForegroundWindow() in own,flush=True)
+    if len(own)==1 and user32.GetForegroundWindow()!=own[0]:
+        print('Activate controlled test',user32.SetForegroundWindow(own[0]),flush=True)
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=args.channel, headless=False,
         args=['--force-renderer-accessibility', '--window-size=680,450', '--disable-background-networking'])
@@ -56,19 +72,7 @@ with sync_playwright() as pw:
                     e.oninput=()=>samples.push(e.value??e.textContent)
                 }''', before)
                 page.wait_for_function("()=>document.hasFocus()", timeout=2500)
-                user32=ctypes.WinDLL('user32')
-                title=ctypes.create_unicode_buffer(200)
-                own=[]
-                @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-                def collect(hwnd,_):
-                    if user32.IsWindowVisible(hwnd):
-                        user32.GetWindowTextW(hwnd,title,len(title))
-                        if 'InputAssistant 临时测试' in title.value: own.append(hwnd)
-                    return True
-                user32.EnumWindows(collect,0)
-                print('Identified controlled host',len(own),'Foreground',user32.GetForegroundWindow() in own,flush=True)
-                if len(own)==1 and user32.GetForegroundWindow()!=own[0]:
-                    print('Activate controlled test',user32.SetForegroundWindow(own[0]),flush=True)
+                activate_host()
                 out,err=probe.communicate(b"start\n", timeout=25)
                 print(control, out.decode(locale.getencoding(),'replace'),err.decode(locale.getencoding(),'replace'), flush=True)
                 if probe.returncode:
@@ -93,10 +97,15 @@ with sync_playwright() as pw:
               if (e.setSelectionRange) e.setSelectionRange(3,5);
               else getSelection().setBaseAndExtent(e.firstChild,3,e.firstChild,5);
             }''')
+            if args.suffix:
+                item.evaluate("e=>e.setSelectionRange?e.setSelectionRange(5,5):getSelection().collapseToEnd()")
             print('Control', field, item.evaluate("e=>[document.hasFocus(),e===document.activeElement,e.selectionStart,e.selectionEnd]"), flush=True)
             item.evaluate("e => { window.samples=[];e.oninput=()=>samples.push(e.value??e.textContent) }")
-            page.wait_for_function("()=>document.hasFocus() && getSelection().toString()==='蓝图'", timeout=2500)
+            page.wait_for_function("suffix=>document.hasFocus() && getSelection().toString()===(suffix?'':'蓝图')", arg=args.suffix, timeout=2500)
+            activate_host()
             command = ['dotnet', str(host), 'probe']
+            if args.suffix:
+                command.append('suffix')
             if args.commit:
                 command.append('commit')
             test = subprocess.run(command, timeout=15, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
