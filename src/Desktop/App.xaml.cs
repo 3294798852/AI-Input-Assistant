@@ -26,7 +26,6 @@ public partial class App : Application
     private DraftWindow? draft;
     private Notice? notice;
     private bool acquiring;
-    private int session;
     private Task settlement = Task.CompletedTask;
     private Guid? lastProof;
     private IDisposable? observation;
@@ -134,7 +133,7 @@ public partial class App : Application
         if (action == UserAction.Cancel) { CancelListening(); Controller.Cancel(); return; }
         if (listening != null)
         {
-            if (action == UserAction.Dictate && !services.Options.HoldToSpeak) StopListening();
+            if (action == UserAction.Dictate && !held.IsEnabled) StopListening();
             return;
         }
         if (acquiring || settings != null || memory != null) return;
@@ -143,7 +142,11 @@ public partial class App : Application
             if (action == UserAction.Dictate) SpeakRequirement(true);
             return;
         }
-        if (Controller.Busy) return;
+        if (Controller.Busy)
+        {
+            if (action==UserAction.Dictate) await Controller.SpeakInstruction(fromKey);
+            return;
+        }
         if (action==UserAction.Dictate)
         {
             await Controller.Dictate(fromKey);
@@ -154,18 +157,7 @@ public partial class App : Application
             await Controller.Snippet(action,slot);
             return;
         }
-        if (draft is { Empty:true }) draft.Close();
-        acquiring = true;
-        try
-        {
-            int revision = session;
-            notice?.Close();
-            var target = await targets.CaptureAsync();
-            if (revision != session) return;
-            if (target.Access == Access.Forbidden) { Notify(target.Hint); return; }
-            if (action == UserAction.Edit) ShowDraft(target);
-        }
-        finally { acquiring = false; }
+        if (action==UserAction.Edit) await Controller.Edit();
     }
 
     internal void Notify(string text) => tray?.ShowBalloonTip(2400, "AI 输入助手", text, Forms.ToolTipIcon.Info);
@@ -248,7 +240,6 @@ public partial class App : Application
         StopObserving();
         if (acquiring || Controller.Busy) return;
         acquiring = true;
-        var active = session;
         try
         {
             if (undo)
@@ -262,14 +253,7 @@ public partial class App : Application
                 }
                 return;
             }
-            var selected = await targets.SelectLastAsync();
-            if (active != session) return;
-            if (selected.Writable)
-            {
-                ShowDraft(selected);
-                if (lastProof is Guid priorId) draft!.SessionId=priorId;
-            }
-            else ShowNotice(selected.Hint, 5);
+            await Controller.Edit(again:true,proof:lastProof);
         }
         finally { acquiring = false; }
     }
@@ -289,7 +273,6 @@ public partial class App : Application
             or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
             Dispatcher.InvokeAsync(() =>
             {
-                ++session;
                 Controller.Cancel();
                 Controller.DiscardRecovery();
                 StopObserving();

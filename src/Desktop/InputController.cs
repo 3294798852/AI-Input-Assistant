@@ -202,6 +202,7 @@ internal sealed partial class InputController : IDisposable
         CloseBar();
         var bar=Bar=new InputBar(mode);
         bar.Closed+=(_,_)=> { if (Bar==bar) Cancel(); };
+        bar.Deactivated+=(_,_)=> { if (Bar==bar && bar.Editor!=null && bar.IsEnabled) Interrupt(); };
         return bar;
     }
 

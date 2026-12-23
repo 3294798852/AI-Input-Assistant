@@ -65,18 +65,14 @@ internal static partial class Program
             await services.Book.Save(item);
             await services.Book.Save(item with{Id=Guid.NewGuid(),Key="交付",Value="额外背景",Receivers=[]});
             await services.Book.Save(item with{Id=Guid.NewGuid(),Key="周二",Scope=new(ScopeKind.Project,"乙"),Value="额外背景"});
-            await app.OnAction(UserAction.Edit);
-            var panel=(DraftWindow)app.MainWindow;
-            panel.Instruction.Text="整理";
-            Click(panel.Generate);
+            await KeyboardEdit(app,"整理");
             await host.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Check(host.ReceivedOnlyAllowed,"D02 B08 only authorized matching entry delivered");
             await services.Book.Remove(item.Id);
             host.Reply.TrySetResult();
-            await Until(()=>!panel.Busy);
-            Check(panel.Body.Text==scope && panel.Instruction.Text=="整理" && panel.History.Visibility!=System.Windows.Visibility.Visible,
+            await Until(()=>!app.Controller.Busy);
+            Check(!app.HasNotice && app.Controller.Bar?.Editor==null,
                 "D04 late answer discarded on revocation");
-            panel.Close();
         }
         finally
         {

@@ -66,6 +66,12 @@ public sealed class EditingTests
         Assert.IsTrue(Intent.Check(request,new(source[2..].Replace("三点","四点"),[],[])).NeedsConfirmation);
         var scope=new Draft("先不要改代码。").Prepare(EditKind.Edit,new("精简",RequirementOrigin.Keyboard));
         Assert.IsTrue(Intent.Check(scope,new("改代码。",[],[])).NeedsConfirmation);
+        var polite=new Draft("请你先帮我把可能出错的原因都分析一下，先不要改代码。")
+            .Prepare(EditKind.Edit,new("精简，保留限制",RequirementOrigin.Keyboard));
+        Assert.IsFalse(Intent.Check(polite,new("分析可能的错误原因，不要改代码。",[],[])).NeedsConfirmation);
+        var lost=Intent.Check(polite,new("分析可能的错误原因。",[],[]));
+        Assert.Contains("不要改代码",lost.Warnings.Single());
+        Assert.Contains("一",Intent.Facts("保留一份备份。"));
     }
 
     [TestMethod]

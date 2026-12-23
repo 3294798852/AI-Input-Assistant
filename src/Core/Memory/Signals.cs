@@ -28,8 +28,11 @@ public static partial class Signals
         {
             foreach (var diff in changes)
             {
-                if (!Attribution.Own(edit.Marks,diff.AfterIndex,diff.After.Length,true)) continue;
                 if (Term(edit.Before,edit.After,diff) is not { } pair) continue;
+                bool directed=edit.Generated && edit.Before==edit.Original &&
+                    edit.Requirements is [{ Origin:RequirementOrigin.Keyboard } command] &&
+                    Intent.Authorizes(command.Text,pair.From,pair.To);
+                if (!directed && !Attribution.Own(edit.Marks,diff.AfterIndex,diff.After.Length,true)) continue;
                 if (edit.Generated && !edit.Original.Contains(pair.From,StringComparison.Ordinal)) continue;
                 found.Add(new(MemoryKind.Term,scope,pair.From,pair.To,FeedbackSource.Correction));
             }
@@ -43,6 +46,7 @@ public static partial class Signals
             bool wasList=ListLines().Matches(edit.Before).Count>=2;
             bool isList=ListLines().Matches(edit.After).Count>=2;
             if (task!=null && wasList!=isList && changes.Any(x=>x.Before.Length+x.After.Length>0) &&
+                edit.Marks.Any(p=>p.Author==Authorship.Keyboard) &&
                 changes.Where(d=>d.After.Length>0).All(d=>Attribution.Own(edit.Marks,d.AfterIndex,d.After.Length,true)) &&
                 edit.Marks.All(p=>p.Author!=Authorship.Paste))
                 found.Add(new(MemoryKind.Style,scope,task,"分点列出",FeedbackSource.Format,isList));

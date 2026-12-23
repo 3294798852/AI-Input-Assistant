@@ -22,6 +22,6 @@ public sealed record InputSession(Guid Id,UserAction Action,Target Target,Prefer
     public MemoryContext Context => Options.Context(Target.App);
     public Feedback? Evidence(string source,string result,Authorship author,Requirement[] instructions) =>
         !Options.Learn || author==Authorship.Memory ? null :
-            new(Id,Context,result,result,source,author==Authorship.Model,
+            new(Id,Context,Action==UserAction.Edit ? source : result,result,source,author==Authorship.Model,
                 [new(0,result.Length,author)],instructions,MemoryRevision);
 }

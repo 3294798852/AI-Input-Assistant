@@ -42,7 +42,7 @@ internal sealed class InputBar : Window
             Padding=new Thickness(6), Child=Rows
         };
         SourceInitialized+=(_,_)=>{
-            if (Editor==null) ((HwndSource)PresentationSource.FromVisual(this)).AddHook(NoActivate);
+            ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Editor==null ? NoActivate : Composition);
         };
         SizeChanged+=(_,_)=>Place(this,anchor,mode=="快捷输入");
     }
@@ -149,6 +149,13 @@ internal sealed class InputBar : Window
         if (msg!=0x21) return 0;
         handled=true;
         return 3;
+    }
+
+    private nint Composition(nint h,int msg,nint w,nint l,ref bool handled)
+    {
+        if (msg==0x10d) Composing=true;
+        if (msg==0x10e) Composing=false;
+        return 0;
     }
 
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint h,nint after,int x,int y,int w,int height,uint flags);

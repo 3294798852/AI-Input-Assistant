@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace InputAssistant.Core;
 
 public enum EditKind { Edit, Clean, Define }
-public enum RequirementOrigin { Keyboard, Voice, Shortcut }
+public enum RequirementOrigin { Keyboard, Voice, Shortcut, Paste }
 public sealed record Requirement(string Text, RequirementOrigin Origin);
 public sealed record Evidence(string Before, string After);
 public sealed record Hint(string Kind, string Key, string Value);
@@ -88,14 +88,35 @@ public static partial class Intent
 
     public static bool NeedsCleaning(string source) =>
         CleanupSignal().IsMatch(source) || source.Length > 48 || source.Count(ch => ch is '，' or '。') >= 3;
-    public static string[] Facts(string text) => Protected().Matches(text).Select(m => m.Value).ToArray();
+    private static IEnumerable<Match> FactsIn(string text)
+    {
+        foreach (Match fact in Protected().Matches(text))
+        {
+            if (fact.Value=="一" && fact.Index+1<text.Length &&
+                text[fact.Index+1] is '下' or '起' or '样' or '般' or '并' &&
+                !text.AsSpan(fact.Index+1).StartsWith("下午",StringComparison.Ordinal)) continue;
+            yield return fact;
+        }
+    }
+
+    public static string[] Facts(string text) => FactsIn(text).Select(m => m.Value).ToArray();
+
+    internal static bool Authorizes(string instruction,string oldValue,string newValue)
+    {
+        int index=instruction.IndexOf(oldValue,StringComparison.Ordinal);
+        int next=instruction.LastIndexOf(newValue,StringComparison.Ordinal);
+        if (index<0 || next<=index+oldValue.Length) return false;
+        string prefix=instruction[..index];
+        return !prefix.Contains('不') && !prefix.Contains('别') && !prefix.Contains("禁止",StringComparison.Ordinal) &&
+            instruction[(index+oldValue.Length)..next].Trim() is "改" or "改为" or "改成" or "换成" or "替换为";
+    }
 
     private static Dictionary<string,List<string>> Bindings(string text)
     {
         var result = new Dictionary<string,List<string>>(StringComparer.Ordinal);
         foreach (var sentence in Clause().Split(text))
         {
-            foreach (Match fact in Protected().Matches(sentence))
+            foreach (var fact in FactsIn(sentence))
             {
                 if (char.IsAsciiLetter(fact.Value[0]) || !Quantity().IsMatch(fact.Value)) continue;
                 var prefix = sentence.AsSpan(0,fact.Index).Trim();
@@ -128,19 +149,23 @@ public static partial class Intent
         if (removed.Count == 1 && added.Length == 1 && remaining[added[0]] == 1)
         {
             var instruction = request.Instructions.LastOrDefault()?.Text ?? "";
-            int index = instruction.IndexOf(removed[0], StringComparison.Ordinal);
-            int next = instruction.LastIndexOf(added[0], StringComparison.Ordinal);
-            bool explicitChange = index >= 0 && next > index + removed[0].Length &&
-                !instruction[..index].Contains('不') && !instruction[..index].Contains('别') &&
-                !instruction[..index].Contains("禁止",StringComparison.Ordinal) &&
-                instruction[(index + removed[0].Length)..next].Trim() is "改" or "改为" or "改成" or "换成" or "替换为";
+            bool explicitChange=Authorizes(instruction,removed[0],added[0]);
             if (explicitChange) explained++;
             warnings.Add((explicitChange ? "按要求修改　" : "请核对变更　") + removed[0] + " → " + added[0]);
         }
         else
         {
-            if (removed.Count > 0) warnings.Add("请核对删改的事实或限定词　" + string.Join("、", removed.Distinct()));
+            if (removed.Count > 0) warnings.Add("请核对删改的事实或限定词　" + string.Join("、", removed.Distinct().Select(Missing)));
             if (added.Length > 0) warnings.Add("请核对新增内容　" + string.Join("、", added));
+        }
+        string Missing(string value)
+        {
+            if (value is not ("不要" or "不" or "不能" or "不得" or "禁止" or "别" or "不再")) return value;
+            int start=request.Source.IndexOf(value,StringComparison.Ordinal);
+            if (start<0) return value;
+            int end=request.Source.IndexOfAny(['，','。','！','？','；',',','.','!','?','\n','\r'],start);
+            string clause=end<0 ? request.Source[start..] : request.Source[start..end];
+            return clause.Length<=18 ? clause : value;
         }
         var owners = Bindings(candidate.Text);
         foreach (var pair in Bindings(request.Source))

@@ -149,16 +149,9 @@ internal static partial class Program
                         status=0;
                         return;
                     }
-                    await app.OnAction(UserAction.Edit);
-                    var web=(DraftWindow)app.MainWindow;
-                    Check(web.Body.Text==scope,"web selected source");
-                    web.Instruction.Text="把周二改为周四，其余原样保留。";
-                    Click(web.Generate);
-                    await Until(()=>!web.Busy);
-                    Check(web.Body.Text==scope.Replace("周二","周四"),"web reviewed draft");
-                    Click(web.Write);
-                    await Until(()=>!web.Busy);
-                    Check(!web.IsVisible,"web write verified"+(web.IsVisible ? " · "+web.Status.Text : ""));
+                    await KeyboardEdit(app,controlled.Example.Instruction,enter:true);
+                    await Until(()=>!app.Controller.Busy,()=>Describe(app));
+                    Console.WriteLine("Edit "+Describe(app));
                     await app.Last(true);
                     status=0;
                     return;
@@ -171,6 +164,12 @@ internal static partial class Program
                     $"test host={form.Handle:X}, foreground={Targets.Foreground:X}, edit focused={edit.Focused}");
                 app.Controller.TestHost=h=>h==form.Handle;
                 app.Controller.Refresh();
+                if (args.Contains("--sequence"))
+                {
+                    await Sequence(app,services,controlled,input,edit,args.Contains("--views"));
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--inline"))
                 {
                     await Inline(app,services,edit);
@@ -180,33 +179,7 @@ internal static partial class Program
                 }
                 if (args.Contains("--requirement"))
                 {
-                    const string spoken = "把周二改为周四，其余原样保留。";
-                    controlled.CustomTranscript = spoken;
-                    var speech = controlled.Speech(Protocol.CustomSpeech);
-                    before = services.Options;
-                    string name = System.Diagnostics.Process.GetCurrentProcess().ProcessName.ToUpperInvariant();
-                    await services.Settings.Save(before,before.SaveModel(speech.Model,speech.Connection) with
-                        { AppProjects = new() { [name]="示例" } });
-                    edit.Select(3,0);
-                    await app.OnAction(UserAction.Edit);
-                    var panel = (DraftWindow)app.MainWindow;
-                    Check(panel.Body.Text.Length==0, "I08 no text taken at caret");
-                    panel.Body.Text=scope;
-                    await Until(()=>panel.IsActive);
-                    Click(panel.Speak);
-                    await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                    Click(panel.Speak);
-                    await Until(()=>!panel.Busy);
-                    Check(panel.Instruction.Text==spoken && panel.Body.Text==scope && controlled.ChatCount==0,
-                        "I08 spoken instruction awaits explicit generation");
-                    Click(panel.Generate);
-                    await Until(()=>!panel.Busy);
-                    Check(panel.Body.Text==scope.Replace("周二","周四") && controlled.ChatCount==1 && original==edit.Text,
-                        "I08 same request as keyboard, no host edit before confirmation");
-                    Check((string)panel.Book.Content=="记忆 · 示例","application binding");
-                    panel.BindTarget(Target.NoTarget("位置变化"));
-                    Check((string)panel.Book.Content=="我的记忆" && !panel.Write.IsEnabled,
-                        "new target refreshes the project while preserving draft");
+                    await SpokenEdit(app,services,controlled,input,edit);
                     status=0;
                     return;
                 }
@@ -225,17 +198,11 @@ internal static partial class Program
                     {
                         edit.Text=trial==1 ? "请打开蓝图软件" : "更新蓝图软件配置";
                         edit.SelectAll();
-                        await app.OnAction(UserAction.Edit);
-                        var panel=(DraftWindow)app.MainWindow;
-                        await Until(()=>panel.IsActive);
-                        panel.Body.Focus();
-                        panel.Body.Select(panel.Body.Text.IndexOf('图'),1);
-                        var composition=new System.Windows.Input.TextComposition(
-                            System.Windows.Input.InputManager.Current,panel.Body,"途");
-                        System.Windows.Input.TextCompositionManager.StartComposition(composition);
-                        Check(panel.Body.Text.Contains("蓝途软件",StringComparison.Ordinal),"M06 WPF text composition "+trial);
-                        Click(panel.Write);
-                        await Until(()=>!panel.Busy && services.Book.All.Any(x=>x.Evidence.Length==trial));
+                        controlled.Example=(edit.Text,"把蓝图软件改为蓝途软件",edit.Text.Replace("图","途"));
+                        await KeyboardEdit(app,controlled.Example.Instruction);
+                        await Until(()=>!app.Controller.Busy && services.Book.All.Any(x=>x.Evidence.Length==trial),
+                            ()=>Describe(app));
+                        Check(edit.Text==controlled.Example.Output,"M06 explicit typed correction "+trial);
                     }
                     var term=services.Book.All.Single();
                     Check(term.State==EntryState.Active && term.Key=="蓝途软件", "M06 promoted after two confirmed writes");
@@ -258,28 +225,7 @@ internal static partial class Program
                     status = 0;
                     return;
                 }
-                await app.OnAction(UserAction.Edit);
-                var window = (DraftWindow)app.MainWindow!;
-                Check(window.Body.Text == scope, "W04 scoped text");
-                window.Instruction.Text = "把周二改为周四，其余原样保留。";
-                Click(window.Generate);
-                await Until(() => !window.Busy);
-                Check(window.Body.Text == scope.Replace("周二","周四") && controlled.ChatCount == 1, "I07 controlled HTTP edit");
-                Check(window.Alert.IsVisible, "review date before commit");
-                if (args.Contains("--views"))
-                {
-                    Capture(window, "draft");
-                    var settings = new SettingsWindow(services);
-                    settings.Show();
-                    Capture(settings,"profiles");
-                    settings.Close();
-                    window.Activate();
-                }
-                Click(window.Write);
-                await Until(() => !window.Busy);
-                Check(edit.Text == original.Replace("周二","周四") && !window.IsVisible, "panel to native write");
-                await app.Last(true);
-                Check(original == edit.Text, "precise native undo after model edit");
+                await Rewrite(app,services,controlled,edit,args.Contains("--views"));
                 status = 0;
             }
             catch (Exception ex) { Console.Error.WriteLine(ex); status = 1; }

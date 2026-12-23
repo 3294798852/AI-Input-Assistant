@@ -12,6 +12,22 @@ public sealed class LearningTests
             [new(0,after.Length,author)],[],0), [MemoryKind.Term, MemoryKind.Style, MemoryKind.Fact]);
 
     [TestMethod]
+    public void OnlyExplicitKeyboardCorrectionsCountAsDirectedTerms()
+    {
+        var session=new InputSession(Guid.NewGuid(),UserAction.Edit,new(Guid.NewGuid(),"app",Access.Selection),
+            new Preferences { Learn=true,Project="编辑器" },0);
+        Observation[] From(string command,RequirementOrigin origin) => Signals.Extract(
+            session.Evidence("请打开蓝图软件","请打开蓝途软件",Authorship.Model,[new(command,origin)])!,[MemoryKind.Term]);
+        const string correction="把蓝图软件改为蓝途软件";
+        Assert.AreEqual("蓝途软件",From(correction,RequirementOrigin.Keyboard).Single().Value);
+        Assert.IsEmpty(From("润色",RequirementOrigin.Keyboard));
+        Assert.IsEmpty(From("不要"+correction,RequirementOrigin.Keyboard));
+        Assert.IsEmpty(From(correction,RequirementOrigin.Paste));
+        Assert.IsEmpty(From(correction,RequirementOrigin.Voice));
+        Assert.IsNull(session.Evidence("蓝图软件","蓝途软件",Authorship.Memory,[]));
+    }
+
+    [TestMethod]
     public void M06M11SameSessionReplayReversalAndHoldout()
     {
         var first=Observe("请打开蓝图软件","请打开蓝途软件");
