@@ -53,15 +53,66 @@ internal static partial class Program
             Snap(empty, "empty");
             empty.Close();
         }
-        if (Want("settings") || Want("privacy") || Want("speech"))
+        if (Want("settings") || Want("privacy") || Want("speech") || Want("local"))
         {
             var settings = new SettingsWindow(services);
             Open(settings);
             if (Want("settings")) Snap(settings, "settings");
-            if (Want("speech")) { settings.Tabs.SelectedIndex = 1; Snap(settings, "speech"); }
-            if (Want("privacy")) { settings.Tabs.SelectedIndex = 2; Snap(settings, "privacy"); }
+            if (Want("local"))
+            {
+                var pane = settings.EditorPane;
+                pane.PresetBox.IsDropDownOpen = true;
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
+                var popup = (System.Windows.Controls.Primitives.Popup)pane.PresetBox.Template.FindName("PART_Popup",pane.PresetBox);
+                Check(popup.IsOpen && popup.Child.RenderSize.Width >= pane.PresetBox.ActualWidth, "preset list fits the selector");
+                pane.PresetBox.SelectedItem = pane.PresetBox.Items.Cast<Adapters.Preset>().Single(p => p.Protocol == Protocol.Gguf);
+                pane.PresetBox.IsDropDownOpen = false;
+                settings.UpdateLayout();
+                Check(!pane.Remote.IsVisible && pane.BrowseModel.IsVisible && pane.Runner.IsVisible, "local file controls");
+                Snap(settings, "local");
+            }
+            if (Want("speech"))
+            {
+                settings.Tabs.SelectedIndex = 1;
+                settings.UpdateLayout();
+                var pane = settings.SpeechPane;
+                pane.Advanced.IsExpanded = true;
+                settings.UpdateLayout();
+                pane.Scroller.ScrollToBottom();
+                Snap(settings, "speech");
+                Check(pane.MappingSection.IsVisible && pane.Map.Text.Contains("/data/text"), "custom speech fields");
+            }
+            if (Want("privacy"))
+            {
+                settings.Tabs.SelectedIndex = 2;
+                Snap(settings, "privacy");
+                bool learn = settings.Learn.IsChecked == true;
+                settings.Learn.IsChecked = !learn;
+                Check(settings.TermLearning.IsEnabled != learn && services.Options.Learn == learn, "privacy choices wait for save");
+            }
             settings.Close();
         }
+        if (Want("notice"))
+        {
+            using var tape = new AudioTape(new SpeechJob(server.Speech(Protocol.CustomSpeech), []));
+            var bar = new Notice("听写中  ·  本机识别", ("停止", () => {}), ("取消", () => {}));
+            bar.ShowMeter(tape);
+            var pcm = Services.Synthetic(tape.Rate);
+            int blockSize = tape.Rate / 10 * 2;
+            for (int i = 0; i < Math.Min(pcm.Length / blockSize,16); i++)
+            {
+                tape.Append(pcm.AsSpan(i * blockSize,blockSize));
+                await Task.Delay(105);
+            }
+            var face = (FrameworkElement)bar.Content;
+            face.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            face.Arrange(new Rect(face.DesiredSize));
+            CaptureVisual(face, "notice");
+            Check(!bar.ShowActivated && !bar.ShowInTaskbar, "non-activating notice with synthetic audio");
+            tape.Finish();
+            bar.Close();
+        }
+        if (!Want("new") && !Want("memory") && !Want("voice") && !Want("draft") && !Want("review")) return;
         var connection = new Connection(Guid.NewGuid(), server.Address + "/group/v1");
         var model = new ModelConfig(Guid.NewGuid(), "本机编辑", connection.Id, Protocol.Chat, "controlled") { AllowInput = true };
         var prefs = services.Options;
@@ -79,13 +130,31 @@ internal static partial class Program
         {
             var memory = new MemoryWindow(services, "Notepad");
             Open(memory);
-            if (Want("new")) Snap(memory, "new");
+            if (Want("new"))
+            {
+                memory.Define.IsExpanded = true;
+                memory.Statement.Text = "软件叫蓝途软件，常听成蓝图软件";
+                Click(memory.Interpret);
+                Check(memory.EntryKey.Text == term.Key && memory.Aliases.Text == "蓝图软件", "manual definition");
+                Snap(memory, "new");
+                memory.Define.IsExpanded = false;
+            }
             memory.Query.Text = "蓝图软件";
             Check(memory.List.Items.Count == 1, "memory search by alias");
             memory.Query.Clear();
             memory.List.SelectedItem = memory.List.Items.Cast<Entry>().Single(x => x.Id == term.Id);
             Check(memory.EntryKey.Text == term.Key && memory.Aliases.Text.Contains("蓝图软件"), "memory details");
-            if (Want("memory")) Snap(memory, "memory");
+            if (Want("memory"))
+            {
+                Snap(memory, "memory");
+                memory.Example.Text = "即将发布蓝途软件。";
+                Click(memory.SaveButton);
+                await Until(() => memory.IsEnabled);
+                Check(memory.List.SelectedItem is Entry updated && updated.Example == memory.Example.Text, "selected row after save");
+                var text = (System.Windows.Controls.TextBox)memory.Project.Template.FindName("PART_EditableTextBox",memory.Project);
+                text.Text = "新项目";
+                Check(memory.Project.Text == text.Text, "type into project selector");
+            }
             memory.Close();
         }
         if (Want("voice"))

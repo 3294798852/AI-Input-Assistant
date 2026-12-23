@@ -140,6 +140,7 @@
                         </Canvas>
                         <TextBlock Text="输入或粘贴正文" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,14"/>
                         <StackPanel Orientation="Horizontal" TextElement.Foreground="{StaticResource Muted}">
+                            <TextBlock Text="在目标输入框中" VerticalAlignment="Center" Margin="0,0,14,0"/>
                             <Border Style="{StaticResource Shortcut}"><TextBlock x:Name="EditKeys" FontWeight="Medium" FontSize="13"/></Border>
                             <TextBlock Text="编辑选区" VerticalAlignment="Center" Margin="0,0,24,0"/>
                             <Border Style="{StaticResource Shortcut}"><TextBlock x:Name="SpeakKeys" FontWeight="Medium" FontSize="13"/></Border>
@@ -200,19 +201,7 @@
                         </Button.Style>
                     </Button>
                     <Button x:Name="Speak" DockPanel.Dock="Right" Content="说要求" Click="SpeakInstruction"
-                            ToolTip="口述改稿要求，核对后再生成" VerticalAlignment="Center">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource Ghost}">
-                                <Setter Property="ui:Ui.Icon" Value="{StaticResource IconMic}"/>
-                                <Style.Triggers>
-                                    <Trigger Property="Content" Value="停止">
-                                        <Setter Property="ui:Ui.Icon" Value="{StaticResource IconStop}"/>
-                                        <Setter Property="Foreground" Value="{StaticResource Red}"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                            VerticalAlignment="Center" Style="{StaticResource VoiceAction}"/>
                     <Border DockPanel.Dock="Right" Width="1" Height="20" Background="{StaticResource Line}" Margin="10,0,4,0"/>
                     <TextBox x:Name="Instruction" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="64" Style="{StaticResource PlainText}"
                              FontSize="15" ui:Ui.Hint="想怎么改？例如，精简措辞，保留所有数字" TextBlock.LineHeight="22"

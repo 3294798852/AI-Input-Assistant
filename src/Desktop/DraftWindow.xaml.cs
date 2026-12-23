@@ -199,6 +199,7 @@ internal partial class DraftWindow : Window
         var active = next.Models.FirstOrDefault(x => x.Id == next.Editor);
         EditKeys.Text = $"Ctrl + Alt + {next.EditKey}";
         SpeakKeys.Text = $"Ctrl + Alt + {next.SpeakKey}";
+        Speak.ToolTip = $"{SpeakKeys.Text}  ·  草稿内口述改稿要求，核对后生成";
         SettingsButton.Content = active == null ? "模型设置" : active.Name;
         SettingsButton.ToolTip = active == null ? "配置语音和文字模型" : "文字模型  ·  " + active.Model;
         if (!target.Writable && target.Hint.Length > 0) return;

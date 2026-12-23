@@ -54,6 +54,7 @@ internal partial class ModelPane : UserControl
         updating = true;
         var options = services.Options;
         var all = options.Models.Where(x => x.Protocol.Lane() == lane).ToArray();
+        DisableButton.Visibility = See(options.Active(lane) != null);
         Saved.ItemsSource = all;
         Saved.SelectedItem = all.FirstOrDefault(x => x.Id == options.Active(lane)) ?? all.FirstOrDefault();
         Display(Saved.SelectedItem as ModelConfig);
@@ -124,7 +125,7 @@ internal partial class ModelPane : UserControl
         };
         History.Text = m?.Tested is { } v ? $"已存方案上次测试   {v.Time.LocalDateTime:g}    {v.Mode}    {v.Milliseconds} ms" :
             m == null ? "可以先用合成样例试跑，保存后启用。" : "此方案没有已保存的测试记录。";
-        RemoveButton.IsEnabled = m != null;
+        RemoveButton.Visibility = See(m != null);
         Scroller.ScrollToTop();
         updating = false;
         PreviewConnection();
@@ -294,8 +295,7 @@ internal partial class ModelPane : UserControl
         finally
         {
             test = null;
-            Choices.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = true;
-            RemoveButton.IsEnabled = saved != null;
+            Choices.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = RemoveButton.IsEnabled = true;
             TestButton.Content = "测试当前方案";
         }
     }

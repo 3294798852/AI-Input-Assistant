@@ -15,6 +15,7 @@ internal partial class ReviewWindow : Window
     // Only the review window needs these indices. Restore still uses the original UTF-16 span.
     private sealed class Context(string text)
     {
+        private static readonly char[] Endings = ['\r','\n','。','？','！'];
         private readonly int[] starts = StringInfo.ParseCombiningCharacters(text);
         private int Index(int offset)
         {
@@ -29,9 +30,9 @@ internal partial class ReviewWindow : Window
             int endIndex = Index(end) + 9;
             string left = text[(startIndex <= 0 ? 0 : starts[startIndex])..offset];
             string right = text[end..(endIndex >= starts.Length ? text.Length : starts[endIndex])];
-            int line = left.LastIndexOfAny(['\r','\n','。','？','！']);
+            int line = left.LastIndexOfAny(Endings);
             left = line >= 0 ? left[(line + 1)..] : startIndex > 0 ? "…" + left : left;
-            line = right.IndexOfAny(['\r','\n','。','？','！']);
+            line = right.IndexOfAny(Endings);
             right = line >= 0 ? right[..line] : endIndex < starts.Length ? right + "…" : right;
             string mark = change.Length == 0 && left.Length + right.Length == 0 ? "∅" : change.ReplaceLineEndings(" ↵\n");
             return new(left,mark,right);

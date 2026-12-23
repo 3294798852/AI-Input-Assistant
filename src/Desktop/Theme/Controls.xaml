@@ -159,6 +159,26 @@
         </Style.Triggers>
     </Style>
 
+    <Style x:Key="VoiceAction" TargetType="Button" BasedOn="{StaticResource Ghost}">
+        <Setter Property="ui:Ui.Icon" Value="{StaticResource IconMic}"/>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="停止">
+                <Setter Property="ui:Ui.Icon" Value="{StaticResource IconStop}"/>
+                <Setter Property="Foreground" Value="{StaticResource Red}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="NoticeAction" TargetType="Button" BasedOn="{StaticResource Ghost}">
+        <Setter Property="Foreground" Value="#F0FBF8"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#35544F"/>
+                <Setter Property="Foreground" Value="White"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="Input" TargetType="Control">
         <Setter Property="Background" Value="White"/>
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>

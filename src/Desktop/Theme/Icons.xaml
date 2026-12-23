@@ -33,7 +33,6 @@
     <Geometry x:Key="IconFolder">M2 6 Q2 4 4 4 H8 L10 6 H16 Q18 6 18 8 V14 Q18 16 16 16 H4 Q2 16 2 14 Z M2 9 H18</Geometry>
     <Geometry x:Key="IconTrash">M3 5 H17 M8 5 V2.5 H12 V5 M5 5 L6 17 H14 L15 5 M8.5 8.5 V13.5 M11.5 8.5 V13.5</Geometry>
     <Geometry x:Key="IconTest">M2 10 H5 L7.5 4 11 16 14 8 15 10 H18</Geometry>
-    <Geometry x:Key="IconSliders">M3 6 H6 M10 6 H17 M3 14 H10 M14 14 H17 M10 6 A2 2 0 1 1 6 6 A2 2 0 1 1 10 6 M14 14 A2 2 0 1 1 10 14 A2 2 0 1 1 14 14</Geometry>
     <Style x:Key="Symbol" TargetType="Path">
         <Setter Property="Width" Value="20"/>
         <Setter Property="Height" Value="20"/>

@@ -254,10 +254,15 @@ internal static partial class Program
     private static void Capture(Window window, string name)
     {
         window.UpdateLayout();
-        var view = (FrameworkElement)VisualTreeHelper.GetChild(window,0);
+        CaptureVisual((FrameworkElement)VisualTreeHelper.GetChild(window,0), name);
+    }
+
+    private static void CaptureVisual(FrameworkElement view, string name)
+    {
         var bitmapSize = view.RenderSize;
-        var bmp = new RenderTargetBitmap((int)Math.Ceiling(bitmapSize.Width),
-            (int)Math.Ceiling(bitmapSize.Height), 96, 96, PixelFormats.Pbgra32);
+        var dpi = VisualTreeHelper.GetDpi(view);
+        var bmp = new RenderTargetBitmap((int)Math.Round(bitmapSize.Width * dpi.DpiScaleX),
+            (int)Math.Round(bitmapSize.Height * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         bmp.Render(view);
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bmp));

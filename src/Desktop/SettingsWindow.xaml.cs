@@ -33,7 +33,11 @@ internal partial class SettingsWindow : Window
         EditorPane.Init(services, Lane.Text, SetStatus);
         SpeechPane.Init(services, Lane.Speech, SetStatus);
         Tabs.SelectedIndex = lane == Lane.Text ? 0 : 1;
-        SetStatus("选择已存方案，或新建连接后保存并启用。");
+        SetStatus("");
+        Tabs.SelectionChanged += (_,e) =>
+        {
+            if (e.OriginalSource == Tabs) Status.Text = "";
+        };
         Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
     }
     private async void GetDevices(object sender, EventArgs e)
@@ -53,7 +57,9 @@ internal partial class SettingsWindow : Window
         Status.Text = message;
         var prefs = services.Options;
         string Name(Guid? id) => prefs.Models.FirstOrDefault(m => m.Id == id)?.Name ?? "关闭";
-        Summary.Text = (prefs.Offline ? "仅本机    " : "") + $"文字  {Name(prefs.Editor)}     语音  {Name(prefs.Recognizer)}";
+        Summary.Text = prefs.Offline ? "当前方案  ·  仅本机" : "当前方案";
+        CurrentEditor.Text = "文字    " + Name(prefs.Editor);
+        CurrentSpeech.Text = "语音    " + Name(prefs.Recognizer);
     }
     private async void SaveOptions(object sender, RoutedEventArgs e)
     {

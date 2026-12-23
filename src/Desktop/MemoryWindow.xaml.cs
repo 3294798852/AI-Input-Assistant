@@ -40,7 +40,7 @@ internal partial class MemoryWindow : Window
         ready = true;
         Reload();
         Edit(new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,seed){Aliases=alias=="" ? [] : [alias]});
-        Status.Text = seed.Length == 0 ? "选中一条记忆查看生效范围与来源。" : "核对写法和范围，保存后生效。";
+        if (seed.Length > 0) Status.Text = "核对写法和范围，保存后生效。";
         Closed += (_,_) =>
         {
             closed.Cancel();
@@ -95,7 +95,6 @@ internal partial class MemoryWindow : Window
     private void Selected(object sender,SelectionChangedEventArgs e) { if (List.SelectedItem is Entry item) Edit(item); }
     private void New(object sender,RoutedEventArgs e)
     {
-        List.SelectedItem=null;
         Edit(new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,""));
         EntryKey.Focus();
     }
@@ -134,13 +133,20 @@ internal partial class MemoryWindow : Window
         Excluded.Text = string.Join("、",item.Exclude);
         Example.Text = item.Example;
         Hot.IsChecked = item.SpeechHint;
-        EditTitle.Text = stored ? item.Origin + "  ·  " + item.Status : "新建记忆";
+        EditTitle.Text = stored ? item.Key : "新建记忆";
+        OriginBadge.Visibility = See(stored);
+        Origin.Text = item.Origin + "  ·  " + item.Status;
+        if (!stored) List.SelectedItem = null;
+        EditorScroll.ScrollToTop();
+        Status.Text = "";
         SaveButton.Visibility = See(!blocked);
         Pause.Visibility = Block.Visibility = See(stored && !blocked);
         Pause.Content = item.State == EntryState.Active ? "暂停" : "启用";
         Delete.Content = blocked ? "解除排除" : "删除";
         Delete.Visibility = See(stored);
         Recipients.Children.Clear();
+        if (services.Options.Models.Length > 0)
+            Recipients.Children.Add(new TextBlock { Text="允许附加到", Style=(Style)FindResource("Detail"), Margin=new Thickness(0,0,14,0) });
         foreach (var config in services.Options.Models.DistinctBy(x=>x.ConnectionId))
         {
             var c = services.Options.Connections.First(x=>x.Id==config.ConnectionId);
@@ -176,7 +182,8 @@ internal partial class MemoryWindow : Window
             LoadProjects();
             Reload();
             Entry? value = clear ? null : services.Book.All.FirstOrDefault(x=>x.Id==id);
-            Edit(value ?? new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,""));
+            if (value != null && List.Items.Contains(value)) List.SelectedItem = value;
+            else Edit(value ?? new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,""));
             Status.Text = message;
         }
         catch (AssistantException ex) { Status.Text=ex.Message; }
