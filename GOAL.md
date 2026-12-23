@@ -128,3 +128,19 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 - **实现**　`FloatingWindow` 统一管理浮条、候选、要求栏和提示窗的外观与定位。未拖动时自动跟随，拖动后仅在内存中按控件身份记录浮窗右下角相对输入框右上角的偏移，限制在所在屏幕工作区。选字时只更新高亮。收起状态在本次运行内共享。显示和主题写入现有偏好。默认读取 Windows [应用颜色模式](https://learn.microsoft.com/en-ca/windows/apps/develop/settings/settings-common#personalization---colors)，在系统偏好变化时刷新动态颜色资源。手动选择独立于系统。
 - **定向验收**　`HostChecks --workflow --tray --toolbar --views` 在隔离编辑器用鼠标检查深浅切换、两种尺寸拖动、收放、工作区边缘、选区变化、恢复默认位置及隐藏，触发托盘显示菜单项并核对焦点与选区。右键实测发现菜单项样式误用于分隔线，按控件类型分开后通过。`--gallery --only=privacy,notice` 核对默认跟随、保存和重新加载手动配色以及合成录音提示。`--sequence --views` 验证同框听写、选区改写、短名填充及撤回。改写流程另验回车没有进入原框、否定词核对、取消和重试。测试使用合成文本、合成音频和回环端点，未改动用户的系统主题。
 - **系统主题与交付**　Windows 11 x64，`361dbe7`，未签名自包含包 `artifacts/AI-Input-Assistant-0.1.0-preview.7-win-x64.zip`，97,733,123 字节。全新解压 46 个文件，核对版本、指南和许可，移除开发 SDK 路径后 `--smoke` 返回 0。隔离进程在系统深色下启动，将内存调色板设为浅色后只向该进程的 SystemEvents 窗口发送 `WM_SETTINGCHANGE / ImmersiveColorSet`，自动模式恢复深色，手选浅色时保持浅色。托盘已切换到 preview.7。离线 Chrome 跨进程实测从展开态拖动、收起、拖动声波按钮、中文选字和标点、再次选字及取消组词。同一浮窗在组词中保持 56 × 56 和原位置，未收到回车，展开后双击手柄回到起始坐标。普通按钮、只读区域、密码框均无浮条。临时工作区与重复截图已清理，保留 preview.6 供回退。
+
+### R7　浮条收放、失焦退出与极简模式
+
+- **目标**　基于 `47f23b1`。收起后换框仍保持方形。菜单打开时点浮条只关菜单，点原输入框也能关。点击模型提示正文关闭，点“设置”打开对应配置。离开原框后不留旧菜单、提示或操作条。普通与极简模式均保留听写、改写、常用语，三档大小可单独选择。
+- **窗口初始尺寸**　preview.7 在 150% 缩放下，收起时 56 × 56 像素，切到普通按钮再回编辑框后变成 202 × 56。202 是该屏的最小窗口跟踪宽度。[WPF 创建窗口后移除标题栏](https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Window.cs#L2410-L2425)，首次布局仍用了旧宽度。跟踪到内容已请求 56 像素，原生窗口仍占 202。`FloatingWindow` 在初始化完成后仅对被撑宽的窗口重新测量。新建浮条实测恢复方形，并保留手动位置。
+- **点击和焦点**　原菜单是独立窗口，[后台窗口的鼠标捕获有范围限制](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setcapture)。旧版点回同一框时菜单不关，点收起键会同时折叠，离开后可单独留下菜单。原设置提示仅处理按钮，输入框识别为空或共用同一窗口句柄时也能残留。新版菜单由浮条管理，`LeaveField` 按窗口和控件身份清理。仅在菜单或设置提示打开时，`OutsideClick` 通过 [Windows 原始输入](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-rawinputdevice)判断外部鼠标按下，不拦截外部点击，不记录轨迹。应用内区分点击、拖动与设置按钮，窗口关闭前先解除提示引用，避免失焦回调重复关闭。
+- **切回延迟**　原生 Edit 隔离样例中，焦点在 31 毫秒内切出，移除两项托管 UI Automation 订阅耗时 4032 毫秒，切回到浮条可见为 4078 毫秒。只用 WinEvent 会漏掉选区变化但光标末端不动的情况。改由既有原生 UI Automation 客户端订阅文字和选区事件，复用组词检测取得的元素。相同探针切回一次耗时 78 毫秒，隐藏后恢复一次为 78 毫秒。均为本机单次样例。
+- **外观**　[右键菜单](docs/images/preview.8/toolbar-menu.png)和“设置 → 输入与隐私”共用模式、大小和主题偏好。默认普通、小号，缩放系数依次为 1、1.15、1.30。缩放覆盖[收起按钮](docs/images/preview.8/mini-large.png)、操作栏、菜单及[提示](docs/images/preview.8/notice-large.png)。极简模式仅隐藏快捷动作文字，保留名称和悬停提示。本机 150% 缩放下实际渲染尺寸如下，单位为像素。
+
+| 模式 | 小 | 中 | 大 |
+|---|---|---|---|
+| 普通 | [354 × 56](docs/images/preview.7/toolbar-dark.png) | [406 × 63](docs/images/preview.8/regular-medium.png) | [458 × 70](docs/images/preview.8/regular-large.png) |
+| 极简 | [202 × 56](docs/images/preview.8/icons-small.png) | [231 × 63](docs/images/preview.8/icons-medium.png) | [260 × 70](docs/images/preview.8/icons-large.png) |
+| 收起 | 56 × 56 | 63 × 63 | 70 × 70 |
+
+- **定向验收**　`HostChecks --workflow --tray` 配合 `--toolbar --views`、`--gallery --only=privacy`、`--inline`、`--sequence` 分别覆盖交互、偏好重载、原框短名及合成听写、改写、填充和撤回。隔离 Chrome 159 中实测点回原框、点浮条、切普通按钮和同窗口直切编辑框。`browser.py --pinyin --group`、`--inline --group --field "[contenteditable]"` 验证中文组词、选字、逗号、取消、搜索返回和短名填充撤回，页面回车为零。合成输入与模型只用本地受控端点。

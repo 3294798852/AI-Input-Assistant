@@ -185,7 +185,6 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
                 || (group && range.GetText(1).Length==0);
             probe.Composing=composing;
             probe.Bounds = element.Current.BoundingRectangle;
-            probe.Element = element;
             if (!composing) probe.Caret = RectangleAt(range, empty);
             string suffix = empty && !composing && limit > 0 ? Tail(range, limit) : "";
             return new(new Target(id, app, empty ? Access.Caret : Access.Selection), top, handle, identity,

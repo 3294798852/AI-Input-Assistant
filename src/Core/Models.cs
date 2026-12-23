@@ -133,6 +133,7 @@ public sealed record Plan(ModelConfig Model, Connection Connection, Uri? Endpoin
 }
 
 public enum BarTheme { System, Light, Dark }
+public enum BarSize { Small, Medium, Large }
 
 public sealed record Preferences
 {
@@ -160,6 +161,8 @@ public sealed record Preferences
     public char? SnippetKey { get; init; } = 'S';
     public bool ShowToolbar { get; init; } = true;
     public BarTheme ToolbarTheme { get; init; } = BarTheme.System;
+    public BarSize ToolbarSize { get; init; } = BarSize.Small;
+    public bool ToolbarIconsOnly { get; init; }
     public bool SuggestSnippets { get; init; } = true;
     public bool AllowTemporaryPaste { get; init; }
     public int FirstCandidateKey { get; init; } = 1;

@@ -52,7 +52,9 @@ internal abstract class FloatingWindow : Window
         };
         edge.SetResourceReference(Border.BackgroundProperty,"FloatSurface");
         edge.SetResourceReference(Border.BorderBrushProperty,"FloatLine");
-        Content=new Grid { Margin=new Thickness(3),Children={edge,Body} };
+        var surface=new Grid { Margin=new Thickness(3),Children={edge,Body} };
+        surface.SetResourceReference(LayoutTransformProperty,"FloatScale");
+        Content=surface;
         var dots=new System.Windows.Shapes.Path { Data=(Geometry)FindResource("FloatHandle"),
             HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center };
         dots.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"FloatGrip");
@@ -63,6 +65,9 @@ internal abstract class FloatingWindow : Window
         EnableDrag(Grip);
         SourceInitialized+=(_,_)=>{
             if (!ShowActivated) KeepTargetFocus((HwndSource)PresentationSource.FromVisual(this));
+            // WPF first measures with a caption's minimum tracking width.
+            // Once the borderless HWND exists, remeasure only if that widened it.
+            if (ActualWidth>surface.DesiredSize.Width) { InvalidateMeasure(); UpdateLayout(); }
         };
         SizeChanged+=(_,_)=>Place();
     }
@@ -106,7 +111,7 @@ internal abstract class FloatingWindow : Window
         {
             if (handle==Grip || dragging)
             {
-                e.Handled=true;
+                e.Handled=dragging;
                 handle.ReleaseMouseCapture();
             }
         };

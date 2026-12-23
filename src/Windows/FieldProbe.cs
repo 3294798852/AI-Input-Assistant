@@ -5,8 +5,9 @@ using System.Windows.Automation;
 using System.Windows.Automation.Text;
 using InputAssistant.Core;
 using Windows.Win32;
+using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
-using EditElement = Windows.Win32.UI.Accessibility.IUIAutomationElement;
+using UIA = Windows.Win32.UI.Accessibility;
 
 namespace InputAssistant.Windows;
 
@@ -19,8 +20,8 @@ public sealed partial class Targets
     private sealed class Probe(Func<string,int> limit)
     {
         public Func<string,int> Limit { get; } = limit;
-        public AutomationElement? Element;
-        public EditElement? Edit;
+        public UIA.IUIAutomationElement? Element;
+        public bool WatchComposition;
         public bool Composing;
         public Rect Bounds = Rect.Empty;
         public Rect Caret = Rect.Empty;
@@ -30,11 +31,25 @@ public sealed partial class Targets
     // An identical late notification may complete while a click is already queued.
     // Bind the click to the exact snapshot that produced the visible suggestion.
     private readonly ConditionalWeakTable<InputField,Snapshot> anchors=new();
-    private (AutomationElement Element,string Identity,AutomationEventHandler Handler,CompositionWatch? Ime)? subscription;
+    private (UIA.IUIAutomationElement Element,string Identity,TextEvents Handler,CompositionWatch? Ime)? subscription;
     public event Action<string,FieldChange>? FieldChanged;
 
-    // Some editors publish UIA text changes but only caret movement via WinEvent.
-    // Keep the subscription and all its provider objects on the target worker.
+    private static readonly UIA.UIA_EVENT_ID[] fieldEvents=
+        [UIA.UIA_EVENT_ID.UIA_Text_TextChangedEventId,UIA.UIA_EVENT_ID.UIA_Text_TextSelectionChangedEventId];
+
+    [ComVisible(true)]
+    private sealed class TextEvents(Action<FieldChange> changed,CompositionWatch? ime) : UIA.IUIAutomationEventHandler
+    {
+        public void HandleAutomationEvent(UIA.IUIAutomationElement sender,UIA.UIA_EVENT_ID id)
+        {
+            bool text=id==UIA.UIA_EVENT_ID.UIA_Text_TextChangedEventId;
+            if (text) ime?.TextChanged();
+            changed(text ? FieldChange.Text : FieldChange.Selection);
+        }
+    }
+
+    // Selection can change without caret movement. Use the same native UIA client
+    // as composition events: managed handler removal can block the next focus probe.
     private void WatchField(Snapshot? mark,Probe? probe=null)
     {
         if (subscription?.Identity==mark?.Identity) return;
@@ -42,26 +57,23 @@ public sealed partial class Targets
         {
             subscription=null;
             old.Ime?.Dispose();
-            foreach (var id in new[] { TextPattern.TextChangedEvent,TextPattern.TextSelectionChangedEvent })
-                try { Automation.RemoveAutomationEventHandler(id,old.Element,old.Handler); }
+            foreach (var id in fieldEvents)
+                try { AutomationClient.RemoveAutomationEventHandler(id,old.Element,old.Handler); }
                 catch (Exception e) when (IsHostError(e)) { }
         }
         if (mark==null || FieldChanged==null) return;
         string identity=mark.Identity;
         try
         {
-            var element=probe?.Element ?? AutomationElement.FromHandle(mark.Focus);
+            var element=probe?.Element ?? (mark.Native ? AutomationClient.ElementFromHandle((HWND)mark.Focus)
+                : AutomationClient.GetFocusedElement());
+            if (element==null) return;
             void Changed(FieldChange change) => FieldChanged?.Invoke(identity,change);
-            var ime=CompositionWatch.Attach(probe?.Edit,Changed);
-            AutomationEventHandler handler=(_,e)=>
-            {
-                bool text=e.EventId==TextPattern.TextChangedEvent;
-                if (text) ime?.TextChanged();
-                Changed(text ? FieldChange.Text : FieldChange.Selection);
-            };
+            var ime=probe?.WatchComposition==true ? CompositionWatch.Attach(element,Changed) : null;
+            var handler=new TextEvents(Changed,ime);
             subscription=(element,identity,handler,ime);
-            Automation.AddAutomationEventHandler(TextPattern.TextChangedEvent,element,TreeScope.Element,handler);
-            Automation.AddAutomationEventHandler(TextPattern.TextSelectionChangedEvent,element,TreeScope.Element,handler);
+            foreach (var id in fieldEvents)
+                AutomationClient.AddAutomationEventHandler(id,element,UIA.TreeScope.TreeScope_Element,null,handler);
         }
         catch (Exception e) when (IsHostError(e)) { }
     }

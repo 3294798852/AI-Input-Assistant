@@ -4,13 +4,13 @@
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
-**Windows 11 x64 试用版 0.1.0-preview.7**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
+**Windows 11 x64 试用版 0.1.0-preview.8**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
 
 解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。下表列出默认键。若遇冲突，双击托盘图标，在「输入与隐私」中改键。
 
-![深色浮条](docs/images/preview.7/toolbar-dark.png) ![浅色浮条](docs/images/preview.7/toolbar-light.png) ![收起后的声波按钮](docs/images/preview.7/toolbar-mini.png)
+![普通浮条](docs/images/preview.7/toolbar-dark.png) ![极简浮条](docs/images/preview.8/icons-small.png) ![收起后的声波按钮](docs/images/preview.7/toolbar-mini.png)
 
-拖动左侧六点手柄移位，双击手柄复位。点右侧箭头收成一个可拖动的声波按钮，再点展开。[右键浮条](docs/images/preview.7/toolbar-menu.png)可切换跟随系统、浅色或深色，也可隐藏浮条。隐藏后右键托盘图标，勾选「显示快捷浮条」即可恢复。
+拖动左侧六点手柄移位，双击手柄复位。点右侧箭头收成一个可拖动的声波按钮，再点展开。[右键浮条](docs/images/preview.8/toolbar-menu.png)可切换普通或极简模式，选择小、中、大三档尺寸和跟随系统、[浅色](docs/images/preview.7/toolbar-light.png)或深色主题。隐藏后右键托盘图标，勾选「显示快捷浮条」即可恢复。
 
 | 动作 | 操作 | 原应用中的结果 |
 |---|---|---|
@@ -45,7 +45,7 @@ dotnet run --project src/Desktop --no-restore
 
 检查安装包的常驻入口时，保持助手运行并启用浮条，执行 `dotnet run --project tests/HostChecks --no-build -- --resident`。点一下临时编辑器，观察浮条跟随输入框，并在密码框和只读框收起。此项不调用模型。
 
-发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.7-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.8-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线
 

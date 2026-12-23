@@ -21,6 +21,9 @@ internal partial class SettingsWindow : WorkspaceWindow
         CandidateKey.ItemsSource=Enumerable.Range(0,10).ToArray();
         CandidateKey.SelectedItem=prefs.FirstCandidateKey;
         ShowInputBar.IsChecked=prefs.ShowToolbar;
+        IconsOnly.IsChecked=prefs.ToolbarIconsOnly;
+        SizeChoice.ItemsSource=FloatingTheme.Sizes;
+        SizeChoice.SelectedValue=prefs.ToolbarSize;
         ThemeChoice.ItemsSource=FloatingTheme.Choices;
         ThemeChoice.SelectedValue=prefs.ToolbarTheme;
         Suggestions.IsChecked=prefs.SuggestSnippets;
@@ -97,6 +100,7 @@ internal partial class SettingsWindow : WorkspaceWindow
             SnippetKey=SnippetKey.SelectedItem as char?, FirstCandidateKey=(int)CandidateKey.SelectedItem,
             ShowToolbar=ShowInputBar.IsChecked==true, SuggestSnippets=Suggestions.IsChecked==true,
             ToolbarTheme=ThemeChoice.SelectedValue is BarTheme theme ? theme : BarTheme.System,
+            ToolbarSize=(BarSize)SizeChoice.SelectedValue, ToolbarIconsOnly=IconsOnly.IsChecked==true,
             AllowTemporaryPaste=TemporaryPaste.IsChecked==true,
             HiddenToolbarApps=Apps(ToolbarApps.Text), NoSuggestionApps=Apps(SuggestionApps.Text),
             EditKey = (char)EditKey.SelectedItem, SpeakKey = (char)SpeakKey.SelectedItem };

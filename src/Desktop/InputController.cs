@@ -73,6 +73,17 @@ internal sealed partial class InputController : IDisposable
     private static bool Hidden(string[] apps,string name) =>
         apps.Contains(name,StringComparer.OrdinalIgnoreCase);
 
+    // Several editors and even non-editable controls can share an HWND.
+    // Retire the previous editor's surfaces on either kind of focus change.
+    private void LeaveField()
+    {
+        var previous=Location;
+        Location=null;
+        run=0;
+        CloseBar();
+        if (previous!=null) app.ClearNotice();
+    }
+
     private void Changed(FieldChange change)
     {
         if (disposed) return;
@@ -89,11 +100,8 @@ internal sealed partial class InputController : IDisposable
                         focus.field!=Location.Focus ? "control" : "document";
                     Interrupt();
                 }
-                else CloseBar();
-                Location=null;
+                LeaveField();
                 _=targets.ReleaseProbeAsync();
-                run=0;
-                app.ClearNotice();
             }
         }
         if (Busy && (current==null || writing || Bar?.Editor!=null)) return;
@@ -125,9 +133,7 @@ internal sealed partial class InputController : IDisposable
         if (top==0 || (app.Isolated ? TestHost?.Invoke(top)!=true : pid==Environment.ProcessId)
             || HwndSource.FromHwnd(top)!=null)
         {
-            Location=null;
-            run=0;
-            CloseBar();
+            LeaveField();
             return;
         }
         var prefs=services.Options;
@@ -156,8 +162,9 @@ internal sealed partial class InputController : IDisposable
         if (pending!=FieldChange.None) timer.Start();
         if (prefs!=services.Options || index!=services.Book.Snippets || top!=Targets.Foreground) return;
         var prior=Location;
+        if (field==null) { LeaveField(); return; }
+        if (prior!=null && prior.Identity!=field.Identity) LeaveField();
         Location=field;
-        if (field==null) { CloseBar(); run=0; return; }
         if (armed && recovered!=null) { RecoveryButton(field); return; }
         bool same=prior?.Identity==field.Identity;
         bool moved=!same || prior!.Position!=field.Position || prior.Access!=field.Access ||

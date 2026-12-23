@@ -46,7 +46,7 @@ internal sealed partial class InputController
     {
         if (transcript!=null) KeepTranscript();
         Cancel();
-        app.ShowNotice(message,8,("设置",()=> { app.ClearNotice(); app.OpenSettings(lane); }));
+        app.ShowNotice(message,8,("设置",()=> { app.ClearNotice(); app.OpenSettings(lane); })).DismissOnClick();
     }
 
     internal async Task Dictate(bool fromKey)

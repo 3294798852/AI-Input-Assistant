@@ -47,22 +47,24 @@ internal sealed class InputBar : FloatingWindow
         }
         SetCollapsed(Host.Floats.Collapsed);
 
-        var menu=ContextMenu=new ContextMenu { Style=(Style)FindResource("FloatMenu") };
-        foreach (var option in FloatingTheme.Choices)
+        PreviewMouseDown+=(_,e)=>
         {
-            var item=new MenuItem { Header=option.Label };
-            menu.Opened+=(_,_)=>item.IsChecked=Host.CurrentBarTheme==option.Value;
-            item.Click+=async (_,_)=>await Host.SetToolbar(theme:option.Value);
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new Separator());
-        var reset=new MenuItem { Header="恢复默认位置" };
-        reset.Click+=(_,_)=>ResetPosition();
-        menu.Items.Add(reset);
-        var hide=new MenuItem { Header="隐藏浮条",ToolTip="可从托盘菜单重新显示" };
-        hide.Click+=async (_,_)=>await Host.SetToolbar(visible:false);
-        menu.Items.Add(hide);
+            if (Menu is { IsOpen:true })
+            {
+                e.Handled=true;
+                Menu.IsOpen=false;
+            }
+            else if (e.ChangedButton==MouseButton.Right)
+            {
+                e.Handled=true;
+                Menu=new ToolbarMenu(this,ResetPosition);
+                Menu.IsOpen=true;
+            }
+        };
+        Closing+=(_,_)=> { if (Menu!=null) Menu.IsOpen=false; };
     }
+
+    internal ToolbarMenu? Menu { get; private set; }
 
     internal StackPanel Row()
     {
@@ -86,6 +88,12 @@ internal sealed class InputBar : FloatingWindow
     internal Button Action(Panel parent,string text,string icon,Action click,string style="Ghost",string? tip=null)
     {
         var button=new Button { Content=text,Style=(Style)FindResource("Float"+style),ToolTip=tip };
+        if (Mode=="快捷输入")
+        {
+            button.SetResourceReference(TagProperty,"FloatActionMode");
+            AutomationProperties.SetName(button,text);
+            button.ToolTip=text+" · "+tip;
+        }
         if (icon.Length>0) Ui.SetIcon(button,(Geometry)FindResource(icon));
         button.Click+=(_,_)=>click();
         parent.Children.Add(button);

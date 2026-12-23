@@ -65,7 +65,7 @@ public partial class App : Application
             Shutdown(1);
             return;
         }
-        floatingTheme.Apply(services.Options.ToolbarTheme);
+        floatingTheme.Apply(services.Options);
         SystemEvents.UserPreferenceChanged+=OnPreferenceChanged;
         targets = new();
         hotkeys = new();
@@ -96,8 +96,10 @@ public partial class App : Application
         services.Settings.Changed += (before, next) =>
         {
             ShowToolbarItem.Checked=next.ShowToolbar;
-            if (before.ToolbarTheme!=next.ToolbarTheme) floatingTheme.Apply(next.ToolbarTheme);
-            if (before with { ToolbarTheme=next.ToolbarTheme, ShowToolbar=next.ShowToolbar } == next)
+            if (before.ToolbarTheme!=next.ToolbarTheme || before.ToolbarSize!=next.ToolbarSize ||
+                before.ToolbarIconsOnly!=next.ToolbarIconsOnly) floatingTheme.Apply(next);
+            if (before with { ToolbarTheme=next.ToolbarTheme, ShowToolbar=next.ShowToolbar,
+                    ToolbarSize=next.ToolbarSize, ToolbarIconsOnly=next.ToolbarIconsOnly } == next)
             {
                 if (before.ShowToolbar!=next.ShowToolbar) Controller.Refresh();
                 return;
@@ -292,33 +294,40 @@ public partial class App : Application
         finally { acquiring = false; }
     }
 
-    internal void ShowNotice(string text, int seconds, params (string Label, Action Click)[] actions)
+    internal Notice ShowNotice(string text, int seconds, params (string Label, Action Click)[] actions)
     {
-        notice?.Close();
-        notice = new Notice(text, Controller.Location, actions);
-        notice.Closed += (_, _) => { notice = null; Controller.Refresh(); };
-        notice.Show();
-        if (seconds > 0) notice.Expire(seconds);
+        ClearNotice();
+        var shown=notice=new Notice(text,Controller.Location,actions);
+        // Destroying the HWND can synchronously report a focus change. Detach
+        // first so that it can't close the same notice a second time.
+        shown.Closing+=(_,_)=>notice=null;
+        shown.Closed+=(_,_)=>Controller.Refresh();
+        if (seconds>0) shown.Expire(seconds);
+        shown.Show();
+        return shown;
     }
 
     private void OnPreferenceChanged(object sender,UserPreferenceChangedEventArgs e) =>
         Dispatcher.InvokeAsync(() =>
         {
-            if (services.Options.ToolbarTheme==BarTheme.System) floatingTheme.Apply(BarTheme.System);
+            if (services.Options.ToolbarTheme==BarTheme.System) floatingTheme.Apply(services.Options);
         });
 
-    internal BarTheme CurrentBarTheme => services.Options.ToolbarTheme;
+    internal Preferences Options => services.Options;
 
-    internal async Task SetToolbar(bool? visible=null,BarTheme? theme=null)
+    internal async Task SetToolbar(bool? visible=null,BarTheme? theme=null,BarSize? size=null,bool? iconsOnly=null)
     {
         var before=services.Options;
-        var next=before with { ShowToolbar=visible ?? before.ShowToolbar, ToolbarTheme=theme ?? before.ToolbarTheme };
+        var next=before with { ShowToolbar=visible ?? before.ShowToolbar, ToolbarTheme=theme ?? before.ToolbarTheme,
+            ToolbarSize=size ?? before.ToolbarSize, ToolbarIconsOnly=iconsOnly ?? before.ToolbarIconsOnly };
         if (next==before) return;
         try
         {
             await services.Settings.Save(before,next);
             if (settings!=null && visible!=null) settings.ShowInputBar.IsChecked=visible;
             if (settings!=null && theme!=null) settings.ThemeChoice.SelectedValue=theme;
+            if (settings!=null && size!=null) settings.SizeChoice.SelectedValue=size;
+            if (settings!=null && iconsOnly!=null) settings.IconsOnly.IsChecked=iconsOnly;
         }
         catch (AssistantException ex) { Notify(ex.Message); }
     }

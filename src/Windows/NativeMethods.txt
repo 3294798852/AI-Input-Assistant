@@ -8,6 +8,16 @@ SetForegroundWindow
 RegisterHotKey
 UnregisterHotKey
 GetAsyncKeyState
+RegisterRawInputDevices
+GetRawInputData
+RAWINPUT
+RI_MOUSE_LEFT_BUTTON_DOWN
+RI_MOUSE_RIGHT_BUTTON_DOWN
+RI_MOUSE_MIDDLE_BUTTON_DOWN
+RI_MOUSE_BUTTON_4_DOWN
+RI_MOUSE_BUTTON_5_DOWN
+GetMessagePos
+WindowFromPoint
 GetClipboardSequenceNumber
 GetClipboardOwner
 IUIAutomation

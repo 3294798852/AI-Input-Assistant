@@ -1,5 +1,5 @@
 using System.Windows;
-using MenuItem=System.Windows.Controls.MenuItem;
+using System.Windows.Automation;
 using Color=System.Windows.Media.Color;
 using System.Windows.Media;
 using InputAssistant.Core;
@@ -18,16 +18,21 @@ internal static partial class Program
         var selection=edit.SelectedText;
         await BarReady(app,"快捷输入");
         var bar=ui.Bar!;
+        string Detail()=>$"focus {edit.Focused}, selection {edit.SelectionStart}+{edit.SelectionLength} of {selection.Length}, original bar {ui.Bar==bar}, {Describe(app)}";
         bool SameField()=>edit.Focused && edit.SelectedText==selection && ui.Bar==bar;
         Color Surface()=>((SolidColorBrush)bar.FindResource("FloatSurface")).Color;
+        async Task<ToolbarMenu> OpenMenu(FrameworkElement handle)
+        {
+            await ClickToolbarElement(app,handle,right:true);
+            await Until(()=>bar.Menu is {IsOpen:true, Child.RenderSize.Height:>0},()=>Describe(app));
+            Check(SameField(),"menu retains selection");
+            return bar.Menu!;
+        }
         async Task Choose(string label)
         {
-            var menu=bar.ContextMenu!;
-            await ClickToolbarElement(app,bar.Grip,right:true);
-            await Until(()=>menu.IsOpen && menu.ActualHeight>0,()=>Describe(app));
-            var option=menu.Items.OfType<MenuItem>().Single(i=>Equals(i.Header,label));
-            Check(SameField() && menu.Items.OfType<MenuItem>().Count(i=>i.IsChecked)==1,"menu retains selection and shows active theme");
-            if (views && label=="浅色") CaptureVisual(menu,"toolbar-menu");
+            var menu=await OpenMenu(bar.Grip);
+            var option=BarAction(menu.Child,label);
+            if (views && label=="浅色") CaptureVisual((FrameworkElement)menu.Child,"toolbar-menu");
             await ClickToolbarElement(app,option);
             await Until(()=>!menu.IsOpen);
         }
@@ -39,11 +44,43 @@ internal static partial class Program
             else await app.SetToolbar(theme:choice);
             await Until(()=>services.Options.ToolbarTheme==choice);
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
-            Check(SameField() && (Surface().R<128)==(choice==BarTheme.Dark),"theme changes in place "+choice);
+            Check(SameField() && (Surface().R<128)==(choice==BarTheme.Dark),
+                $"theme changes in place {choice}, {Surface()}, {Detail()}");
             if (views) Capture(bar,choice==BarTheme.Dark ? "toolbar-dark" : "toolbar-light");
         }
         await app.SetToolbar(theme:BarTheme.System);
         Check(Surface()==automatic,"return to Windows app color");
+        var dismiss=await OpenMenu(bar.Grip);
+        await ClickToolbarElement(app,BarAction(bar,"改写"));
+        Check(!dismiss.IsOpen && SameField() && !ui.Busy,"clicking an action only dismisses the open menu");
+        foreach (bool icons in new[] {false,true})
+        {
+            if (icons) { await Choose("极简"); await Until(()=>services.Options.ToolbarIconsOnly); }
+            double width=0,height=0;
+            foreach (var size in FloatingTheme.Sizes)
+            {
+                if (size.Value==BarSize.Medium && !icons) await Choose(size.Label);
+                else await app.SetToolbar(size:size.Value);
+                await Until(()=>services.Options.ToolbarSize==size.Value);
+                bar.UpdateLayout();
+                Check(SameField() && bar.ActualWidth>width && bar.ActualHeight>height &&
+                    (bar.ActualWidth/bar.ActualHeight<5)==icons,$"toolbar {icons} / {size.Value}: {bar.RenderSize}");
+                width=bar.ActualWidth;
+                height=bar.ActualHeight;
+                foreach (var name in new[] {"听写","改写","常用语"})
+                {
+                    var action=BarAction(bar,name);
+                    var label=(FrameworkElement)action.Template.FindName("Label",action);
+                    Check(action.IsVisible && label.IsVisible!=icons && AutomationProperties.GetName(action)==name &&
+                        action.ToolTip.ToString()!.Contains(name),"action stays discoverable: "+name);
+                }
+                if (views) Capture(bar,(icons ? "icons-" : "regular-")+size.Value);
+            }
+        }
+        await Choose("普通");
+        await Until(()=>!services.Options.ToolbarIconsOnly);
+        await app.SetToolbar(size:BarSize.Small);
+        bar.UpdateLayout();
         Point RightEdge()=>bar.PointToScreen(new Point(bar.ActualWidth,bar.ActualHeight));
         var home=RightEdge();
         async Task Drag(FrameworkElement handle,int dx,int dy)
@@ -80,6 +117,17 @@ internal static partial class Program
         await PressToolbar(app,"收起浮条");
         await Until(()=>bar.ActualWidth<42);
         Check(SameField() && (RightEdge()-placed).Length<3,"minimize at the same edge without activation");
+        using var outside=new Forms.Button();
+        edit.FindForm()!.Controls.Add(outside);
+        var miniMenu=await OpenMenu(BarAction(bar,"展开浮条"));
+        Check(outside.Focus(),"focus controlled non-editor");
+        await Until(()=>ui.Location==null && ui.Bar==null && !miniMenu.IsOpen,()=>Describe(app));
+        Check(edit.Focus(),"refocus controlled editor");
+        await Until(()=>ui.Bar is {IsVisible:true,Mode:"快捷输入"},()=>
+            $"{Describe(app)} expected form/edit {edit.FindForm()?.Handle:X}/{edit.Handle:X}, focus {Targets.Focused()}");
+        bar=ui.Bar!;
+        Check(SameField() && Math.Abs(bar.ActualWidth-bar.ActualHeight)<1 &&
+            (RightEdge()-placed).Length<3,"recreated compact toolbar fits its button and retains placement");
         if (views) { await Task.Delay(70); Capture(bar,"toolbar-mini"); }
         await Drag(BarAction(bar,"展开浮条"),-42,-65);
         Check(SameField() && bar.ActualWidth<42 && (RightEdge()-placed-new Vector(-42,-65)).Length<3,
@@ -116,5 +164,41 @@ internal static partial class Program
         Click(BarAction(request,"×"));
         await Until(()=>!ui.Busy && edit.Focused);
         Check(edit.SelectedText==selection,"close request and preserve selection");
+        var prefs=services.Options;
+        await services.Settings.Save(prefs,prefs with {Editor=null});
+        await CheckSetupPrompts(app,edit,outside);
+    }
+
+    private static async Task CheckSetupPrompts(App app,Forms.TextBox edit,Forms.Button outside)
+    {
+        await app.SetToolbar(size:BarSize.Large,iconsOnly:true);
+        async Task<Notice> Prompt(string action)
+        {
+            await BarReady(app,"快捷输入");
+            await PressToolbar(app,action);
+            await Until(()=>app.HasNotice,()=>Describe(app));
+            return app.Windows.OfType<Notice>().Single();
+        }
+        var prompt=await Prompt("改写");
+        Check(prompt.ActualHeight>42,"large icons open a correspondingly scaled, labelled setup prompt");
+        await ClickToolbarElement(app,prompt);
+        await BarReady(app,"快捷输入");
+        Check(!app.HasNotice && edit.Focused,"clicking the model prompt body returns to the editor");
+        await Prompt("改写");
+        outside.Focus();
+        await Until(()=>!app.HasNotice && app.Controller.Bar==null);
+        edit.Focus();
+        foreach (var (action,tab) in new[] {("改写",0),("听写",1)})
+        {
+            if (tab==1) edit.Select(edit.TextLength,0);
+            var notice=await Prompt(action);
+            await ClickToolbarElement(app,BarAction(notice,"设置"));
+            await Until(()=>app.Windows.OfType<SettingsWindow>().Any());
+            var settings=app.Windows.OfType<SettingsWindow>().Single();
+            Check(settings.Tabs.SelectedIndex==tab && !app.HasNotice,"model prompt opens the correct settings: "+action);
+            settings.Close();
+            edit.FindForm()!.Activate();
+            edit.Focus();
+        }
     }
 }

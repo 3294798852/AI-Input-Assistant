@@ -7,6 +7,7 @@ namespace InputAssistant.Windows;
 public sealed partial class Targets
 {
     [ThreadStatic] private static IUIAutomation? automation;
+    private static IUIAutomation AutomationClient => automation ??= (IUIAutomation)new CUIAutomation8();
 
     private bool Composing(nint handle,string? identity=null,System.Windows.Automation.AutomationElement? field=null,
         Probe? probe=null)
@@ -22,12 +23,12 @@ public sealed partial class Targets
         // or cancelled. While attached, use this editor's actual edit notifications.
         if (subscription is { Ime: { } watch } current && current.Identity==identity)
             return watch.Active;
-        automation ??= (IUIAutomation)new CUIAutomation8();
-        var element = automation.GetFocusedElement();
+        var element = AutomationClient.GetFocusedElement();
         if (element == null) return true;
+        if (probe!=null) probe.Element=element;
         object edit = element.GetCurrentPattern(UIA_PATTERN_ID.UIA_TextEditPatternId);
         if (edit is not IUIAutomationTextEditPattern pattern) return false;
-        if (probe!=null && field.Current.FrameworkId=="Chrome") probe.Edit=element;
+        if (probe!=null) probe.WatchComposition=field.Current.FrameworkId=="Chrome";
         return pattern.GetActiveComposition()!=null;
     }
 

@@ -80,6 +80,13 @@
                             <TextBlock Text="原位输入" Style="{StaticResource SectionTitle}" Margin="0,16,0,6"/>
                             <WrapPanel Margin="0,0,0,3">
                                 <CheckBox x:Name="ShowInputBar" Style="{StaticResource Switch}" Content="显示快捷浮条" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="IconsOnly" Style="{StaticResource Switch}" Content="极简模式" Margin="32,0,0,0"
+                                          ToolTip="浮条只显示听写、改写和常用语的图标"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,4,0,6">
+                                <TextBlock Text="浮条大小" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="SizeChoice" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          Width="102" AutomationProperties.Name="浮条大小"/>
                                 <TextBlock Text="浮条主题" VerticalAlignment="Center" Margin="32,0,10,0"/>
                                 <ComboBox x:Name="ThemeChoice" DisplayMemberPath="Label" SelectedValuePath="Value"
                                           Width="142" AutomationProperties.Name="浮条主题"/>

@@ -9,7 +9,7 @@ namespace InputAssistant.HostChecks;
 
 internal static partial class Program
 {
-    private static Button BarAction(System.Windows.Window bar,string text)
+    private static Button BarAction(System.Windows.DependencyObject bar,string text)
     {
         static IEnumerable<Button> Find(System.Windows.DependencyObject obj)
         {
