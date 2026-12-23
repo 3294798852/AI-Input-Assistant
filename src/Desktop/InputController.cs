@@ -188,18 +188,19 @@ internal sealed partial class InputController : IDisposable
 
     private void Toolbar(InputField field)
     {
-        var prefs=services.Options;
+        string Hint(UserAction action) => keys.AssignedLetter(action) is char key
+            ? $"Ctrl+Alt+{key}" : "单击使用，可在「输入与隐私」中设置快捷键";
         if (Bar?.Mode!="快捷输入" || emphasis!=field.Access)
         {
             var bar=NewBar("快捷输入");
             var row=bar.Row();
             emphasis=field.Access;
             bar.Action(row,"听写","IconMic",async ()=>await app.OnAction(UserAction.Dictate,fromKey:false),
-                emphasis==Access.Caret ? "Primary":"Ghost",$"Ctrl+Alt+{prefs.SpeakKey}");
+                emphasis==Access.Caret ? "Primary":"Ghost",Hint(UserAction.Dictate));
             bar.Action(row,"改写","IconEdit",async ()=>await app.OnAction(UserAction.Edit,fromKey:false),
-                emphasis==Access.Selection ? "Primary":"Ghost",$"Ctrl+Alt+{prefs.EditKey}");
+                emphasis==Access.Selection ? "Primary":"Ghost",Hint(UserAction.Edit));
             bar.Action(row,"常用语","IconNote",async ()=>await app.OnAction(UserAction.Snippet,fromKey:false),
-                tip:prefs.SnippetKey is char key ? $"Ctrl+Alt+{key}" : null);
+                tip:Hint(UserAction.Snippet));
         }
         Bar!.Reveal(field);
     }

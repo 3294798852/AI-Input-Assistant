@@ -39,6 +39,7 @@ public partial class App : Application
     internal void ClearNotice() => notice?.Close();
     internal bool DigitAvailable(int digit) => hotkeys.Available((uint)('0'+digit));
     internal bool ShortcutAvailable(char key) => hotkeys.Available(key);
+    internal string KeyWarning { get; private set; } = "";
     internal Func<Services> CreateServices { get; init; } = () => new Services();
     internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -90,7 +91,8 @@ public partial class App : Application
             if (before.Recognizer != next.Recognizer || before.Offline != next.Offline ||
                 before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.Models != next.Models)
                 CancelListening();
-            if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey || before.SnippetKey!=next.SnippetKey)
+            if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey || before.SnippetKey!=next.SnippetKey ||
+                KeyWarning.Length>0)
                 RegisterKeys(next);
             Controller.Update();
         };
@@ -126,15 +128,23 @@ public partial class App : Application
     private void RegisterKeys(Preferences prefs)
     {
         if (Isolated || smokeFolder!=null) return;
-        hotkeys.Unregister(UserAction.Edit);
-        hotkeys.Unregister(UserAction.Dictate);
-        hotkeys.Unregister(UserAction.Snippet);
-        if (!hotkeys.Register(UserAction.Edit, prefs.EditKey)) Notify("改写快捷键已被占用，请在设置中更换。");
-        if (!hotkeys.Register(UserAction.Dictate, prefs.SpeakKey)) Notify("听写快捷键已被占用，请在设置中更换。");
-        bool registered=prefs.SnippetKey is char key && hotkeys.Register(UserAction.Snippet,key);
-        if (!registered) Notify("常用语快捷键已被占用，请在「输入与隐私」中另选一个按键。");
-        tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 改写"+
-            (registered ? $" / {prefs.SnippetKey} 常用语" : "");
+        (UserAction Action,char? Key,string Name)[] actions=[
+            (UserAction.Dictate,prefs.SpeakKey,"听写"),(UserAction.Edit,prefs.EditKey,"改写"),
+            (UserAction.Snippet,prefs.SnippetKey,"常用语")];
+        // Release changed bindings first so exchanging two letters also works.
+        foreach (var (action,key,_) in actions)
+            if (hotkeys.AssignedLetter(action)!=key) hotkeys.Unregister(action);
+        var ready=new System.Collections.Generic.List<string>();
+        var blocked=new System.Collections.Generic.List<string>();
+        foreach (var (action,key,name) in actions)
+        {
+            if (key is char letter && hotkeys.Register(action,letter)) ready.Add($"{letter} {name}");
+            else blocked.Add(key==null ? name : $"{name} Ctrl+Alt+{key}");
+        }
+        tray!.Text="AI 输入助手"+(ready.Count==0 ? "" : " · Ctrl+Alt+"+string.Join(" / ",ready));
+        var warning=blocked.Count==0 ? "" : string.Join("、",blocked)+" 未注册，请在「输入与隐私」中另选快捷键。";
+        if (warning.Length>0 && KeyWarning!=warning) Notify(warning);
+        KeyWarning=warning;
     }
 
     internal void OpenSettings(Lane lane = Lane.Text)

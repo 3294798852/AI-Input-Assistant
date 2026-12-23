@@ -6,7 +6,7 @@
 
 **Windows 11 x64 试用版 0.1.0-preview.5**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
 
-解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。双击托盘图标打开设置。
+解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。下表列出默认键。若遇冲突，双击托盘图标，在「输入与隐私」中改键。
 
 ![输入框旁的三个动作](docs/images/preview.5/toolbar.png)
 

@@ -44,6 +44,10 @@ public sealed class Hotkeys : IDisposable
         return true;
     }
 
+    public char? AssignedLetter(UserAction action) =>
+        registered.TryGetValue(Id(action,0),out var slot) && slot.Modifiers==3 && slot.Key is >= 'A' and <= 'Z'
+            ? (char)slot.Key : null;
+
     public static bool IsDown(int key) => PInvoke.GetAsyncKeyState(key) < 0;
 
     private nint Proc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)

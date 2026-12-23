@@ -43,10 +43,11 @@ internal partial class SettingsWindow : WorkspaceWindow
         SetStatus("");
         Tabs.SelectionChanged += (_,e) =>
         {
-            if (e.OriginalSource == Tabs) Status.Text = "";
+            if (e.OriginalSource == Tabs) Status.Text = Tabs.SelectedIndex==2 ? KeyWarning : "";
         };
         Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
     }
+    private static string KeyWarning => (Application.Current as App)?.KeyWarning ?? "";
     private static string[] Apps(string names) => names.Split([',','，','、',';','\n'],
         StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
         .Select(x=>x.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) ? x[..^4] : x)
@@ -98,10 +99,10 @@ internal partial class SettingsWindow : WorkspaceWindow
             EditKey = (char)EditKey.SelectedItem, SpeakKey = (char)SpeakKey.SelectedItem };
         if (Application.Current is App app)
         {
-            foreach (var key in new char?[]{next.EditKey,next.SpeakKey,next.SnippetKey})
+            foreach (var (key,old) in new (char?,char?)[]
+                { (next.EditKey,before.EditKey),(next.SpeakKey,before.SpeakKey),(next.SnippetKey,before.SnippetKey) })
             {
-                if (key==null || key==before.EditKey || key==before.SpeakKey || key==before.SnippetKey ||
-                    app.ShortcutAvailable(key.Value)) continue;
+                if (key==null || key==old || app.ShortcutAvailable(key.Value)) continue;
                 SetStatus($"Ctrl+Alt+{key} 已被占用，请选择其他快捷键。");
                 return;
             }
@@ -109,7 +110,7 @@ internal partial class SettingsWindow : WorkspaceWindow
         try
         {
             await services.Settings.Save(before, next);
-            SetStatus("已保存。");
+            SetStatus("已保存。"+KeyWarning);
         }
         catch (AssistantException ex) { SetStatus(ex.Message); }
     }
