@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Windows.Threading;
 
 namespace InputAssistant.Windows;
 
@@ -12,6 +13,10 @@ public sealed class FieldEvents : IDisposable
 {
     private readonly WinEvent handler;
     private readonly nint activation;
+    private readonly nint focusEvents;
+    private readonly DispatcherTimer settling=new() {Interval=TimeSpan.FromMilliseconds(64)};
+    private long deadline;
+    private nint expected;
     private nint events;
     private uint process;
     private nint top, focus;
@@ -22,37 +27,54 @@ public sealed class FieldEvents : IDisposable
     {
         handler=Note;
         activation=SetWinEventHook(3,3,0,handler,0,0,0);
-        Follow();
+        focusEvents=SetWinEventHook(0x8005,0x8005,0,handler,0,0,0);
+        settling.Tick+=Settle;
+        Follow(Targets.Focused());
     }
 
-    public void Follow()
+    private void Follow((nint top,nint field,uint pid) current)
     {
-        (top,focus,uint pid)=Targets.Focused();
-        caption=Caption(top);
-        if (pid==process) return;
+        if (current.top!=top) caption=Caption(current.top);
+        (top,focus)=(current.top,current.field);
+        if (process==current.pid) return;
         if (events!=0) UnhookWinEvent(events);
-        process=pid;
-        events=pid==0 ? 0 : SetWinEventHook(0x8005,0x8014,0,handler,pid,0,0);
+        process=current.pid;
+        events=process==0 ? 0 : SetWinEventHook(0x8006,0x8014,0,handler,process,0,0);
+    }
+
+    // A foreground event can precede GetForegroundWindow by hundreds of ms.
+    // Only while they disagree, check the window handle, never an inactive field's text.
+    private void Settle(object? sender,EventArgs e)
+    {
+        nint active=Targets.Foreground;
+        if (active!=expected && (active==0 || active==top) && Environment.TickCount64<deadline) return;
+        settling.Stop();
+        var current=Targets.Focused();
+        if (current.top==top && current.field==focus) return;
+        Follow(current);
+        Changed?.Invoke(FieldChange.Focus);
     }
 
     private void Note(nint hook,uint type,nint window,int obj,int child,uint thread,uint time)
     {
         if (window==0) return;
-        if (type==3)
+        if (type is 3 or 0x8005)
         {
-            Follow();
+            var current=Targets.Focused();
+            if (type==3 && current.top!=window)
+            {
+                expected=window;
+                deadline=Environment.TickCount64+1000;
+                settling.Start();
+                return;
+            }
+            if (type==0x8005 && window!=current.field && window!=current.top) return;
+            if (type==3 || current.top==expected) settling.Stop();
+            Follow(current);
             Changed?.Invoke(FieldChange.Focus);
             return;
         }
         if (hook!=events || top!=Targets.Foreground) return;
-        if (type==0x8005)
-        {
-            var active=Targets.Focused();
-            if (active.top!=top || (window!=active.field && window!=top)) return;
-            focus=active.field;
-            Changed?.Invoke(FieldChange.Focus);
-            return;
-        }
         if (type==0x8006 && obj!=-8)
         {
             Changed?.Invoke(FieldChange.Context);
@@ -92,9 +114,11 @@ public sealed class FieldEvents : IDisposable
 
     public void Dispose()
     {
+        settling.Stop();
         if (events!=0) UnhookWinEvent(events);
         events=0;
         UnhookWinEvent(activation);
+        UnhookWinEvent(focusEvents);
     }
 
     internal delegate void WinEvent(nint hook,uint evt,nint window,int obj,int child,uint tid,uint time);

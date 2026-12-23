@@ -24,9 +24,13 @@ internal static partial class Program
         host.CustomTranscript="嗯，"+dictated;
         host.Example=(host.CustomTranscript,"",dictated);
         await BarReady(app,"快捷输入");
+        Check(edit.Focused && edit.SelectionStart==prefix.Length && edit.SelectionLength==0,
+            $"starting caret between neighbors at {edit.SelectionStart}, expected {prefix.Length}");
         await Say(app,input);
         await Until(()=>!ui.Busy,()=>Describe(app));
-        Check(edit.Text==prefix+dictated+suffix && edit.Focused,"D cleaned speech lands between both neighbors");
+        Check(edit.Text==prefix+dictated+suffix && edit.Focused,
+            $"D cleaned speech lands between both neighbors, offset={edit.SelectionStart} focus={edit.Focused} "+
+            $"calls={host.ChatCount} interrupted={ui.LastInterruption} {Describe(app)}");
         if (views && app.Windows.OfType<Notice>().FirstOrDefault() is { } notice) Capture(notice,"written");
         host.CustomTranscript="改成正式一点的表达";
         host.Example=(clause,host.CustomTranscript,edited);

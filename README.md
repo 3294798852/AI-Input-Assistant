@@ -37,6 +37,8 @@ dotnet run --project src/Desktop --no-restore
 
 手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build -- --workflow --tray --sequence`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py --inline`。测试新建临时窗口，只使用合成文字。
 
+检查安装包的常驻入口时，保持助手运行并启用浮条，执行 `dotnet run --project tests/HostChecks --no-build -- --resident`。点一下临时编辑器，观察浮条跟随输入框，并在密码框和只读框收起。此项不调用模型。
+
 发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.5-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线

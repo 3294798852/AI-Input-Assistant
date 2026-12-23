@@ -8,6 +8,11 @@ namespace InputAssistant.HostChecks;
 // Dedicated synthetic editor. No test is allowed to write to an unrelated window.
 internal static partial class Program
 {
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    private static extern nint FindWindowW(string? kind,string title);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
+    private static bool ToolbarVisible() => IsWindowVisible(FindWindowW(null,"快捷输入 · 输入助手"));
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -47,6 +52,33 @@ internal static partial class Program
                 Check(Targets.Foreground == host.Handle, "P0 host focused");
                 edit.Focus();
                 edit.Select(4, 2);
+                if (args.Contains("--resident"))
+                {
+                    // A separate installed assistant must discover these fields without a Refresh call.
+                    await Task.Delay(180); // Finish the activation click before changing fields.
+                    var elapsed=System.Diagnostics.Stopwatch.StartNew();
+                    using var observer=new FieldEvents();
+                    FieldChange signals=FieldChange.None;
+                    observer.Changed+=signal=>signals|=signal;
+                    async Task Observe(Forms.TextBox field,bool expected)
+                    {
+                        signals=FieldChange.None;
+                        if (!field.Focus()) throw new InvalidOperationException("Failed to focus the synthetic control.");
+                        var started=elapsed.ElapsedMilliseconds;
+                        bool AtField() => GetWindowRect(FindWindowW(null,"快捷输入 · 输入助手"),out var bar) &&
+                            GetWindowRect(field.Handle,out var box) && Math.Abs(bar.Bottom-box.Top)<=box.Bottom-box.Top;
+                        await Until(()=>ToolbarVisible()==expected && (!expected || AtField()) && field.Focused && Targets.Foreground==host.Handle,
+                            ()=>$"expected toolbar={expected}, visible={ToolbarVisible()}, focused={field.Focused}, foreground={Targets.Foreground==host.Handle}, exact={Targets.Focused().field==field.Handle}, events={signals}");
+                        Console.WriteLine($"PASS resident toolbar={expected} elapsed={elapsed.ElapsedMilliseconds-started}ms");
+                    }
+                    await Observe(edit,true);
+                    await Observe(secret,false);
+                    await Observe(neighbor,true);
+                    await Observe(read,false);
+                    await Observe(edit,true);
+                    code=0;
+                    return;
+                }
                 await Task.Yield();
                 var a = await targets.CaptureAsync();
                 Check(a.Access == Access.Selection && a.Text == "蓝图" && await targets.IsCurrentAsync(a),
