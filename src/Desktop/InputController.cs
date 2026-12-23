@@ -26,7 +26,6 @@ internal sealed partial class InputController : IDisposable
     private int run;
     private int limit;
     private string? limitedApp;
-    private Access emphasis;
     internal InputBar? Bar { get; private set; }
     internal InputField? Location { get; private set; }
     internal bool Busy => operation!=null;
@@ -137,6 +136,7 @@ internal sealed partial class InputController : IDisposable
         bool check=prefs.SuggestSnippets && (typed || matches.Length>0) && index.Active.Length>0;
         if (!prefs.ShowToolbar && !app.HasNotice && (!prefs.SuggestSnippets || index.Active.Length==0))
         {
+            CloseBar();
             if (Location!=null) { Location=null; _=targets.ReleaseProbeAsync(); }
             return;
         }
@@ -190,19 +190,20 @@ internal sealed partial class InputController : IDisposable
     {
         string Hint(UserAction action) => keys.AssignedLetter(action) is char key
             ? $"Ctrl+Alt+{key}" : "单击使用，可在「输入与隐私」中设置快捷键";
-        if (Bar?.Mode!="快捷输入" || emphasis!=field.Access)
+        if (Bar?.Mode!="快捷输入")
         {
             var bar=NewBar("快捷输入");
             var row=bar.Row();
-            emphasis=field.Access;
             bar.Action(row,"听写","IconMic",async ()=>await app.OnAction(UserAction.Dictate,fromKey:false),
-                emphasis==Access.Caret ? "Primary":"Ghost",Hint(UserAction.Dictate));
+                "Dictate",Hint(UserAction.Dictate));
             bar.Action(row,"改写","IconEdit",async ()=>await app.OnAction(UserAction.Edit,fromKey:false),
-                emphasis==Access.Selection ? "Primary":"Ghost",Hint(UserAction.Edit));
+                "Rewrite",Hint(UserAction.Edit));
             bar.Action(row,"常用语","IconNote",async ()=>await app.OnAction(UserAction.Snippet,fromKey:false),
                 tip:Hint(UserAction.Snippet));
         }
-        Bar!.Reveal(field);
+        // Switching between a caret and a selection only changes the highlighted action.
+        if (Bar!.DataContext is not Access previous || previous!=field.Access) Bar.DataContext=field.Access;
+        Bar.Reveal(field);
     }
 
     private InputBar NewBar(string mode)

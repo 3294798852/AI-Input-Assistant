@@ -141,8 +141,12 @@ internal sealed partial class InputController
                 button.HorizontalContentAlignment=HorizontalAlignment.Left;
                 button.MaxWidth=498;
             }
-            if (entries.Length==0) list.Children.Add(new TextBlock { Margin=new Thickness(12),
-                Text="未找到常用语，可在管理中添加。", Foreground=bar.Brush("Muted"),FontSize=15 });
+            if (entries.Length==0)
+            {
+                var empty=new TextBlock { Margin=new Thickness(10),Text="未找到常用语，可在管理中添加。",FontSize=14 };
+                empty.SetResourceReference(Control.ForegroundProperty,"FloatMuted");
+                list.Children.Add(empty);
+            }
         }
         input.TextChanged+=(_,_)=>Search();
         input.PreviewKeyDown+=(_,e)=>
@@ -152,7 +156,7 @@ internal sealed partial class InputController
             if (selected>=0) ((Button)list.Children[selected]).ClearValue(Control.BackgroundProperty);
             selected=Math.Clamp(selected+(e.Key==Key.Down ? 1 : -1),0,entries.Length-1);
             var button=(Button)list.Children[selected];
-            button.Background=bar.Brush("AccentLight");
+            button.SetResourceReference(Control.BackgroundProperty,"FloatSelected");
             button.BringIntoView();
         };
         Search();

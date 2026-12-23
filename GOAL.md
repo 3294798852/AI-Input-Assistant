@@ -121,3 +121,9 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 - **焦点**　编辑器内部子窗口能单独报告焦点，系统焦点句柄仍指向顶层。`FieldEvents` 接收当前窗口子控件的通知并重新探测。原浮条按下时前台短暂变为零，松开时原窗口先恢复、控件焦点晚约 16 ms，触发取消。为被动浮条与提示窗设置 `WS_EX_NOACTIVATE`，要求栏和搜索栏仍正常接收键盘。实测 QQ、Codex 均可点常用语、按 Esc 回原框。
 - **定向验收**　`tests/HostChecks/browser.py --pinyin` 和 `--pinyin --group` 在隔离 Chrome 测试同一浮条经过选字、逗号、再次选字和取消，搜索栏关闭后恢复焦点。普通文本框另设测试短名 `zi`，组词中无短名候选。无显式文本框角色的编辑区用 `--group --field "[contenteditable]"` 分别配合 `--workflow --action dictate`、`--workflow --action edit`、`--inline`，合成听写、受控改写、短名替换各完整写入一次，撤回后 DOM 文字恢复，页面收到回车为零。
 - **交付与实测边界**　`925ddf9`，自包含未签名包 `artifacts/AI-Input-Assistant-0.1.0-preview.6-win-x64.zip`，97,718,808 字节。使用全新解压的 46 个文件运行 `--smoke`，在 PATH 中无开发 SDK 的环境返回 0。托盘已切换至该包，保留 preview.5 供回退。开发阶段在真实 QQ 与 Codex 做空框、逐字输入及常用语开关。正式包另用 Chrome 159 离线窗口经常驻入口检查，空 Edit 和 Group 均显示，普通按钮、只读 Group、密码及只读输入框均收起。微信输入法选字、逗号、再次选字、取消期间浮条句柄相同，页面回车为零。实际客户端的模型写入及撤回待独立试验。
+
+### R6　紧凑浮条、拖动与配色
+
+- **目标与基线**　基于 `652090c`。保留听写、改写和常用语三个图文入口，缩小占屏面积，允许在原框内移位、收起、隐藏和恢复，不干扰焦点与选区。在本机 150% 缩放下，完整浮窗由 441 × 103 缩到 354 × 56 像素，面积减少约 56%。收起后为 56 × 56 像素。见[深色](docs/images/preview.7/toolbar-dark.png)、[浅色](docs/images/preview.7/toolbar-light.png)、[收起](docs/images/preview.7/toolbar-mini.png)和[右键菜单](docs/images/preview.7/toolbar-menu.png)。
+- **实现**　`FloatingWindow` 统一管理浮条、候选、要求栏和提示窗的外观与定位。未拖动时自动跟随，拖动后仅在内存中按控件身份记录浮窗右下角相对输入框右上角的偏移，限制在所在屏幕工作区。选字时只更新高亮。收起状态在本次运行内共享。显示和主题写入现有偏好。默认读取 Windows [应用颜色模式](https://learn.microsoft.com/en-ca/windows/apps/develop/settings/settings-common#personalization---colors)，在系统偏好变化时刷新动态颜色资源。手动选择独立于系统。
+- **定向验收**　`HostChecks --workflow --tray --toolbar --views` 在隔离编辑器用鼠标检查深浅切换、两种尺寸拖动、收放、工作区边缘、选区变化、恢复默认位置及隐藏，触发托盘显示菜单项并核对焦点与选区。右键实测发现菜单项样式误用于分隔线，按控件类型分开后通过。`--gallery --only=privacy,notice` 核对默认跟随、保存和重新加载手动配色以及合成录音提示。`--sequence --views` 验证同框听写、选区改写、短名填充及撤回。改写流程另验回车没有进入原框、否定词核对、取消和重试。测试使用合成文本、合成音频和回环端点，未改动用户的系统主题。

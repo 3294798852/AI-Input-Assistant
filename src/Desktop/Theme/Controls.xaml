@@ -4,6 +4,7 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Icons.xaml"/>
         <ResourceDictionary Source="Brand.xaml"/>
+        <ResourceDictionary Source="Floating.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
     <SolidColorBrush x:Key="Ink" Color="#1B1C29"/>
@@ -258,16 +259,6 @@
             <Trigger Property="Content" Value="停止">
                 <Setter Property="ui:Ui.Icon" Value="{StaticResource IconStop}"/>
                 <Setter Property="Foreground" Value="{StaticResource Red}"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="NoticeAction" TargetType="Button" BasedOn="{StaticResource Ghost}">
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="Padding" Value="12,6"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#3B3D53"/>
-                <Setter Property="Foreground" Value="White"/>
             </Trigger>
         </Style.Triggers>
     </Style>

@@ -78,7 +78,12 @@
                                 </WrapPanel>
                             </Border>
                             <TextBlock Text="原位输入" Style="{StaticResource SectionTitle}" Margin="0,16,0,6"/>
-                            <CheckBox x:Name="ShowInputBar" Style="{StaticResource Switch}" Content="在输入框旁显示快捷按钮"/>
+                            <WrapPanel Margin="0,0,0,3">
+                                <CheckBox x:Name="ShowInputBar" Style="{StaticResource Switch}" Content="显示快捷浮条" VerticalAlignment="Center"/>
+                                <TextBlock Text="浮条主题" VerticalAlignment="Center" Margin="32,0,10,0"/>
+                                <ComboBox x:Name="ThemeChoice" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          Width="142" AutomationProperties.Name="浮条主题"/>
+                            </WrapPanel>
                             <CheckBox x:Name="Suggestions" Style="{StaticResource Switch}" Content="打出常用语短名时在本机匹配并提示"
                                       ToolTip="仅在当前可编辑区域读取匹配短名所需的光标前文字，不上传或保存。"/>
                             <DockPanel Margin="0,8,0,6">
@@ -87,7 +92,7 @@
                             </DockPanel>
                             <Expander Header="按应用隐藏" Margin="0,5,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="隐藏快捷按钮" Style="{StaticResource Label}"/>
+                                    <TextBlock Text="隐藏快捷浮条" Style="{StaticResource Label}"/>
                                     <TextBox x:Name="ToolbarApps" local:Ui.Hint="进程名，例如  notepad, chrome"/>
                                     <TextBlock Text="关闭短名提示" Style="{StaticResource Label}"/>
                                     <TextBox x:Name="SuggestionApps" local:Ui.Hint="进程名，例如  Code, QQ"/>

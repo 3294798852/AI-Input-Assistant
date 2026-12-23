@@ -132,6 +132,8 @@ public sealed record Plan(ModelConfig Model, Connection Connection, Uri? Endpoin
     }
 }
 
+public enum BarTheme { System, Light, Dark }
+
 public sealed record Preferences
 {
     public Connection[] Connections { get; init; } = [];
@@ -157,6 +159,7 @@ public sealed record Preferences
     public char SpeakKey { get; init; } = 'D';
     public char? SnippetKey { get; init; } = 'S';
     public bool ShowToolbar { get; init; } = true;
+    public BarTheme ToolbarTheme { get; init; } = BarTheme.System;
     public bool SuggestSnippets { get; init; } = true;
     public bool AllowTemporaryPaste { get; init; }
     public int FirstCandidateKey { get; init; } = 1;

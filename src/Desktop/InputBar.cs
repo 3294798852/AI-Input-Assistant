@@ -1,55 +1,68 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using InputAssistant.Windows;
-using Forms = System.Windows.Forms;
 
 namespace InputAssistant.Desktop;
 
-internal sealed class InputBar : Window
+internal sealed class InputBar : FloatingWindow
 {
     internal StackPanel Rows { get; } = new();
     internal string Mode { get; }
     internal TextBox? Editor { get; private set; }
-    internal nint Handle => new WindowInteropHelper(this).Handle;
     internal bool Composing { get; private set; }
-    private InputField? anchor;
 
-    internal InputBar(string mode)
+    internal InputBar(string mode) : base(mode=="快捷输入")
     {
         Mode=mode;
         Title=mode+" · 输入助手";
-        Style=(Style)FindResource("Surface");
-        WindowStyle=WindowStyle.None;
-        ResizeMode=ResizeMode.NoResize;
-        ShowInTaskbar=false;
-        Topmost=true;
-        ShowActivated=false;
-        AllowsTransparency=true;
-        Background=Brushes.Transparent;
-        SizeToContent=SizeToContent.WidthAndHeight;
-        Content=new Border
-        {
-            Margin=new Thickness(10), Background=Brushes.White, BorderBrush=Brush("Edge"),
-            BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(15),
-            Effect=new DropShadowEffect { Color=Color.FromRgb(32,39,70),BlurRadius=14,ShadowDepth=2,Opacity=.18 },
-            Padding=new Thickness(6), Child=Rows
-        };
+        Body.Children.Add(Rows);
+        if (mode=="快捷输入") QuickControls();
         SourceInitialized+=(_,_)=>{
-            var source=(HwndSource)PresentationSource.FromVisual(this);
-            if (Editor==null) KeepTargetFocus(source);
-            else source.AddHook(Composition);
+            if (Editor!=null) ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Composition);
         };
-        SizeChanged+=(_,_)=>Place(this,anchor,mode=="快捷输入");
     }
 
-    internal Brush Brush(string name) => (Brush)FindResource(name);
+    private void QuickControls()
+    {
+        var line=new Border { Width=1,Height=14,Margin=new Thickness(3,0,1,0) };
+        line.SetResourceReference(Border.BackgroundProperty,"FloatLine");
+        Body.Children.Add(line);
+        var toggle=new Button { Style=(Style)FindResource("FloatIcon") };
+        toggle.Click+=(_,_)=>SetCollapsed(!Host.Floats.Collapsed);
+        Body.Children.Add(toggle);
+        EnableDrag(toggle);
+        void SetCollapsed(bool small)
+        {
+            Host.Floats.Collapsed=small;
+            Grip.Visibility=Rows.Visibility=line.Visibility=small ? Visibility.Collapsed : Visibility.Visible;
+            toggle.Content=small ? "展开浮条" : "收起浮条";
+            toggle.ToolTip=small ? "点击展开 · 拖动移位 · 右键更多" : "收起浮条 · 右键更多";
+            toggle.Width=small ? 25 : 21;
+            Ui.SetIcon(toggle,(Geometry)FindResource(small ? "FloatWave" : "FloatFold"));
+        }
+        SetCollapsed(Host.Floats.Collapsed);
+
+        var menu=ContextMenu=new ContextMenu { Style=(Style)FindResource("FloatMenu") };
+        foreach (var option in FloatingTheme.Choices)
+        {
+            var item=new MenuItem { Header=option.Label };
+            menu.Opened+=(_,_)=>item.IsChecked=Host.CurrentBarTheme==option.Value;
+            item.Click+=async (_,_)=>await Host.SetToolbar(theme:option.Value);
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var reset=new MenuItem { Header="恢复默认位置" };
+        reset.Click+=(_,_)=>ResetPosition();
+        menu.Items.Add(reset);
+        var hide=new MenuItem { Header="隐藏浮条",ToolTip="可从托盘菜单重新显示" };
+        hide.Click+=async (_,_)=>await Host.SetToolbar(visible:false);
+        menu.Items.Add(hide);
+    }
 
     internal StackPanel Row()
     {
@@ -62,10 +75,9 @@ internal sealed class InputBar : Window
     {
         var label=new TextBlock
         {
-            Text=content,TextWrapping=TextWrapping.Wrap,FontSize=16,
-            Foreground=Brush(emphasis ? "Accent":"Ink"),
+            Text=content,TextWrapping=TextWrapping.Wrap,FontSize=14,
             FontWeight=emphasis ? FontWeights.SemiBold : FontWeights.Normal,
-            Margin=new Thickness(12,6,12,10)
+            Margin=new Thickness(8,5,10,8)
         };
         Rows.Children.Add(new ScrollViewer { Content=label,MaxHeight=emphasis ? 105 : 195,
             MaxWidth=480,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
@@ -73,12 +85,7 @@ internal sealed class InputBar : Window
 
     internal Button Action(Panel parent,string text,string icon,Action click,string style="Ghost",string? tip=null)
     {
-        var button=new Button
-        {
-            Content=text, Style=(Style)FindResource(style), ToolTip=tip,
-            FontSize=15, Padding=new Thickness(11,5,11,5), MinHeight=34, Margin=new Thickness(1,0,1,0),
-            Focusable=false
-        };
+        var button=new Button { Content=text,Style=(Style)FindResource("Float"+style),ToolTip=tip };
         if (icon.Length>0) Ui.SetIcon(button,(Geometry)FindResource(icon));
         button.Click+=(_,_)=>click();
         parent.Children.Add(button);
@@ -87,7 +94,7 @@ internal sealed class InputBar : Window
 
     internal TextBox Input(Panel parent,string hint,Action submit,Action cancel)
     {
-        var box=new TextBox { Width=312,FontSize=16,Margin=new Thickness(2,0,6,0),VerticalContentAlignment=VerticalAlignment.Center };
+        var box=new TextBox { Width=286,Style=(Style)FindResource("FloatInput"),Margin=new Thickness(1,0,4,0) };
         Ui.SetHint(box,hint);
         AutomationProperties.SetName(box,hint);
         Editor=box;
@@ -113,53 +120,14 @@ internal sealed class InputBar : Window
 
     internal void Reveal(InputField? field)
     {
-        anchor=field;
+        Anchor(field);
         if (!IsVisible)
         {
             ShowActivated=Editor!=null;
             Show();
             if (Editor!=null) { Activate(); Keyboard.Focus(Editor); }
         }
-        Place(this,field,Mode=="快捷输入");
-    }
-
-    // Use physical monitor coordinates for the position and WPF units for layout.
-    internal static void Place(Window window,InputField? field,bool toolbar=false)
-    {
-        if (PresentationSource.FromVisual(window) is not HwndSource source ||
-            window.ActualWidth<=0 || window.ActualHeight<=0) return;
-        var rect=field?.Caret ?? Rect.Empty;
-        if (rect.IsEmpty || toolbar && field?.Access==Core.Access.Caret) rect=field?.Bounds ?? Rect.Empty;
-        var screen=rect.IsEmpty ? Forms.Screen.FromHandle(field?.Top ?? Targets.Foreground) :
-            Forms.Screen.FromPoint(new System.Drawing.Point((int)rect.Left,(int)rect.Top));
-        var work=screen.WorkingArea;
-        var dpi=VisualTreeHelper.GetDpi(window);
-        int width=(int)Math.Ceiling(window.ActualWidth*dpi.DpiScaleX), height=(int)Math.Ceiling(window.ActualHeight*dpi.DpiScaleY);
-        int x=work.Left+(work.Width-width)/2, y=work.Bottom-height-36;
-        if (!rect.IsEmpty)
-        {
-            x=(int)(toolbar ? rect.Right-width : rect.Left-16);
-            y=(int)rect.Top-height;
-            if (y<work.Top) y=rect.Height>work.Height/2 ? (int)rect.Top+4 : (int)rect.Bottom;
-        }
-        SetWindowPos(source.Handle,0,Math.Clamp(x,work.Left,Math.Max(work.Left,work.Right-width)),
-            Math.Clamp(y,work.Top,Math.Max(work.Top,work.Bottom-height)),0,0,0x15);
-    }
-
-    internal static void KeepTargetFocus(HwndSource source)
-    {
-        // WM_MOUSEACTIVATE alone still allows WPF mouse capture to momentarily
-        // clear the foreground editor's keyboard focus when the button closes.
-        const int extendedStyle=-20, noActivate=0x08000000;
-        SetWindowLongW(source.Handle,extendedStyle,GetWindowLongW(source.Handle,extendedStyle)|noActivate);
-        source.AddHook(NoActivate);
-    }
-
-    private static nint NoActivate(nint h,int msg,nint w,nint l,ref bool handled)
-    {
-        if (msg!=0x21) return 0;
-        handled=true;
-        return 3;
+        Place();
     }
 
     private nint Composition(nint h,int msg,nint w,nint l,ref bool handled)
@@ -168,8 +136,4 @@ internal sealed class InputBar : Window
         if (msg==0x10e) Composing=false;
         return 0;
     }
-
-    [DllImport("user32.dll")] private static extern int GetWindowLongW(nint h,int index);
-    [DllImport("user32.dll")] private static extern int SetWindowLongW(nint h,int index,int value);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(nint h,nint after,int x,int y,int w,int height,uint flags);
 }

@@ -26,23 +26,38 @@ internal static partial class Program
     // Only the visible button of this test process over the verified test host can be clicked.
     private static async Task PressToolbar(App app,string action)
     {
-        var bar=app.Controller.Bar!;
-        var button=BarAction(bar,action);
-        var center=button.PointToScreen(new System.Windows.Point(button.ActualWidth/2,button.ActualHeight/2));
-        var point=new System.Drawing.Point((int)center.X,(int)center.Y);
+        var button=BarAction(app.Controller.Bar!,action);
+        bool received=false;
+        button.Click+=(_,_)=>received=true;
+        await ClickToolbarElement(app,button);
+        await Until(()=>received,()=>"controlled WPF button did not receive click");
+    }
+
+    private static async Task ClickToolbarElement(App app,FrameworkElement element,bool right=false)
+    {
+        var handle=((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(element)).Handle;
+        System.Drawing.Point point=default;
+        // A popup may still be animating when WPF first reports it open.
+        await Until(()=>
+        {
+            var center=element.PointToScreen(new System.Windows.Point(element.ActualWidth/2,element.ActualHeight/2));
+            point=new System.Drawing.Point((int)center.X,(int)center.Y);
+            return handle!=0 && WindowFromPoint(point)==handle;
+        },()=>$"missed {element.GetType().Name} at {point}, HWND {handle:X}, hit {WindowFromPoint(point):X}");
         var saved=Forms.Cursor.Position;
-        Check(app.Isolated && app.Controller.TestHost?.Invoke(Targets.Foreground)==true &&
-            bar.Handle!=0 && WindowFromPoint(point)==bar.Handle,"controlled toolbar hit test");
+        Check(app.Isolated && app.Controller.TestHost?.Invoke(Targets.Foreground)==true,"controlled toolbar hit test");
         try
         {
             Forms.Cursor.Position=point;
-            await Until(()=>button.IsMouseOver,()=>"controlled button did not receive hover");
-            Check(Forms.Cursor.Position==point && WindowFromPoint(point)==bar.Handle,"controlled toolbar under pointer");
-            bool received=false;
-            button.Click+=(_,_)=>received=true;
-            mouse_event(2,0,0,0,0);
-            mouse_event(4,0,0,0,0);
-            await Until(()=>received,()=>"controlled WPF button did not receive click");
+            await Until(()=>element.IsMouseOver,()=>"controlled element did not receive hover");
+            Check(Forms.Cursor.Position==point && WindowFromPoint(point)==handle,"controlled toolbar under pointer");
+            bool released=false;
+            void Released(object sender,System.Windows.Input.MouseButtonEventArgs e)=>released=true;
+            element.PreviewMouseUp+=Released;
+            mouse_event(right ? 8u : 2u,0,0,0,0);
+            mouse_event(right ? 16u : 4u,0,0,0,0);
+            await Until(()=>released,()=>"controlled element did not receive mouse up");
+            element.PreviewMouseUp-=Released;
         }
         finally { if (Forms.Cursor.Position==point) Forms.Cursor.Position=saved; }
     }

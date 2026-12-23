@@ -100,6 +100,8 @@ internal static partial class Program
             {
                 settings.Tabs.SelectedIndex = 2;
                 await Snap(settings, "privacy");
+                Check(settings.ThemeChoice.SelectedValue is BarTheme.System, "default to Windows app color");
+                settings.ThemeChoice.SelectedValue = BarTheme.Light;
                 bool learn = settings.Learn.IsChecked == true;
                 settings.Learn.IsChecked = !learn;
                 Check(settings.TermLearning.IsEnabled != learn && services.Options.Learn == learn, "privacy choices wait for save");
@@ -107,6 +109,8 @@ internal static partial class Program
                 Click(settings.SavePreferences);
                 await Until(() => services.Options.Learn != learn);
                 Check(settings.TermLearning.IsVisible && services.Options.LearnKinds.Contains(MemoryKind.Term), "save the chosen learning scope");
+                await services.Settings.Load();
+                Check(services.Options.ToolbarTheme==BarTheme.Light, "reload the saved toolbar theme");
             }
             settings.Close();
         }

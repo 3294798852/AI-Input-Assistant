@@ -16,6 +16,9 @@ public partial class App : Application
     private EventWaitHandle? activate;
     private RegisteredWaitHandle? secondLaunch;
     private Forms.NotifyIcon? tray;
+    private readonly FloatingTheme floatingTheme=new();
+    internal FloatingLayout Floats { get; }=new();
+    internal Forms.ToolStripMenuItem ShowToolbarItem { get; }=new("显示快捷浮条");
     private Forms.ToolStripItem? recover;
     internal void RecoveryAvailable(bool available)
     {
@@ -62,6 +65,8 @@ public partial class App : Application
             Shutdown(1);
             return;
         }
+        floatingTheme.Apply(services.Options.ToolbarTheme);
+        SystemEvents.UserPreferenceChanged+=OnPreferenceChanged;
         targets = new();
         hotkeys = new();
         var menu = new Forms.ContextMenuStrip();
@@ -70,6 +75,9 @@ public partial class App : Application
         menu.Items.Add("常用语", null, (_, _) => OpenMemory(snippets:true));
         menu.Items.Add("我的记忆", null, (_, _) => OpenMemory());
         menu.Items.Add("模型与输入设置", null, (_, _) => OpenSettings());
+        ShowToolbarItem.Checked=services.Options.ShowToolbar;
+        ShowToolbarItem.Click+=async (_,_)=>await SetToolbar(visible:!services.Options.ShowToolbar);
+        menu.Items.Add(ShowToolbarItem);
         menu.Items.Add("临时草稿", null, (_, _) => OpenDraft());
         menu.Items.Add("退出", null, (_, _) => Shutdown());
         tray = new Forms.NotifyIcon
@@ -87,6 +95,13 @@ public partial class App : Application
         services.Book.Changed += Controller.MemoryChanged;
         services.Settings.Changed += (before, next) =>
         {
+            ShowToolbarItem.Checked=next.ShowToolbar;
+            if (before.ToolbarTheme!=next.ToolbarTheme) floatingTheme.Apply(next.ToolbarTheme);
+            if (before with { ToolbarTheme=next.ToolbarTheme, ShowToolbar=next.ShowToolbar } == next)
+            {
+                if (before.ShowToolbar!=next.ShowToolbar) Controller.Refresh();
+                return;
+            }
             StopObserving();
             if (before.Recognizer != next.Recognizer || before.Offline != next.Offline ||
                 before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.Models != next.Models)
@@ -286,6 +301,28 @@ public partial class App : Application
         if (seconds > 0) notice.Expire(seconds);
     }
 
+    private void OnPreferenceChanged(object sender,UserPreferenceChangedEventArgs e) =>
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (services.Options.ToolbarTheme==BarTheme.System) floatingTheme.Apply(BarTheme.System);
+        });
+
+    internal BarTheme CurrentBarTheme => services.Options.ToolbarTheme;
+
+    internal async Task SetToolbar(bool? visible=null,BarTheme? theme=null)
+    {
+        var before=services.Options;
+        var next=before with { ShowToolbar=visible ?? before.ShowToolbar, ToolbarTheme=theme ?? before.ToolbarTheme };
+        if (next==before) return;
+        try
+        {
+            await services.Settings.Save(before,next);
+            if (settings!=null && visible!=null) settings.ShowInputBar.IsChecked=visible;
+            if (settings!=null && theme!=null) settings.ThemeChoice.SelectedValue=theme;
+        }
+        catch (AssistantException ex) { Notify(ex.Message); }
+    }
+
     private void OnSwitch(object sender, SessionSwitchEventArgs e)
     {
         if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionLogoff
@@ -309,6 +346,7 @@ public partial class App : Application
         StopObserving();
         CancelListening();
         SystemEvents.SessionSwitch -= OnSwitch;
+        SystemEvents.UserPreferenceChanged-=OnPreferenceChanged;
         secondLaunch?.Unregister(null);
         if (tray is not null) { tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Icon?.Dispose(); tray.Dispose(); }
         Controller?.Dispose();

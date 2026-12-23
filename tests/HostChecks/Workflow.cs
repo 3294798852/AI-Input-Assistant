@@ -193,6 +193,12 @@ internal static partial class Program
                 edit.Select(3,scope.Length);
                 app.Controller.TestHost=h=>h==form.Handle;
                 app.Controller.Refresh();
+                if (args.Contains("--toolbar"))
+                {
+                    await CheckToolbar(app,services,edit,args.Contains("--views"));
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--begin"))
                 {
                     await BarReady(app,"快捷输入");
