@@ -16,7 +16,7 @@ internal static partial class Program
         var dir = Path.Combine(Path.GetTempPath(), "InputAssistant-" + Guid.NewGuid().ToString("N"));
         var input = new SyntheticInput();
         var services = new Services(dir) { Input = input };
-        var app = new App { CreateServices = () => services };
+        var app = new App { CreateServices = () => services, Isolated = true };
         app.InitializeComponent();
         int status = 2;
         app.Startup += async (_,_) =>
@@ -115,6 +115,27 @@ internal static partial class Program
                         Console.WriteLine("Actual foreground "+System.Diagnostics.Process.GetProcessById(top.Current.ProcessId).ProcessName);
                         throw new InvalidOperationException("Controlled browser lost focus");
                     }
+                    var webTop=Targets.Foreground;
+                    app.Controller.TestHost=h=>h==webTop;
+                    app.Controller.Refresh();
+                    if (args.Contains("--inline"))
+                    {
+                        await services.Book.Save(new Entry(Guid.NewGuid(),MemoryKind.Snippet,
+                            new(ScopeKind.Global,""),"通过") { Value="已审阅，同意。" });
+                        using var probe=new FieldEvents();
+                        FieldChange changes=FieldChange.None;
+                        probe.Changed+=change=>changes|=change;
+                        await BarReady(app,"快捷输入");
+                        Console.WriteLine("TYPE");
+                        try { await BarReady(app,"常用语候选"); }
+                        finally { Console.WriteLine("Web events "+changes); }
+                        await app.OnAction(UserAction.AcceptSnippet);
+                        Console.WriteLine("Fill "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message);
+                        await app.Last(true);
+                        Console.WriteLine("Undo "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message);
+                        status=0;
+                        return;
+                    }
                     if (args.Contains("--voice"))
                     {
                         var speech=controlled.Speech(Protocol.CustomSpeech);
@@ -149,6 +170,15 @@ internal static partial class Program
                 edit.Select(3,scope.Length);
                 await Until(() => Targets.Foreground == form.Handle && edit.Focused, () =>
                     $"test host={form.Handle:X}, foreground={Targets.Foreground:X}, edit focused={edit.Focused}");
+                app.Controller.TestHost=h=>h==form.Handle;
+                app.Controller.Refresh();
+                if (args.Contains("--inline"))
+                {
+                    await Inline(app,services,edit);
+                    Check(controlled.ChatCount==0,"snippets never request a model");
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--requirement"))
                 {
                     const string spoken = "把周二改为周四，其余原样保留。";

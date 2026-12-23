@@ -12,41 +12,55 @@ public sealed class Hotkeys : IDisposable
     {
         ParentWindow = (nint)(-3), Width = 0, Height = 0, WindowStyle = 0
     });
-    private readonly HashSet<UserAction> registered = [];
-    public event Action<UserAction>? Triggered;
+    private readonly Dictionary<int,(UserAction Action,int Slot,uint Key,uint Modifiers)> registered = [];
+    public event Action<UserAction,int>? Triggered;
 
     public Hotkeys() => source.AddHook(Proc);
 
-    public bool Register(UserAction action, uint key, uint modifiers = 3)
+    private static int Id(UserAction action,int slot) => 100+16*(int)action+slot;
+
+    public bool Register(UserAction action, uint key, uint modifiers = 3,int slot=0)
     {
-        if (registered.Contains(action)) Unregister(action);
-        if (!PInvoke.RegisterHotKey((HWND)source.Handle, 100 + (int)action, (HOT_KEY_MODIFIERS)(modifiers | 0x4000), key))
+        int id=Id(action,slot);
+        if (registered.TryGetValue(id,out var old) && old.Key==key && old.Modifiers==modifiers) return true;
+        Unregister(action,slot);
+        if (!PInvoke.RegisterHotKey((HWND)source.Handle,id,(HOT_KEY_MODIFIERS)(modifiers | 0x4000),key))
             return false;
-        registered.Add(action);
+        registered.Add(id,(action,slot,key,modifiers));
         return true;
     }
 
-    public void Unregister(UserAction action)
+    public void Unregister(UserAction action,int slot=0)
     {
-        if (registered.Remove(action)) PInvoke.UnregisterHotKey((HWND)source.Handle, 100 + (int)action);
+        int id=Id(action,slot);
+        if (registered.Remove(id)) PInvoke.UnregisterHotKey((HWND)source.Handle,id);
+    }
+
+    public bool DigitAvailable(int digit)
+    {
+        uint key=(uint)('0'+digit);
+        if (registered.ContainsKey(Id(UserAction.DirectSnippet,digit))) return true;
+        if (!PInvoke.RegisterHotKey((HWND)source.Handle,1,(HOT_KEY_MODIFIERS)3,key)) return false;
+        PInvoke.UnregisterHotKey((HWND)source.Handle,1);
+        return true;
     }
 
     public static bool IsDown(int key) => PInvoke.GetAsyncKeyState(key) < 0;
 
     private nint Proc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
-        var action = (UserAction)((int)wParam - 100);
-        if (msg == 0x0312 && registered.Contains(action))
+        if (msg == 0x0312 && registered.TryGetValue((int)wParam,out var binding) &&
+            (uint)(lParam>>16)==binding.Key && ((uint)lParam&15)==binding.Modifiers)
         {
             handled = true;
-            Triggered?.Invoke(action);
+            Triggered?.Invoke(binding.Action,binding.Slot);
         }
         return 0;
     }
 
     public void Dispose()
     {
-        foreach (var item in registered.ToArray()) Unregister(item);
+        foreach (int id in registered.Keys) PInvoke.UnregisterHotKey((HWND)source.Handle,id);
         source.Dispose();
     }
 }

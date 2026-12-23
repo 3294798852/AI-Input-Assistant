@@ -6,7 +6,7 @@
     Title="我的记忆 · 输入助手" Width="924" Height="680" MinHeight="506" MinWidth="760" ShowInTaskbar="False"
     Style="{StaticResource Workspace}" WindowStartupLocation="CenterScreen" KeyDown="CloseOnEscape">
     <ui:WorkspaceWindow.Toolbar>
-        <TextBlock Text="我的记忆" Style="{StaticResource WindowTitle}"/>
+        <TextBlock x:Name="WindowHeading" Text="我的记忆" Style="{StaticResource WindowTitle}"/>
     </ui:WorkspaceWindow.Toolbar>
     <Window.Resources>
         <DataTemplate x:Key="MemoryItem">
@@ -20,9 +20,10 @@
                         <TextBlock Text="{Binding Key}" Foreground="{StaticResource Ink}" FontSize="16"
                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
-                    <TextBlock Margin="0,5,0,0" Foreground="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis">
+                    <TextBlock x:Name="Description" Margin="0,5,0,0" Foreground="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis">
                         <Run Text="{Binding TypeName,Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Scope.Label,Mode=OneWay}"/>
                     </TextBlock>
+                    <TextBlock x:Name="Excerpt" Text="{Binding Value}" Visibility="Collapsed" Margin="0,5,0,0" Foreground="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" MaxHeight="22"/>
                 </StackPanel>
             </DockPanel>
             <DataTemplate.Triggers>
@@ -34,6 +35,8 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:MemoryKind.Snippet}">
                     <Setter TargetName="Symbol" Property="Data" Value="{StaticResource IconNote}"/>
+                    <Setter TargetName="Description" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Excerpt" Property="Visibility" Value="Visible"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="{x:Static core:EntryState.Active}">
                     <Setter TargetName="State" Property="Visibility" Value="Collapsed"/>
@@ -121,7 +124,7 @@
                     <DockPanel>
                         <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="保存记忆" Click="Save"
                                 Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconCheck}" Margin="8,0,0,0"/>
-                        <Button x:Name="Use" DockPanel.Dock="Right" Content="插入片段" Click="Insert" Style="{StaticResource Tonal}" Margin="8,0,0,0"/>
+                        <Button x:Name="Use" DockPanel.Dock="Right" Content="插入常用语" Click="Insert" Style="{StaticResource Tonal}" Margin="8,0,0,0"/>
                         <Button x:Name="More" Style="{StaticResource IconButton}" Content="更多操作" HorizontalAlignment="Left"
                                 ui:Ui.Icon="{StaticResource IconMore}" Click="ShowMenu">
                             <Button.ContextMenu>
@@ -198,7 +201,14 @@
                             <TextBox x:Name="Excluded" ui:Ui.Hint="例如，城市蓝图" AutomationProperties.Name="排除情形"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="例句或说明（仅本机）" Style="{StaticResource Label}"/>
+                    <StackPanel x:Name="SnippetOptions" Visibility="Collapsed">
+                        <DockPanel Margin="0,14,0,8">
+                            <TextBlock Text="专属快捷键" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                            <ComboBox x:Name="Shortcut" AutomationProperties.Name="专属快捷键" Width="165" HorizontalAlignment="Left"/>
+                        </DockPanel>
+                        <CheckBox x:Name="InlineHint" Style="{StaticResource Switch}" Content="在原输入框打出短名时提示"/>
+                    </StackPanel>
+                    <TextBlock x:Name="ExampleTitle" Text="例句或说明（仅本机）" Style="{StaticResource Label}"/>
                     <TextBox x:Name="Example" TextWrapping="Wrap" MaxHeight="76" MinHeight="56" Padding="10,9"
                              VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="例句或说明"/>
                     <Expander x:Name="Grants" Header="识别与授权" Margin="0,14,0,0" Padding="0,6,0,0">

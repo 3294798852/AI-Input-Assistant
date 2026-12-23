@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Text;
@@ -10,47 +11,104 @@ namespace InputAssistant.Windows;
 
 // Screen coordinates are physical pixels. UIA objects never leave the target worker.
 public sealed record InputField(string App, string Identity, nint Top, nint Focus, Access Access,
-    Rect Bounds, Rect Caret, int Position, string Tail);
+    Rect Bounds, Rect Caret, int Position, string Tail, int? Advance=null);
 
 public sealed partial class Targets
 {
     private sealed class Probe(Func<string,int> limit)
     {
         public Func<string,int> Limit { get; } = limit;
+        public AutomationElement? Element;
         public Rect Bounds = Rect.Empty;
         public Rect Caret = Rect.Empty;
     }
 
     private (InputField Field, Snapshot Mark)? observed;
+    // An identical late notification may complete while a click is already queued.
+    // Bind the click to the exact snapshot that produced the visible suggestion.
+    private readonly ConditionalWeakTable<InputField,Snapshot> anchors=new();
+    private (AutomationElement Element,string Identity,AutomationEventHandler Handler)? subscription;
+    public event Action<string,FieldChange>? FieldChanged;
+
+    // Some editors publish UIA text changes but only caret movement via WinEvent.
+    // Keep the subscription and all its provider objects on the target worker.
+    private void WatchField(Snapshot? mark,AutomationElement? element=null)
+    {
+        if (subscription?.Identity==mark?.Identity) return;
+        if (subscription is { } old)
+        {
+            subscription=null;
+            foreach (var id in new[] { TextPattern.TextChangedEvent,TextPattern.TextSelectionChangedEvent })
+                try { Automation.RemoveAutomationEventHandler(id,old.Element,old.Handler); }
+                catch (Exception e) when (IsHostError(e)) { }
+        }
+        if (mark==null || FieldChanged==null) return;
+        string identity=mark.Identity;
+        try
+        {
+            element??=AutomationElement.FromHandle(mark.Focus);
+            AutomationEventHandler handler=(_,e)=>FieldChanged?.Invoke(identity,
+                e.EventId==TextPattern.TextChangedEvent ? FieldChange.Text : FieldChange.Selection);
+            subscription=(element,identity,handler);
+            Automation.AddAutomationEventHandler(TextPattern.TextChangedEvent,element,TreeScope.Element,handler);
+            Automation.AddAutomationEventHandler(TextPattern.TextSelectionChangedEvent,element,TreeScope.Element,handler);
+        }
+        catch (Exception e) when (IsHostError(e)) { }
+    }
+
+    public Task ReleaseProbeAsync() => Run(()=> { observed=null; anchors.Clear(); WatchField(null); return true; });
 
     // Unlike CaptureAsync, this does not claim the current commit or invalidate undo.
     public Task<InputField?> ProbeAsync(Func<string,int>? tailLimit = null) => Run<InputField?>(() =>
     {
+        var prior=observed;
         observed = null;
         var probe = new Probe(tailLimit ?? (_ => 0));
         try
         {
             var mark = Inspect(probe);
-            if (!mark.Target.Writable || !SameFocus(mark)) return null;
+            if (!mark.Target.Writable || !SameFocus(mark)) { WatchField(null); return null; }
+            WatchField(mark,probe.Element);
+            int? advance=null;
+            if (mark.Left.Length>0 && prior is { } before && before.Mark.Identity==mark.Identity)
+            {
+                if (mark.Native) advance=mark.Start-before.Mark.Start;
+                else if (before.Mark.Range!=null)
+                {
+                    try
+                    {
+                        var previous=before.Mark.Range.Clone();
+                        int order=previous.CompareEndpoints(TextPatternRangeEndpoint.Start,mark.Range!,TextPatternRangeEndpoint.Start);
+                        if (order<0)
+                        {
+                            previous.MoveEndpointByRange(TextPatternRangeEndpoint.End,mark.Range!,TextPatternRangeEndpoint.Start);
+                            advance=previous.GetText(mark.Left.Length).Length;
+                        }
+                        else if (order>0 || before.Field.Caret==probe.Caret) advance=order>0 ? -1 : 0;
+                    }
+                    catch (Exception e) when (IsHostError(e)) { } // Some providers detach the old range at insertion.
+                }
+            }
             var field = new InputField(mark.Target.App,mark.Identity,mark.Top,mark.Focus,mark.Target.Access,
-                probe.Bounds,probe.Caret,mark.Start,mark.Left);
+                probe.Bounds,probe.Caret,mark.Start,mark.Left,advance);
             observed = (field,mark);
+            if (field.Tail.Length>0) anchors.Add(field,mark);
             return field;
         }
-        catch (Exception e) when (IsHostError(e)) { return null; }
+        catch (Exception e) when (IsHostError(e)) { WatchField(null); return null; }
     });
 
     public Task<Target> SelectSuffixAsync(InputField field, string typed) => Run(() =>
     {
         var missing = Target.NoTarget("短名或输入位置已变化。");
-        if (typed.Length==0 || field.Access!=Access.Caret || observed is not { } seen ||
-            !ReferenceEquals(field,seen.Field) || !field.Tail.EndsWith(typed,StringComparison.Ordinal) ||
-            !SameFocus(seen.Mark)) return missing;
+        if (typed.Length==0 || field.Access!=Access.Caret || !anchors.TryGetValue(field,out var mark) ||
+            !field.Tail.EndsWith(typed,StringComparison.Ordinal) || !SameFocus(mark)) return missing;
+        anchors.Remove(field);
         try
         {
             var now = Inspect();
             if (now.Identity!=field.Identity || now.Target.Access!=Access.Caret || now.Start!=field.Position ||
-                (now.Range!=null && !now.Range.Compare(seen.Mark.Range!))) return missing;
+                (now.Range!=null && !now.Range.Compare(mark.Range!))) return missing;
             var range = now.Native ? null : RangeBehind(now.Range!,typed);
             int start = now.Native ? now.Start-typed.Length : -1;
             if (now.Native ? start<0 : range==null) return missing;

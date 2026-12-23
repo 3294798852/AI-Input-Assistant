@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using InputAssistant.Core;
+using InputAssistant.Windows;
 
 namespace InputAssistant.Desktop;
 
@@ -38,7 +39,7 @@ internal sealed class Notice : Window
     private readonly TextBlock label = new() { Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center,
         FontSize = 14, MaxWidth = 400, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10,0,6,0) };
 
-    internal Notice(string text, params (string Label, Action Click)[] actions)
+    internal Notice(string text, InputField? field, params (string Label, Action Click)[] actions)
     {
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -72,18 +73,14 @@ internal sealed class Notice : Window
             Background = (Brush)FindResource("Ink"), BorderBrush = new SolidColorBrush(Color.FromRgb(64,66,86)),
             BorderThickness = new Thickness(1), Child = panel
         };
-        SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Watch);
-        SizeChanged += (_, _) =>
-        {
-            var area = SystemParameters.WorkArea;
-            Left = area.Left + (area.Width - ActualWidth) / 2;
-            Top = area.Bottom - ActualHeight - 42;
-        };
+        SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)).AddHook(InputBar.NoActivate);
+        SizeChanged += (_, _) => InputBar.Place(this,field);
         timer.Tick += (_, _) => Close();
         Closed += (_, _) => timer.Stop();
     }
 
     public void SetText(string text) => label.Text = text;
+    internal string Message => label.Text;
 
     internal void ShowMeter(AudioTape tape)
     {
@@ -116,10 +113,4 @@ internal sealed class Notice : Window
         timer.Start();
     }
 
-    private static nint Watch(nint h, int msg, nint w, nint l, ref bool handled)
-    {
-        if (msg != 0x21) return 0; // WM_MOUSEACTIVATE
-        handled = true;
-        return 3; // MA_NOACTIVATE
-    }
 }

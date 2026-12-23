@@ -43,6 +43,8 @@ public sealed partial class Targets
         if (text.Contains('\0') || (!undo && text.Length == 0)) return Fail("内容为空或含有空字符。");
         if (!Matches(target) || current == null) return Fail("输入位置或原文已变化，请重新选择。");
         var original = current;
+        if (original.Native && (GetWindowLongPtrW(original.Focus,-16)&4)==0 && text.IndexOfAny(['\r','\n'])>=0)
+            return Fail("当前输入框仅接受单行，未写入多行内容。");
         bool prepared = false, issued = false;
         ClipboardWarning = null;
         Receipt result;

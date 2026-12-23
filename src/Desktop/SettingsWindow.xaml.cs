@@ -14,9 +14,16 @@ internal partial class SettingsWindow : WorkspaceWindow
         this.services = services;
         InitializeComponent();
         var prefs = services.Options;
-        EditKey.ItemsSource = SpeakKey.ItemsSource = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
+        EditKey.ItemsSource = SpeakKey.ItemsSource = SnippetKey.ItemsSource = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
         EditKey.SelectedItem = prefs.EditKey;
         SpeakKey.SelectedItem = prefs.SpeakKey;
+        SnippetKey.SelectedItem=prefs.SnippetKey;
+        CandidateKey.ItemsSource=Enumerable.Range(0,10).ToArray();
+        CandidateKey.SelectedItem=prefs.FirstCandidateKey;
+        ShowInputBar.IsChecked=prefs.ShowToolbar;
+        Suggestions.IsChecked=prefs.SuggestSnippets;
+        ToolbarApps.Text=string.Join(", ",prefs.HiddenToolbarApps);
+        SuggestionApps.Text=string.Join(", ",prefs.NoSuggestionApps);
         Offline.IsChecked = prefs.Offline;
         Share.IsChecked = prefs.ShareMemory;
         Learn.IsChecked = prefs.Learn;
@@ -39,6 +46,11 @@ internal partial class SettingsWindow : WorkspaceWindow
         };
         Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
     }
+    private static string[] Apps(string names) => names.Split([',','，','、',';','\n'],
+        StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
+        .Select(x=>x.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) ? x[..^4] : x)
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
     private async void GetDevices(object sender, EventArgs e)
     {
         string selected = Device.SelectedValue as string ?? "";
@@ -78,6 +90,9 @@ internal partial class SettingsWindow : WorkspaceWindow
             ShareMemory = Share.IsChecked == true,
             Device = Device.SelectedValue as string ?? before.Device, HoldToSpeak = Hold.IsChecked == true,
             CleanSpeech = Clean.IsChecked == true, Preview = Preview.IsChecked == true,
+            SnippetKey=(char)SnippetKey.SelectedItem, FirstCandidateKey=(int)CandidateKey.SelectedItem,
+            ShowToolbar=ShowInputBar.IsChecked==true, SuggestSnippets=Suggestions.IsChecked==true,
+            HiddenToolbarApps=Apps(ToolbarApps.Text), NoSuggestionApps=Apps(SuggestionApps.Text),
             EditKey = (char)EditKey.SelectedItem, SpeakKey = (char)SpeakKey.SelectedItem };
         try
         {

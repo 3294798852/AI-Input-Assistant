@@ -32,6 +32,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         worker = new Thread(() =>
         {
             foreach (var job in queue.GetConsumingEnumerable()) job();
+            WatchField(null);
             clipboard?.Dispose();
         }) { IsBackground = true, Name = "InputAssistant.UIA" };
         worker.SetApartmentState(ApartmentState.MTA);
@@ -49,21 +50,26 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         return result.Task;
     }
 
-    public Task<Target> CaptureAsync() => Run(() =>
+    public Task<Target> CaptureAsync()
     {
-        current = null;
-        last = null;
-        try
+        var origin=Focused();
+        return Run(() =>
         {
-            var value = Inspect();
-            current = value.Target.Writable ? value : null;
-            return value.Target;
-        }
-        catch (Exception ex) when (IsHostError(ex))
-        {
-            return Target.NoTarget("无法读取当前选区，请在面板内输入草稿。");
-        }
-    });
+            current = null;
+            try
+            {
+                var value = Inspect();
+                if (origin.top!=value.Top || origin.field!=value.Focus || !SameFocus(value))
+                    return Target.NoTarget("输入位置已变化，请重新选择。");
+                current = value.Target.Writable ? value : null;
+                return value.Target;
+            }
+            catch (Exception ex) when (IsHostError(ex))
+            {
+                return Target.NoTarget("无法读取当前选区，请在原应用重新定位。");
+            }
+        });
+    }
 
     internal static bool IsHostError(Exception e) =>
         e is InvalidOperationException or COMException or ElementNotAvailableException or
@@ -91,7 +97,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         catch (Exception e) when (IsHostError(e)) { return Mismatch(e.GetType().Name); }
     }
 
-    internal static (nint top, nint field, uint pid) Focused()
+    public static (nint top, nint field, uint pid) Focused()
     {
         var top = PInvoke.GetForegroundWindow();
         var tid = PInvoke.GetWindowThreadProcessId(top, out uint pid);
@@ -160,6 +166,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         {
             bool empty = range.CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.End) == 0;
             probe.Bounds = element.Current.BoundingRectangle;
+            probe.Element = element;
             probe.Caret = RectangleAt(range, empty);
             string suffix = empty && limit > 0 ? Tail(range, limit) : "";
             return new(new Target(id, app, empty ? Access.Caret : Access.Selection), top, handle, identity,

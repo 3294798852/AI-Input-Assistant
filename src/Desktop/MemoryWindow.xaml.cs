@@ -23,22 +23,24 @@ internal partial class MemoryWindow : WorkspaceWindow
     private static string[] Split(string text) => text.Split(['、','，',',','\r','\n'],
         StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
 
-    public MemoryWindow(Services services,string app,string seed="",bool inserting=false,string alias="")
+    public MemoryWindow(Services services,string app,string seed="",bool inserting=false,string alias="",bool snippets=false)
     {
         this.services = services;
         this.app = app;
         this.inserting = inserting;
         InitializeComponent();
-        Kind.ItemsSource = new[]{"术语","写作习惯","内容关系","固定片段"};
-        Filter.ItemsSource = new[]{"当前范围","所有项目","最近学到","已暂停或排除","固定片段"};
-        Filter.SelectedIndex = 0;
+        Kind.ItemsSource = new[]{"术语","写作习惯","内容关系","常用语"};
+        Filter.ItemsSource = new[]{"当前范围","所有项目","最近学到","已暂停或排除","常用语"};
+        Shortcut.ItemsSource = new[]{"不设置"}.Concat(Enumerable.Range(0,10).Select(i=>$"Ctrl + Alt + {i}")).ToArray();
+        Filter.SelectedIndex = snippets ? 4 : 0;
         Bind.Visibility = See(app.Length > 0);
         Bind.Content = "绑定 " + app;
         Bind.IsChecked = services.Options.AppProjects.ContainsKey(app.ToUpperInvariant());
         LoadProjects();
         ready = true;
         Reload();
-        Edit(new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,seed){Aliases=alias=="" ? [] : [alias]});
+        if (snippets && List.Items.Count>0) List.SelectedIndex=0;
+        else Edit(NewEntry(seed) with {Aliases=alias=="" ? [] : [alias]});
         if (seed.Length > 0) Status.Text = "核对写法和范围，保存后生效。";
         Closed += (_,_) =>
         {
@@ -83,19 +85,29 @@ internal partial class MemoryWindow : WorkspaceWindow
             1 => entries,
             2 => entries.Where(x=>x.Automatic),
             3 => entries.Where(x=>x.State != EntryState.Active),
-            4 => entries.Where(x=>x.Kind == MemoryKind.Snippet && x.Scope.Applies(Context)),
+            4 => entries.Where(x=>x.Kind == MemoryKind.Snippet),
             _ => entries.Where(x=>x.Scope.Applies(Context))
         };
         List.ItemsSource = entries.Where(x => query.Length == 0 ||
             x.Aliases.Append(x.Key).Append(x.Value).Any(v=>v.Contains(query,StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(x=>x.Updated).ToArray();
     }
-    private void FilterChanged(object sender,SelectionChangedEventArgs e) { if (ready) Reload(); }
+    private Entry NewEntry(string seed="") => Filter.SelectedIndex==4
+        ? new Entry(Guid.NewGuid(),MemoryKind.Snippet,new(ScopeKind.Global,""),seed)
+        : new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,seed);
+
+    private void FilterChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if (!ready) return;
+        Reload();
+        if (List.Items.Count>0) List.SelectedIndex=0;
+        else Edit(NewEntry());
+    }
     private void Search(object sender,TextChangedEventArgs e) { if (ready) Reload(); }
     private void Selected(object sender,SelectionChangedEventArgs e) { if (List.SelectedItem is Entry item) Edit(item); }
     private void New(object sender,RoutedEventArgs e)
     {
-        Edit(new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,""));
+        Edit(NewEntry());
         EntryKey.Focus();
     }
 
@@ -104,8 +116,18 @@ internal partial class MemoryWindow : WorkspaceWindow
         if (!ready || Kind.SelectedIndex < 0) return;
         var kind = (MemoryKind)Kind.SelectedIndex;
         KeyTitle.Text = kind switch { MemoryKind.Term=>"正确写法",MemoryKind.Style=>"文体或触发词（例如 周报）",
-            MemoryKind.Fact=>"实体或简称", _=>"片段名称" };
-        ValueTitle.Text = kind switch { MemoryKind.Style=>"偏好",MemoryKind.Fact=>"含义与关系", _=>"片段正文" };
+            MemoryKind.Fact=>"实体或简称", _=>"短名" };
+        ValueTitle.Text = kind switch { MemoryKind.Style=>"偏好",MemoryKind.Fact=>"含义与关系", _=>"正文" };
+        bool snippet=kind==MemoryKind.Snippet;
+        SnippetOptions.Visibility=See(snippet);
+        Define.Visibility=See(!snippet);
+        if (snippet) Define.IsExpanded=false;
+        ExampleTitle.Visibility=Example.Visibility=See(!snippet);
+        SaveButton.Content=snippet ? "保存常用语" : "保存记忆";
+        WindowHeading.Text=Filter.SelectedIndex==4 ? "常用语" : "我的记忆";
+        Title=WindowHeading.Text+" · 输入助手";
+        Ui.SetHint(EntryKey,snippet ? "例如  通过" : "");
+        Ui.SetHint(Query,Filter.SelectedIndex==4 ? "搜索常用语" : "搜索记忆");
         ValuePanel.Visibility = See(kind != MemoryKind.Term);
         AliasPanel.Visibility = See(kind is MemoryKind.Term or MemoryKind.Fact);
         Grants.Visibility = See(kind != MemoryKind.Snippet);
@@ -133,14 +155,17 @@ internal partial class MemoryWindow : WorkspaceWindow
         Excluded.Text = string.Join("、",item.Exclude);
         Example.Text = item.Example;
         Hot.IsChecked = item.SpeechHint;
-        EditTitle.Text = stored ? "编辑记忆" : "新建记忆";
+        EditTitle.Text = (stored ? "编辑" : "新建")+(item.Kind==MemoryKind.Snippet ? "常用语" : "记忆");
+        Shortcut.SelectedIndex=(item.ShortcutDigit ?? -1)+1;
+        InlineHint.IsChecked=item.SuggestInline;
         OriginBadge.Visibility = See(stored && (item.Automatic || item.State != EntryState.Active));
         Origin.Text = item.Origin + "  ·  " + item.Status;
         if (!stored) List.SelectedItem = null;
         EditorScroll.ScrollToTop();
         Status.Text = "";
         SaveButton.Visibility = See(!blocked);
-        Pause.Visibility = Block.Visibility = See(stored && !blocked);
+        Pause.Visibility = See(stored && !blocked);
+        Block.Visibility = See(stored && !blocked && item.Kind!=MemoryKind.Snippet);
         Pause.Header = item.State == EntryState.Active ? "暂停使用" : "重新启用";
         Delete.Header = blocked ? "解除排除" : "删除此条";
         Delete.Visibility = See(stored);
@@ -183,7 +208,7 @@ internal partial class MemoryWindow : WorkspaceWindow
             Reload();
             Entry? value = clear ? null : services.Book.All.FirstOrDefault(x=>x.Id==id);
             if (value != null && List.Items.Contains(value)) List.SelectedItem = value;
-            else Edit(value ?? new Entry(Guid.NewGuid(),MemoryKind.Term,Context.Narrowest,""));
+            else Edit(value ?? NewEntry());
             Status.Text = message;
         }
         catch (AssistantException ex) { Status.Text=ex.Message; }
@@ -200,10 +225,18 @@ internal partial class MemoryWindow : WorkspaceWindow
             Kind=kind, Key=EntryKey.Text.Trim(), Scope=(MemoryScope)Scope.SelectedItem,
             Aliases=named ? Split(Aliases.Text) : [], Exclude=named ? Split(Excluded.Text) : [],
             Example=Example.Text.Trim(), Value=kind == MemoryKind.Term ? "" : Meaning.Text,
+            ShortcutDigit=kind==MemoryKind.Snippet && Shortcut.SelectedIndex>0 ? Shortcut.SelectedIndex-1 : null,
+            SuggestInline=InlineHint.IsChecked==true,
             SpeechHint=kind==MemoryKind.Term && Hot.IsChecked == true,
             Receivers=kind==MemoryKind.Snippet ? [] : Recipients.Children.OfType<CheckBox>()
                 .Where(b=>b.IsChecked==true).Select(b=>(Guid)b.Tag).ToArray()
         };
+        if (item.ShortcutDigit is int key && item.State!=EntryState.Paused &&
+            Application.Current is App program && !program.DigitAvailable(key))
+        {
+            Status.Text=$"Ctrl+Alt+{key} 已被其他应用占用，请选择另一个数字。";
+            return;
+        }
         await Change(()=>services.Book.Save(item),"已保存到 " + item.Scope.Label);
     }
 
@@ -232,7 +265,7 @@ internal partial class MemoryWindow : WorkspaceWindow
     }
     private async void Erase(object sender,RoutedEventArgs e)
     {
-        if (!Confirm("清空所有项目的记忆、排除规则与学习证据？此操作无法撤销。")) return;
+        if (!Confirm("清空所有项目的记忆、排除规则与学习证据？常用语会保留。此操作无法撤销。")) return;
         await Change(services.Book.Clear,"记忆和证据已清空。",true);
     }
 

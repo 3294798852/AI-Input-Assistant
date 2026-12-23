@@ -37,6 +37,8 @@ public sealed record Entry(Guid Id, MemoryKind Kind, MemoryScope Scope, string K
     public string[] Exclude { get; init; } = [];
     public string Example { get; init; } = "";
     public bool SpeechHint { get; init; }
+    public int? ShortcutDigit { get; init; }
+    public bool SuggestInline { get; init; } = true;
     public Guid[] Receivers { get; init; } = [];
     public EntryState State { get; init; } = EntryState.Active;
     public Provenance Source { get; init; } = Provenance.Manual;
@@ -44,7 +46,7 @@ public sealed record Entry(Guid Id, MemoryKind Kind, MemoryScope Scope, string K
     public Proof[] Evidence { get; init; } = [];
     public bool Automatic => Source == Provenance.Automatic;
     public string TypeName => Kind switch { MemoryKind.Term=>"术语", MemoryKind.Style=>"习惯",
-        MemoryKind.Fact=>"关系", _=>"片段" };
+        MemoryKind.Fact=>"关系", _=>"常用语" };
     public string Status => State switch { EntryState.Active=>"生效", EntryState.Paused=>"暂停", EntryState.Observing=>"观察",
         EntryState.Review=>"待复核", _=>"不再学" };
     public string Origin => Source switch { Provenance.Manual=>"手工", Provenance.Adopted=>"手工接管", _=>"自动" };
@@ -56,6 +58,8 @@ public sealed record Entry(Guid Id, MemoryKind Kind, MemoryScope Scope, string K
             throw new AssistantException("请先选定项目或应用。");
         if (Kind != MemoryKind.Term && string.IsNullOrWhiteSpace(Value))
             throw new AssistantException("请填写这条记忆的内容。");
+        if (Kind == MemoryKind.Snippet && (ShortcutDigit is < 0 or > 9 || Value.Contains('\0')))
+            throw new AssistantException("请检查常用语正文和专属数字键。");
         if (Kind == MemoryKind.Term && Aliases.Contains(Key))
             throw new AssistantException("正确写法无需重复列为别名。");
     }

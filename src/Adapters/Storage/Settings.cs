@@ -17,7 +17,8 @@ public sealed class Settings(LocalStore store, ICredentials keys)
     public async Task Save(Preferences before, Preferences next, Guid? newKey = null, string? secret = null)
     {
         if (!ReferenceEquals(Current,before)) throw new AssistantException("设置已变化，请重新打开。");
-        if (next.EditKey == next.SpeakKey) throw new AssistantException("编辑与听写请设置为不同快捷键。");
+        if (next.EditKey == next.SpeakKey || next.SnippetKey == next.SpeakKey || next.SnippetKey == next.EditKey)
+            throw new AssistantException("改写、听写和常用语请设置为不同快捷键。");
         var oldKeys = before.Connections.Select(c => c.Credential).OfType<Guid>().ToHashSet();
         var nextKeys = next.Connections.Select(c => c.Credential).OfType<Guid>().ToHashSet();
         foreach (var c in next.Connections)

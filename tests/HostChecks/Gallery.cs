@@ -114,7 +114,7 @@ internal static partial class Program
         if (Want("notice"))
         {
             using var tape = new AudioTape(new SpeechJob(server.Speech(Protocol.CustomSpeech), []));
-            var bar = new Notice("听写中  ·  本机识别", ("停止", () => {}), ("取消", () => {}));
+            var bar = new Notice("听写中  ·  本机识别", null, ("停止", () => {}), ("取消", () => {}));
             bar.ShowMeter(tape);
             var pcm = Services.Synthetic(tape.Rate);
             int blockSize = tape.Rate / 10 * 2;

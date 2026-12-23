@@ -153,6 +153,12 @@ public sealed record Preferences
     public string Device { get; init; } = "";
     public char EditKey { get; init; } = 'E';
     public char SpeakKey { get; init; } = 'D';
+    public char SnippetKey { get; init; } = 'S';
+    public bool ShowToolbar { get; init; } = true;
+    public bool SuggestSnippets { get; init; } = true;
+    public int FirstCandidateKey { get; init; } = 1;
+    public string[] HiddenToolbarApps { get; init; } = [];
+    public string[] NoSuggestionApps { get; init; } = [];
     public Guid? Active(Lane lane) => lane == Lane.Text ? Editor : Recognizer;
     public Preferences Select(Lane lane, Guid? id) => lane == Lane.Text ? this with { Editor = id } : this with { Recognizer = id };
     public Plan? Resolve(Lane lane)

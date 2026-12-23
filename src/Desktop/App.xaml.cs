@@ -29,17 +29,25 @@ public partial class App : Application
     private Services services = null!;
     private string? smokeFolder;
     private SettingsWindow? settings;
+    internal InputController Controller { get; private set; } = null!;
+    internal bool Isolated { get; init; }
+    internal bool HasNotice => notice!=null;
+    internal void ClearNotice() => notice?.Close();
+    internal bool DigitAvailable(int digit) => hotkeys.DigitAvailable(digit);
     internal Func<Services> CreateServices { get; init; } = () => new Services();
     internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        instance = new Mutex(false, @"Local\InputAssistant.x64", out var first);
-        activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\InputAssistant.Open");
-        if (!first) { activate.Set(); Shutdown(); return; }
         if (Array.Exists(e.Args, x => x == "--smoke"))
             smokeFolder = Path.Combine(Path.GetTempPath(), "InputAssistant-smoke-" + Guid.NewGuid().ToString("N"));
+        if (!Isolated && smokeFolder==null)
+        {
+            instance = new Mutex(false, @"Local\InputAssistant.x64", out var first);
+            activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\InputAssistant.Open");
+            if (!first) { activate.Set(); Shutdown(); return; }
+        }
         services = smokeFolder == null ? CreateServices() : new Services(smokeFolder);
         try { await services.Settings.Load(); await services.Book.Load(); await services.Book.Expire(); }
         catch (AssistantException error)
@@ -51,29 +59,33 @@ public partial class App : Application
         targets = new();
         hotkeys = new();
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("新建草稿", null, (_, _) => OpenDraft());
+        menu.Items.Add("常用语", null, (_, _) => OpenMemory(snippets:true));
         menu.Items.Add("我的记忆", null, (_, _) => OpenMemory());
         menu.Items.Add("模型与输入设置", null, (_, _) => OpenSettings());
+        menu.Items.Add("临时草稿", null, (_, _) => OpenDraft());
         menu.Items.Add("退出", null, (_, _) => Shutdown());
         tray = new Forms.NotifyIcon
         {
-            Text = "AI 输入助手 · Ctrl+Alt+D 听写 / E 编辑",
+            Text = "AI 输入助手",
             Icon = new System.Drawing.Icon(typeof(App), "App.ico"), ContextMenuStrip = menu, Visible = true
         };
-        tray.DoubleClick += (_, _) => OpenDraft();
-        secondLaunch = ThreadPool.RegisterWaitForSingleObject(activate,
-            (_, _) => Dispatcher.BeginInvoke(OpenDraft), null, Timeout.Infinite, false);
+        tray.DoubleClick += (_, _) => OpenSettings();
+        if (activate!=null) secondLaunch = ThreadPool.RegisterWaitForSingleObject(activate,
+            (_, _) => Dispatcher.InvokeAsync(() => OpenSettings()), null, Timeout.Infinite, false);
         SystemEvents.SessionSwitch += OnSwitch;
-        hotkeys.Triggered += async action => await OnAction(action);
+        Controller=new InputController(this,services,targets,hotkeys);
+        hotkeys.Triggered += async (action,slot) => await OnAction(action,slot);
         RegisterKeys(services.Options);
-        services.Book.Changed += CancelListening;
+        services.Book.Changed += () => { CancelListening(); Controller.Update(); };
         services.Settings.Changed += (before, next) =>
         {
             StopObserving();
             if (before.Recognizer != next.Recognizer || before.Offline != next.Offline ||
                 before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.Models != next.Models)
                 CancelListening();
-            if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey) RegisterKeys(next);
+            if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey || before.SnippetKey!=next.SnippetKey)
+                RegisterKeys(next);
+            Controller.Update();
         };
         if (smokeFolder != null)
         {
@@ -83,20 +95,22 @@ public partial class App : Application
             check.Close();
             _ = Dispatcher.InvokeAsync(Shutdown, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
-        else if (!Array.Exists(e.Args, x => x == "--tray")) OpenDraft();
         Ready.TrySetResult();
     }
 
     private void RegisterKeys(Preferences prefs)
     {
+        if (Isolated || smokeFolder!=null) return;
         hotkeys.Unregister(UserAction.Edit);
         hotkeys.Unregister(UserAction.Dictate);
+        hotkeys.Unregister(UserAction.Snippet);
         if (!hotkeys.Register(UserAction.Edit, prefs.EditKey)) Notify("编辑快捷键已被占用，请在设置中更换。");
         if (!hotkeys.Register(UserAction.Dictate, prefs.SpeakKey)) Notify("听写快捷键已被占用，请在设置中更换。");
-        tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 编辑";
+        if (!hotkeys.Register(UserAction.Snippet, prefs.SnippetKey)) Notify("常用语快捷键已被占用，请在设置中更换。");
+        tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 改写 / {prefs.SnippetKey} 常用语";
     }
 
-    private void OpenSettings(Lane lane = Lane.Text)
+    internal void OpenSettings(Lane lane = Lane.Text)
     {
         StopObserving();
         CancelListening();
@@ -107,10 +121,10 @@ public partial class App : Application
         settings.ShowDialog();
     }
 
-    internal async Task OnAction(UserAction action)
+    internal async Task OnAction(UserAction action,int slot=0,bool fromKey=true)
     {
         StopObserving();
-        if (action == UserAction.Cancel) { CancelListening(); return; }
+        if (action == UserAction.Cancel) { CancelListening(); Controller.Cancel(); return; }
         if (listening != null)
         {
             if (action == UserAction.Dictate && !services.Options.HoldToSpeak) StopListening();
@@ -120,6 +134,12 @@ public partial class App : Application
         if (draft is { IsActive: true })
         {
             if (action == UserAction.Dictate) SpeakRequirement(true);
+            return;
+        }
+        if (Controller.Busy) return;
+        if (action is UserAction.Snippet or UserAction.DirectSnippet or UserAction.AcceptSnippet)
+        {
+            await Controller.Snippet(action,slot);
             return;
         }
         if (draft is { Empty:true }) draft.Close();
@@ -143,7 +163,7 @@ public partial class App : Application
         finally { acquiring = false; }
     }
 
-    private void Notify(string text) => tray?.ShowBalloonTip(2400, "AI 输入助手", text, Forms.ToolTipIcon.Info);
+    internal void Notify(string text) => tray?.ShowBalloonTip(2400, "AI 输入助手", text, Forms.ToolTipIcon.Info);
 
     internal void OpenDraft()
     {
@@ -179,7 +199,7 @@ public partial class App : Application
         editor.Activate();
     }
 
-    private void AfterCommit(Feedback? feedback,Preferences prefs)
+    internal void AfterCommit(Feedback? feedback,Preferences prefs)
     {
         lastProof = feedback?.Session;
         settlement = feedback == null ? Task.CompletedTask : Settle(feedback,prefs);
@@ -221,15 +241,14 @@ public partial class App : Application
     internal async Task Last(bool undo)
     {
         StopObserving();
-        if (acquiring || draft != null) return;
+        if (acquiring || Controller.Busy) return;
         acquiring = true;
         var active = session;
         try
         {
             if (undo)
             {
-                var receipt = await targets.UndoAsync();
-                if (active == session) ShowNotice(receipt.Detail, 5);
+                var receipt = await Controller.Undo();
                 if (receipt.Success && lastProof is Guid id)
                 {
                     await settlement;
@@ -250,11 +269,11 @@ public partial class App : Application
         finally { acquiring = false; }
     }
 
-    private void ShowNotice(string text, int seconds, params (string Label, Action Click)[] actions)
+    internal void ShowNotice(string text, int seconds, params (string Label, Action Click)[] actions)
     {
         notice?.Close();
-        notice = new Notice(text, actions);
-        notice.Closed += (_, _) => notice = null;
+        notice = new Notice(text, Controller.Location, actions);
+        notice.Closed += (_, _) => { notice = null; Controller.Refresh(); };
         notice.Show();
         if (seconds > 0) notice.Expire(seconds);
     }
@@ -266,6 +285,7 @@ public partial class App : Application
             Dispatcher.InvokeAsync(() =>
             {
                 ++session;
+                Controller.Cancel();
                 StopObserving();
                 CancelListening();
                 settings?.Close();
@@ -283,6 +303,7 @@ public partial class App : Application
         SystemEvents.SessionSwitch -= OnSwitch;
         secondLaunch?.Unregister(null);
         if (tray is not null) { tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Icon?.Dispose(); tray.Dispose(); }
+        Controller?.Dispose();
         hotkeys?.Dispose();
         targets?.Dispose();
         services?.Dispose();

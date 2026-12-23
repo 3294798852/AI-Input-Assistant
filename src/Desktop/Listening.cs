@@ -16,12 +16,12 @@ public partial class App
     private Action<bool>? definitionStatus;
     private readonly DispatcherTimer held = new() { Interval = TimeSpan.FromMilliseconds(32) };
 
-    private void OpenMemory(string name="",string seed="",DraftWindow? owner=null,string alias="")
+    internal void OpenMemory(string name="",string seed="",DraftWindow? owner=null,string alias="",bool snippets=false)
     {
         StopObserving();
         if (memory != null) { memory.Activate(); return; }
         if (listening!=null || settings!=null) return;
-        var window = new MemoryWindow(services,name,seed,owner!=null,alias);
+        var window = new MemoryWindow(services,name,seed,owner!=null,alias,snippets);
         memory=window;
         if (owner!=null) memory.Owner=owner;
         memory.Closed+=(_,_)=>memory=null;

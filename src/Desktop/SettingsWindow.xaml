@@ -95,9 +95,29 @@
                                     <ComboBox x:Name="EditKey" Width="65" Margin="6,0,28,0" AutomationProperties.Name="编辑快捷键"/>
                                     <TextBlock Text="听写" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                     <TextBlock Text="Ctrl + Alt +" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
-                                    <ComboBox x:Name="SpeakKey" Width="65" Margin="6,0,0,0" AutomationProperties.Name="听写快捷键"/>
+                                    <ComboBox x:Name="SpeakKey" Width="65" Margin="6,0,24,0" AutomationProperties.Name="听写快捷键"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="常用语  Ctrl + Alt +" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="SnippetKey" Width="65" Margin="6,0,0,0" AutomationProperties.Name="常用语快捷键"/>
+                                    </StackPanel>
                                 </WrapPanel>
                             </Border>
+                            <TextBlock Text="原位输入" Style="{StaticResource SectionTitle}" Margin="0,16,0,6"/>
+                            <CheckBox x:Name="ShowInputBar" Style="{StaticResource Switch}" Content="在输入框旁显示快捷按钮"/>
+                            <CheckBox x:Name="Suggestions" Style="{StaticResource Switch}" Content="打出常用语短名时在本机匹配并提示"
+                                      ToolTip="仅在当前可编辑区域读取匹配短名所需的光标前文字，不上传或保存。"/>
+                            <DockPanel Margin="0,8,0,6">
+                                <TextBlock Text="首个候选  Alt +" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="CandidateKey" Width="65" Margin="8,0,0,0" HorizontalAlignment="Left" AutomationProperties.Name="首个候选数字键"/>
+                            </DockPanel>
+                            <Expander Header="按应用隐藏" Margin="0,5,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="隐藏快捷按钮" Style="{StaticResource Label}"/>
+                                    <TextBox x:Name="ToolbarApps" local:Ui.Hint="进程名，例如  notepad, chrome"/>
+                                    <TextBlock Text="关闭短名提示" Style="{StaticResource Label}"/>
+                                    <TextBox x:Name="SuggestionApps" local:Ui.Hint="进程名，例如  Code, QQ"/>
+                                </StackPanel>
+                            </Expander>
                             <StackPanel x:Name="SpeechOptions">
                                 <DockPanel Margin="0,18,0,6">
                                     <TextBlock Text="麦克风" Style="{StaticResource SectionTitle}" Margin="0,0,20,0"/>

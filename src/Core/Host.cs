@@ -15,4 +15,4 @@ public interface ITargetAccess
     Task<bool> IsCurrentAsync(Target target);
 }
 
-public enum UserAction { Dictate, Edit, Cancel }
+public enum UserAction { Dictate, Edit, Cancel, Snippet, DirectSnippet, AcceptSnippet }

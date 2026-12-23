@@ -11,6 +11,7 @@ parser.add_argument('--configuration', default='Debug')
 parser.add_argument('--channel', default='chrome')
 parser.add_argument('--commit', action='store_true')
 parser.add_argument('--suffix', action='store_true')
+parser.add_argument('--inline', action='store_true')
 parser.add_argument('--field')
 parser.add_argument('--workflow', action='store_true')
 parser.add_argument('--collapsed', action='store_true', help='diagnose HTML whitespace normalization')
@@ -43,6 +44,35 @@ with sync_playwright() as pw:
         page.wait_for_function("()=>document.readyState==='complete' && document.fonts.status==='loaded'")
         page.bring_to_front()
         print('Host', args.channel, browser.version)
+        if args.inline:
+            for control in ['textarea','[contenteditable]','#first']:
+                if args.field and args.field!=control: continue
+                with subprocess.Popen(['dotnet', str(host), '--workflow', '--tray', '--web', '--inline'],
+                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                        creationflags=subprocess.CREATE_NO_WINDOW) as probe:
+                    assert probe.stdout.readline().strip()==b'READY'
+                    item=page.locator(control)
+                    item.click()
+                    item.evaluate('''e=>{
+                        if (e.setSelectionRange) e.setSelectionRange(e.value.length,e.value.length);
+                        else getSelection().setBaseAndExtent(e.firstChild,5,e.firstChild,5);
+                        window.states=[];window.sent=0;
+                        e.oninput=()=>states.push(e.value??e.textContent);
+                        e.onkeydown=k=>{ if(k.key==='Enter') sent++ };
+                    }''')
+                    activate_host()
+                    probe.stdin.write(b'start\n')
+                    probe.stdin.flush()
+                    if probe.stdout.readline().strip()==b'TYPE':
+                        page.keyboard.insert_text("通过")
+                    out,err=probe.communicate(timeout=18)
+                    print(control, out.decode(locale.getencoding(),'replace'),err.decode(locale.getencoding(),'replace'), flush=True)
+                    if probe.returncode:
+                        raise RuntimeError("Controlled name selection failed")
+                    states,sent=page.evaluate('[states,sent]')
+                    print("Observed",states,"Enter",sent)
+                    assert states.count("蓝图和蓝图已审阅，同意。")==1 and states[-1]=="蓝图和蓝图通过" and sent==0
+            raise SystemExit(0)
         if args.workflow:
             for control, voice in [('textarea', False), ('[contenteditable]', True)]:
                 if args.field and args.field != control:
