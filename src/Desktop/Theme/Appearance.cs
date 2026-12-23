@@ -33,7 +33,7 @@ internal sealed class Appearance
         {
             BarSize.Medium=>(19d,"28"), BarSize.Large=>(21d,"32"), _=>(17d,"")
         };
-        foreach (var icon in new[]{"IconMic","IconEdit","IconNote"})
+        foreach (var icon in new[]{"IconMic","IconEdit","IconTranslate","IconNote"})
             resources["Float"+icon]=Application.Current.FindResource(icon+variant);
         resources["FloatFontSize"]=Units(13);
         resources["FloatReadingSize"]=Units(14);

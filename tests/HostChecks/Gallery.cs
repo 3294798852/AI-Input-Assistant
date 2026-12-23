@@ -70,7 +70,7 @@ internal static partial class Program
                 "placeholder and blank space both hit the real editor");
             empty.Close();
         }
-        if (Want("settings") || Want("privacy") || Want("speech") || Want("local") || Want("input") || Want("appearance"))
+        if (Want("settings") || Want("privacy") || Want("speech") || Want("local") || Want("translation") || Want("input") || Want("appearance"))
         {
             var settings = new SettingsWindow(services);
             Open(settings);
@@ -100,16 +100,44 @@ internal static partial class Program
                 await Snap(settings, "speech-advanced");
                 Check(pane.MappingSection.IsVisible && pane.Map.Text.Contains("/data/text"), "custom speech fields");
             }
+            if (Want("translation"))
+            {
+                settings.SelectLane(Lane.Translation);
+                var pane = settings.TranslationPane;
+                await Snap(settings, "translation");
+                Check(pane.TextRoute.IsVisible && pane.Bilingual.IsChecked == true && !pane.ConnectionFields.IsVisible &&
+                    !pane.Languages.IsVisible && !settings.SavePreferences.IsVisible, "translation starts with current model and Chinese-English");
+                pane.Bilingual.IsChecked = false;
+                pane.ToLanguage.SelectedValue = "ja";
+                pane.Route.SelectedIndex = 1;
+                settings.UpdateLayout();
+                Check(pane.Credential.IsVisible && !pane.AuthGroup.IsVisible && !pane.ModelRow.IsVisible && !pane.TextRoute.IsVisible &&
+                    pane.Address.Text.Contains("api-free.deepl.com"),"DeepL uses an API key, no model name or text prompt");
+                await Snap(settings, "translation-api");
+                pane.PresetBox.SelectedItem = pane.PresetBox.Items.Cast<Adapters.Preset>().Single(p => p.Protocol == Protocol.CustomTranslation);
+                pane.Advanced.IsExpanded = true;
+                settings.UpdateLayout();
+                Check(pane.Map.IsVisible && pane.Map.Text.Contains("/translatedText") && !pane.Map.Text.Contains("Audio") &&
+                    pane.AuthGroup.IsVisible && pane.Languages.IsVisible, "translation mapping and language choices");
+                pane.Route.SelectedIndex = 0;
+                pane.Guidance.Text = "使用简明的书面语。";
+                Click(pane.SaveButton);
+                await Until(() => services.Options.Translation.To == "ja");
+                await services.Settings.Load();
+                Check(services.Options.Translation is { UseTextModel:true, ChineseEnglish:false, From:"auto", To:"ja",
+                    Guidance:"使用简明的书面语。" } && services.Options.Translator == null, "save language and prompt without saving draft API");
+            }
             if (Want("input"))
             {
-                settings.Tabs.SelectedIndex = 2;
+                settings.InputTab.IsSelected = true;
                 await Snap(settings, "input");
-                Check(settings.EditKey.IsVisible && settings.Device.IsVisible && settings.SavePreferences.IsVisible, "shortcut and device page");
+                Check(settings.EditKey.IsVisible && settings.TranslateKey.IsVisible && settings.TranslateKey.SelectedItem is 'Y' &&
+                    settings.Device.IsVisible && settings.SavePreferences.IsVisible, "shortcut and device page");
             }
             var newTheme = theme==BarTheme.Light ? BarTheme.Dark : BarTheme.Light;
             if (Want("appearance") || Want("privacy"))
             {
-                settings.Tabs.SelectedIndex = 3;
+                settings.Tabs.SelectedIndex = 4;
                 settings.UpdateLayout();
                 if (Want("appearance")) await Snap(settings, "appearance");
                 Check((BarTheme)settings.ThemeChoice.SelectedValue==theme && settings.SizeChoice.SelectedValue is BarSize.Small &&
@@ -126,7 +154,7 @@ internal static partial class Program
             }
             if (Want("privacy"))
             {
-                settings.Tabs.SelectedIndex = 4;
+                settings.Tabs.SelectedIndex = 5;
                 await Snap(settings, "privacy");
                 bool learn = settings.Learn.IsChecked == true;
                 settings.Learn.IsChecked = !learn;
@@ -140,7 +168,7 @@ internal static partial class Program
                     services.Options.ToolbarIconsOnly, "reload the saved toolbar theme, size and mode");
                 if (Want("appearance"))
                 {
-                    settings.Tabs.SelectedIndex = 3;
+                    settings.Tabs.SelectedIndex = 4;
                     await Snap(settings, "appearance-saved");
                 }
                 await services.Settings.Save(services.Options,services.Options with { ToolbarTheme=theme });

@@ -52,7 +52,7 @@ internal static partial class Program
                 }
                 if (args.Contains("--word") || args.Contains("--note"))
                 {
-                    await DocumentWorkflow(app,services,controlled,input,args.Contains("--word"));
+                    await DocumentWorkflow(app,services,controlled,input,args.Contains("--word"),args.Contains("--translation"));
                     status=0;
                     return;
                 }
@@ -114,6 +114,23 @@ internal static partial class Program
                     await audio.PreviewTest(message => message.Contains(controlled.Address));
                     Check(note.Contains("试跑通过") && note.Contains("蓝图") && ReferenceEquals(snapshot,services.Options),
                         "B01 speech trial with no mic, active profiles unchanged · "+note);
+                    controlled.RequireTrialKey=false;
+                    var translation=new ModelPane();
+                    translation.Init(services,Lane.Translation,x=>note=x);
+                    var draft=snapshot.Translation with {Guidance="语气正式。"};
+                    translation.Guidance.Text=draft.Guidance;
+                    controlled.Example=(draft.Sample(),new TranslationJob(draft.Sample(),draft).Instruction,"Hello, world!");
+                    await translation.PreviewTest(message=>message.Contains(draft.Sample()));
+                    Check(note.Contains("试跑通过") && note.Contains("Hello, world!") && controlled.ChatCount==2,
+                        "translation trial uses the active editor and unsaved guidance · "+note);
+                    translation.Route.SelectedIndex=1;
+                    translation.PresetBox.SelectedItem=translation.PresetBox.Items.Cast<Adapters.Preset>()
+                        .Single(p=>p.Protocol==Protocol.CustomTranslation);
+                    translation.Address.Text=controlled.Address+"/translate";
+                    translation.InputPermission.IsChecked=true;
+                    await translation.PreviewTest(message=>message.Contains(controlled.Address+"/translate"));
+                    Check(note.Contains("试跑通过") && note.Contains("Hello, world!") && controlled.TranslationCount==1 &&
+                        ReferenceEquals(snapshot,services.Options),"draft custom translation uses the default JSON mapping · "+note);
                     status=0;
                     return;
                 }
@@ -178,9 +195,13 @@ internal static partial class Program
                         status=0;
                         return;
                     }
-                    await KeyboardEdit(app,controlled.Example.Instruction,enter:true,button:true);
-                    await Until(()=>!app.Controller.Busy,()=>Describe(app));
-                    Console.WriteLine("Edit "+Describe(app));
+                    if (args.Contains("--translation")) await TranslateSelection(app,services,controlled);
+                    else
+                    {
+                        await KeyboardEdit(app,controlled.Example.Instruction,enter:true,button:true);
+                        await Until(()=>!app.Controller.Busy,()=>Describe(app));
+                        Console.WriteLine("Edit "+Describe(app));
+                    }
                     await app.Last(true);
                     status=0;
                     return;
@@ -193,6 +214,12 @@ internal static partial class Program
                 edit.Select(3,scope.Length);
                 app.Controller.TestHost=h=>h==form.Handle;
                 app.Controller.Refresh();
+                if (args.Contains("--translation"))
+                {
+                    await CheckTranslation(app,services,controlled,edit);
+                    status=0;
+                    return;
+                }
                 if (args.Contains("--toolbar"))
                 {
                     await CheckToolbar(app,services,edit,args.Contains("--views"));

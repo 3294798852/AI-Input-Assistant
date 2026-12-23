@@ -17,7 +17,7 @@ parser.add_argument('--field')
 parser.add_argument('--group', action='store_true', help='contenteditable without a textbox role')
 parser.add_argument('--pinyin', action='store_true', help='exercise the active Chinese IME in the offline editor')
 parser.add_argument('--workflow', action='store_true')
-parser.add_argument('--action', choices=['dictate','edit'], help='exercise one workflow in the selected field')
+parser.add_argument('--action', choices=['dictate','edit','translate'], help='exercise one workflow in the selected field')
 parser.add_argument('--collapsed', action='store_true', help='diagnose HTML whitespace normalization')
 args = parser.parse_args()
 host = Path(__file__).parent / 'bin' / args.configuration / 'net10.0-windows' / 'InputAssistant.HostChecks.dll'
@@ -117,6 +117,8 @@ with sync_playwright() as pw:
                 if args.field and args.field != control:
                     continue
                 cmd = ['dotnet',str(host),'--workflow','--tray','--web']+(['--voice'] if voice else [])
+                if args.action == 'translate':
+                    cmd.append('--translation')
                 probe = subprocess.Popen(cmd,stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                          creationflags=subprocess.CREATE_NO_WINDOW)
                 if probe.stdout.readline().strip() != b'READY':
@@ -127,6 +129,8 @@ with sync_playwright() as pw:
                 scope = "项目暂定周二交付 v2.1。"
                 before = "聊天草稿 " if voice else "前文 " + scope + " 尾段"
                 after = before + "这是一张城市发展的蓝图。" if voice else before.replace('周二', '周四')
+                if args.action == 'translate':
+                    after = before.replace(scope, "Delivery of v2.1 is tentatively scheduled for Tuesday.")
                 siblings = """e=>Array.from(document.querySelectorAll('input,textarea,[contenteditable]'))
                     .filter(x=>x!==e).map(x=>x.value??x.textContent)"""
                 untouched=item.evaluate(siblings)

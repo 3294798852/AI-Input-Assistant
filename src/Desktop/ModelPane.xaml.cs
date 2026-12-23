@@ -40,14 +40,58 @@ internal partial class ModelPane : UserControl
         this.lane = lane;
         this.say = say;
         updating = true;
-        Authentication.ItemsSource = new[] { "无认证", "Bearer", "自定义头", "豆包双头" };
+        bool translation = lane == Lane.Translation;
+        Authentication.ItemsSource = translation ? new[] { "无认证", "Bearer", "自定义头" } :
+            new[] { "无认证", "Bearer", "自定义头", "豆包双头" };
         Format.ItemsSource = new[] { "纯文本", "JSON", "严格结构化" };
         PresetBox.ItemsSource = Preset.All.Where(x => x.Protocol.Lane() == lane).ToArray();
         bool text = lane == Lane.Text;
         TextOptionsPanel.Visibility = BackgroundPermission.Visibility = See(text);
-        PageTitle.Text = text ? "文字模型" : "语音识别";
-        InputPermission.Content = text ? "正文与改写要求" : "本次音频";
+        PageTitle.Text = text ? "文字模型" : translation ? "翻译" : "语音识别";
+        InputPermission.Content = text ? "正文与改写、翻译要求" : translation ? "选中的原文和语言方向" : "本次音频";
+        ModelLabel.Visibility = ModelRow.Visibility = Terms.Visibility = Exact.Visibility = See(!translation);
+        if (translation) InitTranslation(services.Options.Translation);
         Reload();
+    }
+
+    private bool UseText => lane == Lane.Translation && Route.SelectedIndex == 0;
+
+    private void InitTranslation(TranslationOptions options)
+    {
+        TranslationPanel.Visibility = Visibility.Visible;
+        Route.ItemsSource = new[] { "当前文字模型", "专用翻译 API" };
+        Route.SelectedIndex = options.UseTextModel ? 0 : 1;
+        Bilingual.IsChecked = options.ChineseEnglish;
+        FromLanguage.ItemsSource = TranslationLanguage.Sources;
+        FromLanguage.SelectedValue = options.From;
+        ToLanguage.ItemsSource = TranslationLanguage.Targets;
+        ToLanguage.SelectedValue = options.To;
+        Guidance.Text = options.Guidance;
+        Route.SelectionChanged += (_,_) => { RefreshRoute(); say(""); };
+        Bilingual.Checked += (_,_) => RefreshRoute();
+        Bilingual.Unchecked += (_,_) => RefreshRoute();
+    }
+
+    private void RefreshRoute()
+    {
+        RemoveButton.Visibility = See(!UseText && saved != null);
+        if (lane != Lane.Translation) return;
+        TextRoute.Visibility = See(UseText);
+        ConnectionFields.Visibility = See(!UseText);
+        Languages.Visibility = See(Bilingual.IsChecked != true);
+        SaveButton.Content = UseText ? "保存翻译设置" : "保存并启用";
+    }
+
+    private void OpenEditor(object sender, RoutedEventArgs e) =>
+        ((SettingsWindow)Window.GetWindow(this)).SelectLane(Lane.Text);
+
+    private TranslationOptions ReadTranslation()
+    {
+        var options = new TranslationOptions { UseTextModel = UseText, ChineseEnglish = Bilingual.IsChecked == true,
+            From = FromLanguage.SelectedValue as string ?? "auto", To = ToLanguage.SelectedValue as string ?? "zh",
+            Guidance = Guidance.Text.Trim() };
+        options.Validate();
+        return options;
     }
 
     private void Reload()
@@ -55,7 +99,7 @@ internal partial class ModelPane : UserControl
         updating = true;
         var options = services.Options;
         var all = options.Models.Where(x => x.Protocol.Lane() == lane).ToArray();
-        DisableButton.Visibility = See(options.Active(lane) != null);
+        DisableButton.Visibility = See(options.Active(lane) != null && (lane != Lane.Translation || !options.Translation.UseTextModel));
         Choices.Visibility = See(all.Length > 0);
         Saved.ItemsSource = all;
         Saved.SelectedItem = all.FirstOrDefault(x => x.Id == options.Active(lane)) ?? all.FirstOrDefault();
@@ -92,7 +136,7 @@ internal partial class ModelPane : UserControl
         Exact.IsChecked = existing?.Exact ?? p.Exact;
         Plaintext.IsChecked = existing?.AllowPlaintext ?? false;
         var auth = existing?.Auth ?? p.Auth;
-        Authentication.SelectedIndex = (int)auth;
+        Authentication.SelectedIndex = auth == Auth.DeepL ? 0 : (int)auth;
         Header.Text = auth == Auth.DoubaoLegacy ? existing?.AuxiliaryId ?? "" : existing?.Header ?? p.Header;
         Model.Text = m?.Model ?? p.Model;
         Exe.Text = m?.Runtime ?? (p.Protocol == Protocol.Gguf && System.IO.File.Exists(LocalRuntime.BundledPath)
@@ -109,8 +153,12 @@ internal partial class ModelPane : UserControl
         OutputLimit.Text = (m?.OutputLimit ?? 0).ToString();
         ApiVersion.Text = m?.Version ?? "2023-06-01";
         LanguageCode.Text = m?.Language ?? "zh";
-        var fields = m?.Fields ?? new Mapping { Result = p.Result, Audio = p.Title.Contains("whisper.cpp") ? "file" : "audio" };
-        Map.Text = JsonSerializer.Serialize(fields, new JsonSerializerOptions { WriteIndented = true });
+        bool customTranslation = p.Protocol == Protocol.CustomTranslation;
+        var fields = m?.Fields ?? (customTranslation ? new Mapping { Source="q", From="source", To="target", Result=p.Result }
+            : new Mapping { Result = p.Result, Audio = p.Title.Contains("whisper.cpp") ? "file" : "audio" });
+        object mapping = customTranslation ? new { fields.Source, fields.From, fields.To, fields.Result,
+            fields.Error, fields.Status, fields.Success } : fields;
+        Map.Text = JsonSerializer.Serialize(mapping, new JsonSerializerOptions { WriteIndented = true });
         bool managed = p.Protocol.Managed();
         Remote.Visibility = InputPermission.Visibility = See(!managed);
         GrantsTitle.Text = managed ? "允许本机模型使用" : "允许发送给此服务";
@@ -120,7 +168,7 @@ internal partial class ModelPane : UserControl
         ResourceSection.Visibility = See(p.Protocol == Protocol.DoubaoStream);
         VersionSection.Visibility = See(p.Protocol == Protocol.Messages);
         SpeechOptions.Visibility = See(lane == Lane.Speech && !managed);
-        MappingSection.Visibility = See(p.Protocol is Protocol.CustomSpeech or Protocol.CustomText);
+        MappingSection.Visibility = See(customTranslation || p.Protocol is Protocol.CustomSpeech or Protocol.CustomText);
         ModelLabel.Text = p.Protocol switch
         {
             Protocol.Gguf => "GGUF 模型文件",
@@ -130,7 +178,7 @@ internal partial class ModelPane : UserControl
         };
         History.Text = m?.Tested is { } v ? $"上次测试   {v.Time.LocalDateTime:g}    {v.Mode}    {v.Milliseconds} ms" : "";
         History.Visibility = See(History.Text.Length > 0);
-        RemoveButton.Visibility = See(m != null);
+        RefreshRoute();
         Scroller.ScrollToTop();
         updating = false;
         PreviewConnection();
@@ -148,7 +196,7 @@ internal partial class ModelPane : UserControl
 
     private Connection ReadConnection()
     {
-        var auth = (Auth)Authentication.SelectedIndex;
+        var auth = Selected.Protocol == Protocol.DeepL ? Auth.DeepL : (Auth)Authentication.SelectedIndex;
         return new Connection(Guid.Empty, Address.Text.Trim(), Exact.IsChecked == true, auth,
             auth == Auth.Header ? Header.Text.Trim() : "", null, auth == Auth.DoubaoLegacy ? Header.Text.Trim() : "")
             { AllowPlaintext = Plaintext.IsChecked == true && Connection.NeedsPlaintextConsent(Address.Text) };
@@ -172,6 +220,9 @@ internal partial class ModelPane : UserControl
         var c = ReadConnection();
         Plaintext.Visibility = See(Connection.NeedsPlaintextConsent(c.Address));
         Credential.Visibility = See(c.Auth != Auth.None);
+        AuthGroup.Visibility = See(c.Auth != Auth.DeepL);
+        Grid.SetColumn(Credential,c.Auth == Auth.DeepL ? 0 : 2);
+        Grid.SetColumnSpan(Credential,c.Auth == Auth.DeepL ? 3 : 1);
         Grid.SetColumnSpan(AuthGroup,c.Auth==Auth.None ? 3 : 1);
         CustomHeader.Visibility = See(c.Auth is Auth.Header or Auth.DoubaoLegacy);
         HeaderLabel.Text = c.Auth == Auth.DoubaoLegacy ? "应用 ID" : "认证请求头名称";
@@ -179,7 +230,11 @@ internal partial class ModelPane : UserControl
             "密钥（已保存，留空保持）" : "密钥";
         Destination.Visibility = See(!Selected.Protocol.Managed() && c.Address.Length > 0);
         if (Destination.Visibility == Visibility.Collapsed) return;
-        try { Destination.Text = c.Resolve(Selected.Protocol).ToString(); }
+        try
+        {
+            Destination.Text = c.Resolve(Selected.Protocol).ToString();
+            if (lane == Lane.Translation && Destination.Text == c.Address) Destination.Visibility = Visibility.Collapsed;
+        }
         catch (AssistantException ex) { Destination.Text = ex.Message; }
     }
 
@@ -216,6 +271,12 @@ internal partial class ModelPane : UserControl
         try
         {
             var before = services.Options;
+            var next = lane == Lane.Translation ? before with { Translation = ReadTranslation() } : before;
+            if (UseText)
+            {
+                await Persist(before, next, "已保存翻译设置。");
+                return;
+            }
             var plan = ReadPlan();
             var c = plan.Connection;
             var model = plan.Model;
@@ -226,12 +287,16 @@ internal partial class ModelPane : UserControl
             else if (saved != null && model == saved with { Tested = null }) model = saved;
             if (!reuse && !protocol.Managed() && MessageBox.Show(Window.GetWindow(this),
                 $"{plan.Endpoint}\n{model.Protocol}   ·   {model.Model}\n\n" +
-                (lane == Lane.Text ? "仅在发起改稿时提交正文和要求。" : "听写或口述要求时提交录音。") +
+                (lane switch {
+                    Lane.Text => "改写或翻译时提交正文和要求。",
+                    Lane.Translation => "翻译时提交选中的原文和语言方向。",
+                    _ => "听写或口述要求时提交录音。"
+                }) +
                 (c.AllowPlaintext ? "\n此连接未加密，传输内容与密钥可能被读取。" : "") +
                 (model.AllowTranscript ? "\n允许发送转写的正文与要求。" : "") +
                 (model.AllowTerms ? "\n允许附加相关术语。" : "") + (model.AllowContext ? "\n允许附加相关背景与偏好。" : ""),
                 "确认接收方", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
-            await Persist(before, before.SaveModel(model,c), "已保存并启用 " + model.Name, write, write == null ? null : Secret.Password);
+            await Persist(before, next.SaveModel(model,c), "已保存并启用 " + model.Name, write, write == null ? null : Secret.Password);
         }
         catch (AssistantException ex) { say(ex.Message); }
         catch (JsonException) { say("请核对字段映射的 JSON 和字段名。"); }
@@ -278,10 +343,13 @@ internal partial class ModelPane : UserControl
         using var cts = new CancellationTokenSource();
         try
         {
-            var plan = ReadPlan();
+            var translation = lane == Lane.Translation ? ReadTranslation() : null;
+            var plan = UseText ? services.Options.Resolve(Lane.Text) ??
+                throw new AssistantException("请先启用文字模型或切换到专用翻译 API。") : ReadPlan();
             var m = plan.Model;
             if (!confirm($"{m.Name}  ·  {m.Model}\n{plan.Endpoint?.ToString() ?? plan.Receiver}\n" +
-                (lane == Lane.Text ? "将“项目暂定周二交付 v2.1。”改为周四。" : "发送合成测试音频，不使用麦克风。") +
+                (translation != null ? $"翻译固定例句“{translation.Sample()}”。" :
+                 lane == Lane.Text ? "将“项目暂定周二交付 v2.1。”改为周四。" : "发送合成测试音频，不使用麦克风。") +
                 (plan.Connection.AllowPlaintext ? "\n此连接未加密，内容与密钥可能被读取。" : "") +
                 (m.Protocol.Managed() ? "" : "\n调用服务可能计费。") + "\n试跑不会保存或切换方案。")) return;
             test = cts;
@@ -291,12 +359,12 @@ internal partial class ModelPane : UserControl
             TestButton.Content = "取消测试";
             long start = Stopwatch.GetTimestamp();
             string output = await services.Probe(plan, cts.Token,
-                plan.Connection.Credential == draftKey ? Secret.Password : null);
+                plan.Connection.Credential == draftKey ? Secret.Password : null, translation);
             cts.Token.ThrowIfCancellationRequested();
             long elapsed = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            string proof = $"{m.Protocol} · {(lane == Lane.Text ? m.Output.ToString() : "识别")}";
+            string proof = $"{m.Protocol} · {(lane == Lane.Text ? m.Output.ToString() : translation != null ? "翻译" : "识别")}";
             verified = (plan,new(DateTimeOffset.UtcNow,elapsed,proof));
-            say($"试跑通过   {plan.Receiver} · {proof} · {elapsed} ms   {output}  保存并启用后生效。");
+            say($"试跑通过   {plan.Receiver} · {proof} · {elapsed} ms   {output}  {SaveButton.Content}后生效。");
         }
         catch (OperationCanceledException) { say("已取消测试。"); }
         catch (AssistantException ex) { say(ex.Message); }

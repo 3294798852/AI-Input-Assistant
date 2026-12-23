@@ -41,6 +41,18 @@
 
 ## 当前兼容范围
 
+### 选区翻译 0.1.0-preview.11
+
+Windows 11 x64，使用合成原文与受控响应。下表记录本次新增的翻译验收，其他动作沿用下方已有的兼容性记录。
+
+| 输入区域 | 本次验证 |
+|---|---|
+| WinForms 原生 Edit | 浮条中译英、系统快捷键英译中、独立 API 英译日。只改所选、撤回、核对、取消、迟到响应、服务失败与四个动作连续操作通过。 |
+| 记事本 RichEditD2DPT、Word 16.0.20625 普通段落 | 从浮条发出一次翻译请求，读回结果与前后文，撤回还原全文。 |
+| Chrome 159.0.8154.108 离线页 | input、textarea、带或不带 textbox 角色的 contenteditable。页面各收到一次完整译文，邻框未改，回车 0 次，撤回还原。 |
+
+真实翻译服务的质量和时延、QQ 与 Codex 的实际译文写入、Office 混合格式及其他宿主的翻译操作待测。
+
 ### 原位输入试用版 0.1.0-preview.6
 
 Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受控文字端点。表中“通过”包含对原应用文字的检查和助手撤回。原框候选、手动列表和专属键分别记账。未测的组合不作推断。
@@ -175,9 +187,9 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 - **本机验收**　Windows 11，150% 缩放。`HostChecks --workflow --tray --toolbar` 实点未配置模型的改写与听写提示，确认前台窗口、跨页还原和未保存字段，检查六种浮条组合与点击关闭。`--gallery --frame` 以隔离数据检查原生窗口按钮与拖动、两种配色、最小尺寸、预览与保存、常用语增改、记忆授权、草稿菜单及选中还原。深色标签改用主题前景色，正文右键菜单用间距分组，避免把菜单项样式套给分隔线。`--body` 验证中文输入和合成听写。`--profiles` 用回环服务试跑文字与语音，修改地址会清空试用密钥和发送授权。未连接真实模型。
 - **打包与实点**　`4a02b64`，`artifacts/AI-Input-Assistant-0.1.0-preview.10-win-x64.zip`（97,725,648 字节）。解压后 46 个文件，含 AGPL 和 12 份组件许可文件。移除 SDK 搜索路径后 `--smoke` 返回 0。常驻进程响应正常，系统托盘图标存在。用独立进程的临时文本框选中合成文字，鼠标点击正式包浮条的“改写 → 设置”。设置窗口处于正常、可交互、非模态状态，Windows 前台窗口与窗口中心命中对象都是设置窗口。另从无用户点击的后台脚本重复启动时，设置窗口会创建，原应用保持前台，可从任务栏切入。
 
-### R11　选区翻译
+### R11 选区翻译
 
-基线 `232b7b9`。保留原应用焦点，在“改写”和“常用语”之间增加“翻译”。选中文字后单击或按 Ctrl+Alt+T，按保存的要求和语言直接翻译，不弹指令框。只替换原选区，支持撤回，原应用决定是否发送。
+基线 `232b7b9`。保留原应用焦点，在“改写”和“常用语”之间增加“翻译”。选中文字后单击或按 Ctrl+Alt+Y，按保存的要求和语言直接翻译，不弹指令框。只替换原选区，支持撤回，原应用决定是否发送。
 
 | 步骤 | 实现与验收 |
 |---|---|
@@ -187,3 +199,6 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 | 4　验收与交付 | 使用合成样本核对按钮和快捷键、选区边界、无选区与未配置提示、错位、撤回、两种后端、语言保存及界面。更新指南与自包含包。 |
 
 - **语言与接口**　`Core.Tests` 的 `TranslationTests` 5 项与 `Adapter.Tests` 的翻译及旧设置迁移 4 项通过。中英方向在本机按正文判断，排除网址等片段。固定方向可选自动识别原文。文字请求单独声明翻译任务。按 [DeepL 请求](https://developers.deepl.com/api-reference/translate)与[认证规范](https://developers.deepl.com/docs/getting-started/auth)检查模拟请求，自定义映射验证三个请求字段、状态和译文路径。专用服务不接收文字提示词或记忆。
+- **界面与按键**　[普通浮条](docs/images/preview.11/toolbar-dark.png)、[极简浮条](docs/images/preview.11/icons-small.png)和[外观预览](docs/images/preview.11/appearance.png)沿用 Fluent System Icons 1.1.347 的 translate 矢量图。`--toolbar --views` 验证四个动作的顺序、三档尺寸、明暗色、空选区提示和恢复已打开的设置页。最初试用的 Ctrl+Alt+T 在此机被占用，Win32 返回 1409。改用 [Ctrl+Alt+Y](docs/images/preview.11/input.png) 后实键触发与配置冲突分别用 `--translation` 和 `InlineMigrationKeepsLegacyChoicesAndReleasesCollidingShortcut` 检查。
+- **设置与接收方**　`--gallery --frame --only=translation,input,appearance` 和浅色翻译页检查了[当前文字模型](docs/images/preview.11/translation.png)、[独立 API](docs/images/preview.11/translation-api.png)、隐藏无关字段、语言和要求保存重载。`--profiles` 用表单中的未保存要求和默认自定义字段试译固定例句，不更换活动方案。配置步骤和 JSON 示例见[试用指南](docs/09-试用指南.md#设置翻译)。
+- **原位验收**　`tests/HostChecks` 的 `--workflow --tray --translation` 在真实 Edit 上点浮条、发送已注册的 Ctrl+Alt+Y，核对前后文、原文撤回、版本号变更需确认、取消、选区移动及 API 报错不重试或改投。`--sequence` 串联四个动作并撤回短名替换。另以 `--translation --word`、`--translation --note` 和 `browser.py --workflow --action translate`（另加 `--group --field "[contenteditable]"`）验证临时文档和隔离网页，结果见[当前兼容范围](#当前兼容范围)。

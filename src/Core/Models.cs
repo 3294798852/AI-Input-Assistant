@@ -174,7 +174,7 @@ public sealed record Preferences
     public string Device { get; init; } = "";
     public char EditKey { get; init; } = 'E';
     public char SpeakKey { get; init; } = 'D';
-    public char? TranslateKey { get; init; } = 'T';
+    public char? TranslateKey { get; init; } = 'Y';
     public char? SnippetKey { get; init; } = 'S';
     public bool ShowToolbar { get; init; } = true;
     public BarTheme ToolbarTheme { get; init; } = BarTheme.System;

@@ -76,7 +76,7 @@ internal static partial class Program
         Check(read()==start+scope+"通过"+end,"S undo "+Describe(app));
     }
 
-    private static async Task DocumentWorkflow(App app,Services services,Controlled server,SyntheticInput input,bool word)
+    private static async Task DocumentWorkflow(App app,Services services,Controlled server,SyntheticInput input,bool word,bool translate)
     {
         string name="InputAssistant-"+Guid.NewGuid().ToString("N");
         const string start="甲段。",end="乙段。";
@@ -149,7 +149,16 @@ internal static partial class Program
             Check(Read()==source,"exact initial contents");
             if (word) document!.Range(start.Length,start.Length+scope.Length).Select();
             else text!.DocumentRange.FindText(scope,false,false)!.Select();
-            await ExerciseEditor(app,services,server,input,start,end,Read,Owns);
+            if (translate)
+            {
+                app.Controller.TestHost=Owns;
+                app.Controller.Refresh();
+                await TranslateSelection(app,services,server);
+                Check(Owns(Targets.Foreground) && Read()==start+server.Example.Output+end,"only the selected text translated");
+                await app.Last(true);
+                Check(Read()==source,"undo restores the document");
+            }
+            else await ExerciseEditor(app,services,server,input,start,end,Read,Owns);
         }
         finally
         {

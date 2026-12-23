@@ -109,7 +109,7 @@ public partial class App : Application
                 before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.Models != next.Models)
                 CancelListening();
             if (before.EditKey != next.EditKey || before.SpeakKey != next.SpeakKey || before.SnippetKey!=next.SnippetKey ||
-                KeyWarning.Length>0)
+                before.TranslateKey!=next.TranslateKey || KeyWarning.Length>0)
                 RegisterKeys(next);
             Controller.Update();
         };
@@ -138,7 +138,7 @@ public partial class App : Application
             catch (AssistantException e) { Notify(e.Message); }
         }
         string previous=services.Options.Preview ? "每次预览" : "直接写入";
-        ShowNotice($"听写和改写现在直接在原处完成。当前为{previous}。短名在本机匹配，可在「输入与快捷键」关闭。",0,
+        ShowNotice($"听写、改写和翻译在原处完成。当前为{previous}。短名在本机匹配，可在「输入与快捷键」关闭。",0,
             ("直接写入",()=>Choose(false)),("每次预览",()=>Choose(true)));
     }
 
@@ -147,7 +147,7 @@ public partial class App : Application
         if (Isolated || smokeFolder!=null) return;
         (UserAction Action,char? Key,string Name)[] actions=[
             (UserAction.Dictate,prefs.SpeakKey,"听写"),(UserAction.Edit,prefs.EditKey,"改写"),
-            (UserAction.Snippet,prefs.SnippetKey,"常用语")];
+            (UserAction.Translate,prefs.TranslateKey,"翻译"),(UserAction.Snippet,prefs.SnippetKey,"常用语")];
         // Release changed bindings first so exchanging two letters also works.
         foreach (var (action,key,_) in actions)
             if (hotkeys.AssignedLetter(action)!=key) hotkeys.Unregister(action);
@@ -207,7 +207,7 @@ public partial class App : Application
             await Controller.Snippet(action,slot);
             return;
         }
-        if (action==UserAction.Edit) await Controller.Edit();
+        if (action is UserAction.Edit or UserAction.Translate) await Controller.TransformSelection(action);
     }
 
     internal void Notify(string text) => tray?.ShowBalloonTip(2400, "AI 输入助手", text, Forms.ToolTipIcon.Info);
@@ -290,7 +290,7 @@ public partial class App : Application
                 }
                 return;
             }
-            await Controller.Edit(again:true,proof:lastProof);
+            await Controller.TransformSelection(UserAction.Edit,again:true,proof:lastProof);
         }
         finally { acquiring = false; }
     }

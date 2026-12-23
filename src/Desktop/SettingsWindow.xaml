@@ -115,7 +115,8 @@
             </TabControl.Template>
             <TabItem Header="文字模型" local:Ui.Icon="{StaticResource IconEdit}"><local:ModelPane x:Name="EditorPane"/></TabItem>
             <TabItem Header="语音识别" local:Ui.Icon="{StaticResource IconMic}"><local:ModelPane x:Name="SpeechPane"/></TabItem>
-            <TabItem Header="输入与快捷键" local:Ui.Icon="{StaticResource Keyboard}" Margin="0,15,0,2">
+            <TabItem Header="翻译" local:Ui.Icon="{StaticResource IconTranslate}"><local:ModelPane x:Name="TranslationPane"/></TabItem>
+            <TabItem x:Name="InputTab" Header="输入与快捷键" local:Ui.Icon="{StaticResource Keyboard}" Margin="0,15,0,2">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="28,22,28,24" MaxWidth="820">
                         <TextBlock Text="输入与快捷键" Style="{StaticResource Title}" Margin="0,0,0,14"/>
@@ -130,6 +131,12 @@
                             <TextBlock DockPanel.Dock="Right" Text="Ctrl  +  Alt  +" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
                             <Path Style="{StaticResource Symbol}" Data="{StaticResource IconEdit}" Fill="{DynamicResource Secondary}" Margin="0,0,12,0"/>
                             <TextBlock Text="改写" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,4">
+                            <ComboBox x:Name="TranslateKey" Style="{StaticResource Shortcut}" AutomationProperties.Name="翻译快捷键"/>
+                            <TextBlock DockPanel.Dock="Right" Text="Ctrl  +  Alt  +" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                            <Path Style="{StaticResource Symbol}" Data="{StaticResource IconTranslate}" Fill="{DynamicResource Secondary}" Margin="0,0,12,0"/>
+                            <TextBlock Text="翻译" VerticalAlignment="Center"/>
                         </DockPanel>
                         <DockPanel Margin="0,4">
                             <ComboBox x:Name="SnippetKey" Style="{StaticResource Shortcut}" AutomationProperties.Name="常用语快捷键"/>
@@ -153,7 +160,7 @@
                             <CheckBox x:Name="Hold" Style="{StaticResource Switch}" Content="按住快捷键说话，松开结束"
                                       ToolTip="关闭后，按一次开始录音，再按一次结束。"/>
                             <CheckBox x:Name="Clean" Style="{StaticResource Switch}" Content="用文字模型整理重复和改口"/>
-                            <CheckBox x:Name="Preview" Style="{StaticResource Switch}" Content="听写和改写先预览再写入"
+                            <CheckBox x:Name="Preview" Style="{StaticResource Switch}" Content="听写、改写和翻译先预览再写入"
                                       ToolTip="关闭后，只有存在疑点或需要新授权时才提示确认。"/>
                             <CheckBox x:Name="Suggestions" Style="{StaticResource Switch}" Content="输入常用语短名时在本机匹配并提示"
                                       ToolTip="仅在当前可编辑区域读取匹配短名所需的光标前文字，不上传或保存。"/>
@@ -177,6 +184,8 @@
                                             local:Ui.Icon="{DynamicResource FloatIconMic}"/>
                                     <Button Content="改写" Style="{StaticResource FloatGhost}" Tag="{DynamicResource FloatActionMode}"
                                             local:Ui.Icon="{DynamicResource FloatIconEdit}"/>
+                                    <Button Content="翻译" Style="{StaticResource FloatGhost}" Tag="{DynamicResource FloatActionMode}"
+                                            local:Ui.Icon="{DynamicResource FloatIconTranslate}"/>
                                     <Button Content="常用语" Style="{StaticResource FloatGhost}" Tag="{DynamicResource FloatActionMode}"
                                             local:Ui.Icon="{DynamicResource FloatIconNote}"/>
                                     <Border Background="{DynamicResource FloatLine}" Width="1" Margin="3,0,1,0" Height="{DynamicResource FloatGripWidth}"/>
@@ -267,6 +276,7 @@
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding SelectedIndex,ElementName=Tabs}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                         <DataTrigger Binding="{Binding SelectedIndex,ElementName=Tabs}" Value="1"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedIndex,ElementName=Tabs}" Value="2"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>

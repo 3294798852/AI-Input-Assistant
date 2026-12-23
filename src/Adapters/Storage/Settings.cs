@@ -13,7 +13,7 @@ public sealed class Settings(LocalStore store, ICredentials keys)
         Current = record?.Value ?? new() { InlineIntroduced=true };
         if (!Current.InlineIntroduced && (Current.SnippetKey==Current.EditKey || Current.SnippetKey==Current.SpeakKey))
             Current=Current with { SnippetKey=null };
-        // Upgrades must not take T away from an existing action.
+        // Upgrades must not take the new translation key away from an existing action.
         if (Current.TranslateKey is char key && (key==Current.EditKey || key==Current.SpeakKey || key==Current.SnippetKey))
             Current=Current with { TranslateKey=null };
         revision = record?.Revision ?? 0;

@@ -1,22 +1,25 @@
 # Windows AI 输入助手
 
-在 Windows 的当前输入框听写、改写选区或填入常用语。保留你正在用的中文输入法。写完后光标回到原处，发送、发布和执行由你决定。
+在 Windows 的当前输入框听写、改写、翻译选区或填入常用语。保留你正在用的中文输入法。写完后光标回到原处，发送、发布和执行由你决定。
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
-**Windows 11 x64 试用版 0.1.0-preview.10**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
+**Windows 11 x64 试用版 0.1.0-preview.11**　[使用指南](docs/09-试用指南.md) · [原位输入设计](docs/12-原位输入重构方案.md) · [翻译方案](GOAL.md#r11-选区翻译) · [实测范围](GOAL.md#当前兼容范围)
 
-解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。下表列出默认键。若遇冲突，双击托盘图标，在[「输入与快捷键」](docs/images/preview.10/input.png)中改键。
+解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。下表列出默认键。若遇冲突，双击托盘图标，在[「输入与快捷键」](docs/images/preview.11/input.png)中改键。
 
-![普通浮条](docs/images/preview.7/toolbar-dark.png) ![极简浮条](docs/images/preview.8/icons-small.png) ![收起后的声波按钮](docs/images/preview.7/toolbar-mini.png)
+![普通浮条](docs/images/preview.11/toolbar-dark.png) ![极简浮条](docs/images/preview.11/icons-small.png) ![收起后的声波按钮](docs/images/preview.7/toolbar-mini.png)
 
-拖动左侧六点手柄移位，双击手柄复位。点右侧箭头收成一个可拖动的声波按钮，再点展开。[右键浮条](docs/images/preview.8/toolbar-menu.png)可切换普通或极简模式，选择小、中、大三档尺寸和跟随系统、[浅色](docs/images/preview.7/toolbar-light.png)或深色主题。各窗口和浮条共用主题，可在[「浮条与外观」](docs/images/preview.10/appearance.png)预览。隐藏后右键托盘图标，勾选「显示快捷浮条」即可恢复。
+拖动左侧六点手柄移位，双击手柄复位。点右侧箭头收成一个可拖动的声波按钮，再点展开。[右键浮条](docs/images/preview.8/toolbar-menu.png)可切换普通或极简模式，选择小、中、大三档尺寸和跟随系统、[浅色](docs/images/preview.11/toolbar-light.png)或深色主题。各窗口和浮条共用主题，可在[「浮条与外观」](docs/images/preview.11/appearance.png)预览。隐藏后右键托盘图标，勾选「显示快捷浮条」即可恢复。
 
 | 动作 | 操作 | 原应用中的结果 |
 |---|---|---|
 | 听写 | 在光标处按 **Ctrl+Alt+D** 开始说话，再按一次停止 | 插入转写或整理后的正文。已有选区时先询问是否替换 |
 | 改写 | 选中文字，按 **Ctrl+Alt+E**。键入要求按回车，或点「口述」说完停止 | 只替换选中的文字。发现日期或否定等关键信息有疑问时，保留原文并[提示核对](docs/images/preview.7/risk.png) |
+| 翻译 | 选中文字，按 **Ctrl+Alt+Y** 或点浮条「翻译」 | 默认中英互译，不用输入指令。只替换选区，可在原处撤回 |
 | 常用语 | 直接打出短名，点候选或按 **Alt+1**。也可用 **Ctrl+Alt+S** 搜索，或给条目指定 **Ctrl+Alt+数字** | 在输入框内替换刚刚键入的短名。继续打字会收起候选 |
+
+双击托盘图标打开[「翻译」](docs/images/preview.11/translation.png)。默认使用当前文字模型，可修改预设翻译要求。也可选[专用翻译 API](docs/images/preview.11/translation-api.png)，单独配置 DeepL 或自定义 JSON 服务。关闭「中英互译」可指定原文和译文语言，原文可选自动识别。
 
 **不配置模型也能试常用语。** 右键托盘图标打开[常用语](docs/images/preview.10/snippets.png)，保存短名“通过”和正文“已审阅，同意按此方案推进。”。回到记事本打出“通过”，选用后点「撤回」即可恢复短名。
 
@@ -35,9 +38,9 @@
 dotnet run --project src/Desktop --no-restore
 ```
 
-要试跑模型设置，不用提供密钥或下载权重。在完成构建的项目终端里执行 `dotnet run --project tests/HostChecks --no-restore -- --serve`，将打印出的两个地址分别填入助手，按控制台说明选择协议和字段，点“测试连接”。回环服务只为固定例句和内置音频返回预设结果。按 Enter 停止，随机端口随之失效，不必保存为日常方案。
+要试跑模型设置，不用提供密钥或下载权重。在完成构建的项目终端里执行 `dotnet run --project tests/HostChecks --no-restore -- --serve`，按需把打印的文字、语音或翻译地址填入助手，按控制台说明选择协议和字段，点“测试连接”。回环服务只为固定例句和内置音频返回预设结果。按 Enter 停止，随机端口随之失效，不必保存为日常方案。
 
-手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build -- --workflow --tray --sequence`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py --inline`。测试新建临时窗口，只使用合成文字。
+手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build -- --workflow --tray --sequence`。只检查翻译可将 `--sequence` 换为 `--translation`，保持临时编辑器在前台并确保 Ctrl+Alt+Y 可用。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py --workflow --action translate` 检查选区翻译或 `python tests/HostChecks/browser.py --inline` 检查常用语。测试新建临时窗口，只使用合成文字。
 
 要检查浮条交互，把上面的 `--sequence` 换成 `--toolbar`。保持临时编辑器在前台，测试会在其浮条上执行鼠标点击、右键和拖动，并核对原选区。加 `--views` 可将实际渲染保存到 `tmp/dev/views`。
 
@@ -45,7 +48,7 @@ dotnet run --project src/Desktop --no-restore
 
 检查安装包的常驻入口时，保持助手运行并启用浮条，执行 `dotnet run --project tests/HostChecks --no-build -- --resident`。点一下临时编辑器，观察浮条跟随输入框，并在密码框和只读框收起。此项不调用模型。
 
-发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.10-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.11-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线
 
@@ -86,7 +89,7 @@ Markdown 是可编辑的正文。网页和 PDF 按相同的章、节顺序编排
 | 27–31 | [开发计划](docs/06-开发计划.md) | P0–P7 前置条件、步骤、产出、人日和验收条件 |
 | 32–36 | [验收与决策](docs/07-验收与决策.md) | 40 个拟测场景、故障定位方法、试用对照与继续条件 |
 | 37–42 | [模型后端接入](docs/08-模型后端接入.md) | 配置、语音和文字协议、本机推理、混合授权、B01–B12 |
-| R0–R4 | [原位输入重构方案](docs/12-原位输入重构方案.md) | 跨应用的三个核心动作、[短名自动候选](docs/12-原位输入重构方案.md#自动候选如何工作)、R0–R4 实施及验收 |
+| R0–R4 | [原位输入重构方案](docs/12-原位输入重构方案.md) | 听写、改写和常用语、[短名自动候选](docs/12-原位输入重构方案.md#自动候选如何工作)、R0–R4 实施及验收 |
 
 ## 阶段记录
 

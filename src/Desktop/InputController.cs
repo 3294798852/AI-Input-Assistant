@@ -205,6 +205,8 @@ internal sealed partial class InputController : IDisposable
                 "Dictate",Hint(UserAction.Dictate));
             bar.Action(row,"改写","IconEdit",async ()=>await app.OnAction(UserAction.Edit,fromKey:false),
                 "Rewrite",Hint(UserAction.Edit));
+            bar.Action(row,"翻译","IconTranslate",async ()=>await app.OnAction(UserAction.Translate,fromKey:false),
+                tip:Hint(UserAction.Translate));
             bar.Action(row,"常用语","IconNote",async ()=>await app.OnAction(UserAction.Snippet,fromKey:false),
                 tip:Hint(UserAction.Snippet));
         }

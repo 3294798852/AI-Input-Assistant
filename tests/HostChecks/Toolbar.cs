@@ -37,7 +37,8 @@ internal static partial class Program
             await Until(()=>!menu.IsOpen);
         }
         var automatic=Surface();
-        Check(bar.ActualHeight<42 && bar.ActualWidth<245,$"expanded size {bar.ActualWidth:F1} x {bar.ActualHeight:F1} DIP");
+        Check(bar.ActualHeight<42 && bar.ActualWidth-BarAction(bar,"翻译").ActualWidth<245,
+            $"expanded size {bar.ActualWidth:F1} x {bar.ActualHeight:F1} DIP");
         foreach (var choice in new[] { BarTheme.Dark,BarTheme.Light })
         {
             if (choice==BarTheme.Light) await Choose("浅色");
@@ -74,12 +75,15 @@ internal static partial class Program
                     $"native text and icon sizes {first.FontSize} / {glyph.Width} DIP");
                 fontSize=first.FontSize;
                 iconSize=glyph.Width;
-                foreach (var name in new[] {"听写","改写","常用语"})
+                double previousX=-1;
+                foreach (var name in new[] {"听写","改写","翻译","常用语"})
                 {
                     var action=BarAction(bar,name);
+                    var x=action.TranslatePoint(new Point(),bar).X;
                     var label=(FrameworkElement)action.Template.FindName("Label",action);
-                    Check(action.IsVisible && label.IsVisible!=icons && AutomationProperties.GetName(action)==name &&
+                    Check(x>previousX && action.IsVisible && label.IsVisible!=icons && AutomationProperties.GetName(action)==name &&
                         action.ToolTip.ToString()!.Contains(name),"action stays discoverable: "+name);
+                    previousX=x;
                 }
                 if (views) Capture(bar,(icons ? "icons-" : "regular-")+size.Value);
             }
@@ -206,9 +210,13 @@ internal static partial class Program
         await BarReady(app,"快捷输入");
         Check(edit.Focused && edit.SelectionStart==edit.TextLength,
             "dismiss the selection reminder without moving the caret");
+        var empty=await Prompt("翻译");
+        Check(empty.Message=="请先选中要翻译的文字。","empty translation requires a selection");
+        await ClickToolbarElement(app,empty);
+        await BarReady(app,"快捷输入");
         edit.SelectAll();
         SettingsWindow? previous=null;
-        foreach (var (action,tab) in new[] {("改写",0),("听写",1)})
+        foreach (var (action,tab) in new[] {("改写",0),("翻译",2),("听写",1)})
         {
             if (tab==1) edit.Select(edit.TextLength,0);
             var notice=await Prompt(action);
@@ -221,14 +229,14 @@ internal static partial class Program
             {
                 previous=settings;
                 settings.EditorPane.TitleBox.Text="测试中未保存";
-                settings.WindowState=WindowState.Minimized;
             }
             else
             {
                 Check(previous==settings && settings.EditorPane.TitleBox.Text=="测试中未保存",
                     "background settings allow toolbar input and restore in place without resetting edits");
-                settings.Close();
             }
+            if (tab==1) settings.Close();
+            else settings.WindowState=WindowState.Minimized;
             edit.FindForm()!.Activate();
             edit.Focus();
         }

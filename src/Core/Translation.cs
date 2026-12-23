@@ -22,6 +22,15 @@ public sealed record TranslationOptions
     public string To { get; init; } = "zh";
     public string Guidance { get; init; } = "译文自然准确，保留原文的语气、术语和排版。";
 
+    public string Sample() => (ChineseEnglish ? "zh" : From) switch
+    {
+        "zh"=>"你好，世界！", "ja"=>"こんにちは、世界！", "ko"=>"안녕하세요, 세계!",
+        "fr"=>"Bonjour le monde !", "de"=>"Hallo Welt!", "es"=>"¡Hola, mundo!",
+        "it"=>"Ciao mondo!", "pt"=>"Olá, mundo!", "ru"=>"Привет, мир!",
+        "nl"=>"Hallo wereld!", "pl"=>"Witaj, świecie!", "tr"=>"Merhaba dünya!", "ar"=>"مرحبا بالعالم!",
+        "auto" when To=="en"=>"你好，世界！", _=>"Hello, world!"
+    };
+
     public void Validate()
     {
         if (ChineseEnglish) return;

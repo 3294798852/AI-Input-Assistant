@@ -15,8 +15,9 @@ internal partial class SettingsWindow : WorkspaceWindow
         this.services = services;
         InitializeComponent();
         var prefs = services.Options;
-        EditKey.ItemsSource = SpeakKey.ItemsSource = SnippetKey.ItemsSource = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
+        EditKey.ItemsSource = SpeakKey.ItemsSource = TranslateKey.ItemsSource = SnippetKey.ItemsSource = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
         EditKey.SelectedItem = prefs.EditKey;
+        TranslateKey.SelectedItem = prefs.TranslateKey;
         SpeakKey.SelectedItem = prefs.SpeakKey;
         SnippetKey.SelectedItem=prefs.SnippetKey;
         CandidateKey.ItemsSource=Enumerable.Range(0,10).ToArray();
@@ -50,15 +51,16 @@ internal partial class SettingsWindow : WorkspaceWindow
         Preview.IsChecked = prefs.Preview;
         EditorPane.Init(services, Lane.Text, SetStatus);
         SpeechPane.Init(services, Lane.Speech, SetStatus);
+        TranslationPane.Init(services, Lane.Translation, SetStatus);
         SelectLane(lane);
         SetStatus("");
         Tabs.SelectionChanged += (_,e) =>
         {
-            if (e.OriginalSource == Tabs) Status.Text = Tabs.SelectedIndex==2 ? KeyWarning : "";
+            if (e.OriginalSource == Tabs) Status.Text = InputTab.IsSelected ? KeyWarning : "";
         };
-        Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
+        Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); TranslationPane.CancelTest(); };
     }
-    internal void SelectLane(Lane lane) => Tabs.SelectedIndex=lane==Lane.Text ? 0 : 1;
+    internal void SelectLane(Lane lane) => Tabs.SelectedIndex=(int)lane;
 
     private void SelectSegment(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -99,6 +101,7 @@ internal partial class SettingsWindow : WorkspaceWindow
         Summary.Visibility = prefs.Offline ? Visibility.Visible : Visibility.Collapsed;
         ShowActive(CurrentEditor, "文字", prefs.Editor);
         ShowActive(CurrentSpeech, "语音", prefs.Recognizer);
+        TranslationPane.ActiveEditor.Text = prefs.Models.FirstOrDefault(m => m.Id == prefs.Editor)?.Name ?? "尚未启用文字模型";
 
         void ShowActive(System.Windows.Controls.TextBlock label, string kind, Guid? id)
         {
@@ -118,7 +121,8 @@ internal partial class SettingsWindow : WorkspaceWindow
             ShareMemory = Share.IsChecked == true,
             Device = Device.SelectedValue as string ?? before.Device, HoldToSpeak = Hold.IsChecked == true,
             CleanSpeech = Clean.IsChecked == true, Preview = Preview.IsChecked == true,
-            SnippetKey=SnippetKey.SelectedItem as char?, FirstCandidateKey=(int)CandidateKey.SelectedItem,
+            SnippetKey=SnippetKey.SelectedItem as char?, TranslateKey=TranslateKey.SelectedItem as char?,
+            FirstCandidateKey=(int)CandidateKey.SelectedItem,
             ShowToolbar=ShowInputBar.IsChecked==true, SuggestSnippets=Suggestions.IsChecked==true,
             ToolbarTheme=ThemeChoice.SelectedValue is BarTheme theme ? theme : BarTheme.System,
             ToolbarSize=(BarSize)SizeChoice.SelectedValue, ToolbarIconsOnly=IconsOnly.IsChecked==true,
@@ -128,7 +132,8 @@ internal partial class SettingsWindow : WorkspaceWindow
         if (Application.Current is App app)
         {
             foreach (var (key,old) in new (char?,char?)[]
-                { (next.EditKey,before.EditKey),(next.SpeakKey,before.SpeakKey),(next.SnippetKey,before.SnippetKey) })
+                { (next.EditKey,before.EditKey),(next.SpeakKey,before.SpeakKey),
+                  (next.TranslateKey,before.TranslateKey),(next.SnippetKey,before.SnippetKey) })
             {
                 if (key==null || key==old || app.ShortcutAvailable(key.Value)) continue;
                 SetStatus($"Ctrl+Alt+{key} 已被占用，请选择其他快捷键。");

@@ -12,6 +12,7 @@ internal sealed partial class Controlled : IAsyncDisposable
     private readonly WebApplication server;
     internal string Address => server.Urls.Single();
     internal int ChatCount;
+    internal int TranslationCount;
     internal TaskCompletionSource? ReleaseAnswer { get; set; }
     internal bool RequireTrialKey;
     internal (string Source, string Instruction, string Output) Example { get; set; } =
@@ -25,6 +26,22 @@ internal sealed partial class Controlled : IAsyncDisposable
         server = builder.Build();
         AttachSpeech();
         AttachBoundaries();
+        server.MapPost("/translate", async (HttpContext context) =>
+        {
+            Interlocked.Increment(ref TranslationCount);
+            using var body=await JsonDocument.ParseAsync(context.Request.Body);
+            var data=body.RootElement;
+            var output=(data.GetProperty("q").GetString(),data.GetProperty("source").GetString(),data.GetProperty("target").GetString()) switch
+            {
+                ("你好，世界！", "zh", "en") => "Hello, world!",
+                ("Hello, world!", "en", "zh") => "你好，世界！",
+                ("Hello, world!", "en", "ja") => "こんにちは、世界！",
+                ("Good morning!", "en", "ja") => "おはようございます！",
+                _ => null
+            };
+            if (output==null) { context.Response.StatusCode=400; return; }
+            await context.Response.WriteAsJsonAsync(new { translatedText=output });
+        });
         server.MapPost("/group/v1/chat/completions", async (HttpContext context) =>
         {
             Interlocked.Increment(ref ChatCount);
@@ -48,7 +65,7 @@ internal sealed partial class Controlled : IAsyncDisposable
         await using var fixture = await Start();
         Console.WriteLine($"""
             本机样例服务仅接受固定例句和包内合成音频。关闭控制台后地址失效。
-            两项均选“无认证”，模型名填 controlled，勾选本次输入授权。
+            均选“无认证”，勾选本次输入授权。文字和语音的模型名填 controlled。
 
             文字    自定义 · Chat Completions
             根地址  {fixture.Address}/group/v1
@@ -57,7 +74,11 @@ internal sealed partial class Controlled : IAsyncDisposable
             完整端点  {fixture.Address}/asr/CustomSpeech
             将映射中的 Audio 改为 sound，Result 保持 /data/text。
 
-            在助手中点击“测试当前方案”。按 Enter 停止服务。
+            翻译    专用翻译 API → 自定义 · 翻译 JSON
+            完整端点  {fixture.Address}/translate
+            中英互译接受“你好，世界！”和“Hello, world!”。
+
+            在助手中点击“测试连接”。按 Enter 停止服务。
             """);
         await Console.In.ReadLineAsync();
         return 0;

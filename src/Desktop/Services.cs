@@ -65,9 +65,29 @@ internal sealed partial class Services : IDisposable
         };
     }
 
-    public async Task<string> Probe(Plan plan, CancellationToken token, string? unsavedKey = null)
+    internal Task<(string Text,Review Review)> Translate(Plan plan,string source,TranslationOptions options,
+        CancellationToken token,Transport? preview=null) => Task.Run(async () =>
+    {
+        var job=new TranslationJob(source,options);
+        var editor=preview==null ? Editor : new TextBackend(preview,local);
+        var backend=new TranslationBackend(preview ?? transport,editor);
+        token.ThrowIfCancellationRequested();
+        var answer=await backend.Translate(plan,job,token);
+        token.ThrowIfCancellationRequested();
+        return job.Finish(answer);
+    },token);
+
+    public async Task<string> Probe(Plan plan, CancellationToken token, string? unsavedKey = null,
+        TranslationOptions? translation = null)
     {
         using var preview = unsavedKey == null ? null : Transport.Preview(plan.Connection.Credential!.Value,unsavedKey);
+        if (translation!=null)
+        {
+            var sample=translation.Sample();
+            var (text,_)=await Translate(plan,sample,translation,token,preview);
+            if (text==sample) throw new AssistantException("服务返回了原句，请检查翻译方向与服务设置。");
+            return text;
+        }
         if (plan.Model.Protocol.Lane() == Lane.Speech)
         {
             var job = new SpeechJob(plan, []);

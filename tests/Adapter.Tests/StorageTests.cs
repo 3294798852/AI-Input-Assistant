@@ -21,7 +21,7 @@ public sealed class StorageTests
             Assert.IsTrue(settings.Current.InlineIntroduced);
             var id=Guid.NewGuid();
             await store.Write(new Change("settings",Guid.Empty,0,new
-                { Preview=true,EditKey='S',SpeakKey='T',Offline=true,Project="项目" }),
+                { Preview=true,EditKey='S',SpeakKey='Y',Offline=true,Project="项目" }),
                 new Change("memory",id,0,new {Id=id,Kind=MemoryKind.Snippet,Key="旧名称",Value="  旧正文  ",
                     Scope=new MemoryScope(ScopeKind.Global,"")}));
             await settings.Load();
@@ -30,7 +30,7 @@ public sealed class StorageTests
             Assert.AreEqual('S',old.EditKey);
             Assert.IsNull(old.SnippetKey);
             Assert.IsNull(old.TranslateKey);
-            Assert.AreEqual('T',old.SpeakKey);
+            Assert.AreEqual('Y',old.SpeakKey);
             Assert.IsTrue(old.Translation.UseTextModel && old.Translation.ChineseEnglish);
             Assert.AreEqual("项目",old.Project);
             var book=new MemoryBook(store);
@@ -40,7 +40,7 @@ public sealed class StorageTests
             Assert.AreEqual("  旧正文  ",phrase.Value);
             Assert.IsTrue(phrase.SuggestInline);
             Assert.IsNull(phrase.ShortcutDigit);
-            await Assert.ThrowsExactlyAsync<AssistantException>(()=>settings.Save(old,old with { SnippetKey='T' }));
+            await Assert.ThrowsExactlyAsync<AssistantException>(()=>settings.Save(old,old with { SnippetKey='Y' }));
             await Assert.ThrowsExactlyAsync<AssistantException>(()=>settings.Save(old,old with { TranslateKey='S' }));
             await settings.Save(old,old with { SnippetKey='F',InlineIntroduced=true,Preview=false });
             await settings.Load();

@@ -56,6 +56,12 @@ internal static partial class Program
         await Until(()=>!ui.Busy,()=>Describe(app));
         string combined=prefix+dictated.Replace(clause,edited)+suffix;
         Check(edit.Text==combined && edit.Focused,"E then D sends a spoken instruction and replaces only the selected clause");
+        const string translated="I will send the materials.";
+        host.Example=(edited,new TranslationJob(edited,services.Options.Translation).Instruction,translated);
+        edit.Select(combined.Length-suffix.Length-edited.Length,edited.Length);
+        await app.OnAction(UserAction.Translate);
+        combined=combined.Replace(edited,translated);
+        Check(edit.Text==combined && edit.Focused,"translate the edited clause and keep the same input position");
         edit.SelectedText=name;
         await BarReady(app,"常用语候选");
         if (views) Capture(ui.Bar!,"suggestion");
@@ -63,7 +69,7 @@ internal static partial class Program
         await Until(()=>!ui.Busy);
         Check(edit.Text==combined.Insert(combined.Length-suffix.Length,phrase),"inline name replaced in the same field");
         await app.Last(true);
-        Check(edit.Text==combined.Insert(combined.Length-suffix.Length,name) && host.ChatCount==2 &&
-              !app.Windows.OfType<DraftWindow>().Any(),"undo restores the name without undoing D or E or calling another model");
+        Check(edit.Text==combined.Insert(combined.Length-suffix.Length,name) && host.ChatCount==3 &&
+              !app.Windows.OfType<DraftWindow>().Any(),"undo restores the name without undoing dictation, edit or translation");
     }
 }

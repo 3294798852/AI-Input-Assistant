@@ -9,20 +9,42 @@ internal sealed partial class InputController
 {
     private const string RequestMode="改写要求";
 
-    internal async Task Edit(bool again=false,Guid? proof=null)
+    internal async Task TransformSelection(UserAction action,bool again=false,Guid? proof=null)
     {
         if (!TryBegin(out var token)) return;
         var selected=again ? await targets.SelectLastAsync() : null;
         if (token.IsCancellationRequested) return;
-        var active=await Bind(UserAction.Edit,token,selected,proof);
+        var active=await Bind(action,token,selected,proof);
         if (active==null) return;
         if (active.Target.Access!=Access.Selection || string.IsNullOrWhiteSpace(active.Target.Text))
         {
-            Fail("请先选中要改的文字。");
+            Fail(action==UserAction.Translate ? "请先选中要翻译的文字。" : "请先选中要改的文字。");
             return;
         }
+        if (action==UserAction.Translate) { await Translate(active,token); return; }
         if (active.Options.Editor==null) { Configure(Lane.Text,"请先设置文字模型。"); return; }
         Request(active,token);
+    }
+
+    private async Task Translate(InputSession active,CancellationToken token)
+    {
+        try
+        {
+            var plan=active.Options.Resolve(Lane.Translation);
+            if (plan==null) { Configure(Lane.Translation,"请先配置文字模型或专用翻译服务。"); return; }
+            if (!await Valid(active,token)) return;
+            keys.Register(UserAction.Cancel,0x1B,0);
+            app.ShowNotice("正在翻译选区…",0,("取消",Cancel));
+            var source=active.Target.Text;
+            var (text,review)=await services.Translate(plan,source,active.Options.Translation,token);
+            if (!await Valid(active,token)) return;
+            await Present(active,source,text,Authorship.Model,[],review,token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (AssistantException error)
+        {
+            if (await Valid(active,token)) Configure(Lane.Translation,"翻译失败。"+error.Message);
+        }
     }
 
     private void Request(InputSession active,CancellationToken token,Requirement? previous=null)
