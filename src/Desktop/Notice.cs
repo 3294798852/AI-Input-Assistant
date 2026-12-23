@@ -35,14 +35,19 @@ internal sealed class Notice : FloatingWindow
     }
     private readonly StackPanel panel = new() { Orientation = Orientation.Horizontal };
     private readonly TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center,
-        FontSize=13,MaxWidth=400,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(5,3,7,3) };
+        TextWrapping=TextWrapping.Wrap,Margin=new Thickness(5,3,7,3) };
 
     internal Notice(string text, InputField? field, params (string Label, Action Click)[] actions)
     {
         glyph.Style = (Style)FindResource("Symbol");
         glyph.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"FloatText");
         glyph.Data = (Geometry)FindResource(text == "已写入" ? "IconCheck" : "IconInfo");
-        panel.Children.Add(glyph);
+        var symbol=new Viewbox { Child=glyph };
+        symbol.SetResourceReference(WidthProperty,"FloatSymbolSize");
+        symbol.SetResourceReference(HeightProperty,"FloatSymbolSize");
+        panel.Children.Add(symbol);
+        label.SetResourceReference(TextBlock.FontSizeProperty,"FloatFontSize");
+        label.MaxWidth=FloatingTheme.Dip(Host.Options.ToolbarSize,400);
         label.Text = text;
         panel.Children.Add(label);
         for (int i = 0; i < actions.Length; ++i)
@@ -77,7 +82,8 @@ internal sealed class Notice : FloatingWindow
     {
         glyph.Data = (Geometry)FindResource("IconMic");
         var clock = new TextBlock { Text="0:00", VerticalAlignment=VerticalAlignment.Center,
-            Margin=new Thickness(5,0,9,0), FontFamily=new FontFamily("Consolas"), FontSize=14 };
+            Margin=new Thickness(5,0,9,0), FontFamily=new FontFamily("Consolas") };
+        clock.SetResourceReference(TextBlock.FontSizeProperty,"FloatReadingSize");
         var volume = new Meter { Width=68, Height=24, VerticalAlignment=VerticalAlignment.Center, ToolTip="录音电平" };
         volume.SetResourceReference(ForegroundProperty,"FloatText");
         panel.Children.Insert(1,clock);

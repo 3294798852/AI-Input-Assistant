@@ -3,21 +3,20 @@
        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
        Placement="Bottom" AllowsTransparency="True" StaysOpen="True" Focusable="False">
     <Border CornerRadius="9" Padding="9,7" BorderThickness="1" UseLayoutRounding="True"
-            LayoutTransform="{DynamicResource FloatScale}"
             Background="{DynamicResource FloatSurface}" BorderBrush="{DynamicResource FloatLine}"
             TextElement.FontFamily="Segoe UI Variable Text, Microsoft YaHei UI"
-            TextElement.Foreground="{DynamicResource FloatMuted}" TextElement.FontSize="13"
+            TextElement.Foreground="{DynamicResource FloatMuted}" TextElement.FontSize="{DynamicResource FloatFontSize}"
             TextOptions.TextFormattingMode="Display">
-        <StackPanel Width="244" AutomationProperties.Name="浮条设置">
+        <StackPanel Width="{DynamicResource FloatMenuWidth}" AutomationProperties.Name="浮条设置">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="44"/>
+                    <ColumnDefinition Width="{DynamicResource FloatMenuLabel}"/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="31"/>
-                    <RowDefinition Height="31"/>
-                    <RowDefinition Height="31"/>
+                    <RowDefinition Height="{DynamicResource FloatMenuRow}"/>
+                    <RowDefinition Height="{DynamicResource FloatMenuRow}"/>
+                    <RowDefinition Height="{DynamicResource FloatMenuRow}"/>
                 </Grid.RowDefinitions>
                 <TextBlock Text="模式" VerticalAlignment="Center" Margin="4,0"/>
                 <UniformGrid Grid.Column="1" x:Name="Modes" Rows="1"/>

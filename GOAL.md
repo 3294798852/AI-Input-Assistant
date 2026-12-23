@@ -145,3 +145,16 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 
 - **定向验收**　`HostChecks --workflow --tray` 配合 `--toolbar --views`、`--gallery --only=privacy`、`--inline`、`--sequence` 分别覆盖交互、偏好重载、原框短名及合成听写、改写、填充和撤回。隔离 Chrome 159 中实测点回原框、点浮条、切普通按钮和同窗口直切编辑框。`browser.py --pinyin --group`、`--inline --group --field "[contenteditable]"` 验证中文组词、选字、逗号、取消、搜索返回和短名填充撤回，页面回车为零。合成输入与模型只用本地受控端点。
 - **本机交付**　`8f1be7b`，Windows x64 自包含未签名包 `artifacts/AI-Input-Assistant-0.1.0-preview.8-win-x64.zip`，97,725,922 字节。全新解压 46 个文件，核对版本、指南、许可，移除开发 SDK 路径后 `--smoke` 返回 0。已从该目录启动常驻版，Windows Shell 确认对应进程的托盘图标已注册，保留 preview.7 供回退。最终缩放调整后，前台复测时出现过鼠标落点变化和选区消失。改用隔离的原生双编辑框，记录编辑区鼠标按下为零，通过菜单切换配色、极简和大号后原选区保持起点偏移 3、长度 14。菜单打开后直切另一框只见新浮条，听写设置提示切到普通按钮后无浮窗，改写设置提示直切另一框后不残留。桌面持续有输入活动，未再占用鼠标重放解压版交互。临时诊断和多余截图已清理。
+
+### R8　选区提示随点击关闭，浮条分档绘制
+
+- **触发与定位**　基线 `fe741b6`，Windows 11，系统缩放 150%。在离线 Chrome 空白编辑框点“改写”，先点提示正文，再点回原框的空白位置，preview.8 的同一提示窗口两次都留在屏幕上。`Edit` 检查空选区后走 `Fail`，只设了五秒超时。模型配置提示另走 `Configure`，已绑定点击关闭。
+- **交互**　[选区提示](docs/images/preview.9/missing-large.png)及同一路径的操作错误复用 `Notice.DismissOnClick`。点正文释放鼠标时关闭，点外部按下时关闭，原输入框继续处理这次点击或拖选。保留超时、拖动和切出输入框时的退出行为。录音、处理中、撤回等带操作的通知不变。
+- **清晰度**　原先对整层内容做 1.15 或 1.30 倍布局缩放，文字仍按小号排版。改为 `FloatingTheme` 提供各档的实际字号、图标框、控件尺寸和间距，[菜单](docs/images/preview.9/menu-large.png)、提示、改写栏与常用语使用同一套尺寸。三个快捷动作沿用 [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) 的 `@fluentui/svg-icons 1.1.347`，小号保留原图，中、大号分别使用 28 和 32 网格的矢量图形，沿用项目已有 MIT 许可。
+- **实测**　`HostChecks --workflow --tray --toolbar` 通过。无选区提示在点击时即关闭，原框仍有焦点且光标未动。选中后重新改写进入文字模型设置，听写进入语音设置。普通与极简的三档字号及图标框依次增大，内容层缩放均为 1，收起换框、拖动、换色与恢复均通过。下表的字号使用 Windows 设备无关单位，图标框和窗口为本机渲染像素。
+
+| 档位 | 文字字号 | 快捷图标框 | 普通 | 极简 |
+|---|---|---|---|---|
+| 小 | 13 | 26 × 26 | [354 × 56](docs/images/preview.7/toolbar-dark.png) | [202 × 56](docs/images/preview.8/icons-small.png) |
+| 中 | 15 | 28 × 28 | [397 × 62](docs/images/preview.9/regular-medium.png) | [224 × 62](docs/images/preview.9/icons-medium.png) |
+| 大 | 17 | 32 × 32 | [455 × 71](docs/images/preview.9/regular-large.png) | [255 × 71](docs/images/preview.9/icons-large.png) |

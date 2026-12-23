@@ -23,8 +23,8 @@ internal sealed class FloatingLayout
 internal abstract class FloatingWindow : Window
 {
     protected static App Host => (App)Application.Current;
-    protected readonly DockPanel Body=new() { Margin=new Thickness(3),LastChildFill=false };
-    internal readonly Border Grip=new() { Width=14,Background=Brushes.Transparent,Cursor=Cursors.SizeAll };
+    protected readonly DockPanel Body=new() { LastChildFill=false };
+    internal readonly Border Grip=new() { Background=Brushes.Transparent,Cursor=Cursors.SizeAll };
     private readonly bool toolbar;
     private InputField? field;
     private Point? pointer;
@@ -52,8 +52,9 @@ internal abstract class FloatingWindow : Window
         };
         edge.SetResourceReference(Border.BackgroundProperty,"FloatSurface");
         edge.SetResourceReference(Border.BorderBrushProperty,"FloatLine");
+        Body.SetResourceReference(MarginProperty,"FloatInset");
+        Grip.SetResourceReference(WidthProperty,"FloatGripWidth");
         var surface=new Grid { Margin=new Thickness(3),Children={edge,Body} };
-        surface.SetResourceReference(LayoutTransformProperty,"FloatScale");
         Content=surface;
         var dots=new System.Windows.Shapes.Path { Data=(Geometry)FindResource("FloatHandle"),
             HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center };

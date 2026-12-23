@@ -273,7 +273,7 @@ internal sealed partial class InputController : IDisposable
     private void Fail(string reason)
     {
         Cancel();
-        app.ShowNotice(reason,5);
+        app.ShowNotice(reason,5).DismissOnClick();
     }
 
     private async Task Commit(Target target,string text,CancellationToken token,Feedback? proof=null)

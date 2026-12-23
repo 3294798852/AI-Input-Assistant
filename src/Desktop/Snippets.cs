@@ -129,7 +129,9 @@ internal sealed partial class InputController
         bar.Action(row,"管理","IconBook",()=> { Cancel(); app.OpenMemory(target.App,snippets:true); });
         bar.Action(row,"×","",Dismiss,tip:"关闭");
         var list=new StackPanel();
-        bar.Rows.Children.Add(new ScrollViewer { Content=list, MaxHeight=270, VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
+        var size=services.Options.ToolbarSize;
+        bar.Rows.Children.Add(new ScrollViewer { Content=list, MaxHeight=FloatingTheme.Dip(size,270),
+            VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
         void Search()
         {
             list.Children.Clear();
@@ -139,11 +141,12 @@ internal sealed partial class InputController
             {
                 var button=bar.Action(list,Label(item,true),"",()=>Choose(item),tip:item.Value);
                 button.HorizontalContentAlignment=HorizontalAlignment.Left;
-                button.MaxWidth=498;
+                button.MaxWidth=FloatingTheme.Dip(size,498);
             }
             if (entries.Length==0)
             {
-                var empty=new TextBlock { Margin=new Thickness(10),Text="未找到常用语，可在管理中添加。",FontSize=14 };
+                var empty=new TextBlock { Margin=new Thickness(10),Text="未找到常用语，可在管理中添加。" };
+                empty.SetResourceReference(TextBlock.FontSizeProperty,"FloatReadingSize");
                 empty.SetResourceReference(Control.ForegroundProperty,"FloatMuted");
                 list.Children.Add(empty);
             }

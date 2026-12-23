@@ -56,7 +56,7 @@ internal static partial class Program
         foreach (bool icons in new[] {false,true})
         {
             if (icons) { await Choose("极简"); await Until(()=>services.Options.ToolbarIconsOnly); }
-            double width=0,height=0;
+            double width=0,height=0,fontSize=0,iconSize=0;
             foreach (var size in FloatingTheme.Sizes)
             {
                 if (size.Value==BarSize.Medium && !icons) await Choose(size.Label);
@@ -67,6 +67,13 @@ internal static partial class Program
                     (bar.ActualWidth/bar.ActualHeight<5)==icons,$"toolbar {icons} / {size.Value}: {bar.RenderSize}");
                 width=bar.ActualWidth;
                 height=bar.ActualHeight;
+                var first=BarAction(bar,"听写");
+                var glyph=(FrameworkElement)first.Template.FindName("Icon",first);
+                Check(first.FontSize>fontSize && glyph.Width>iconSize &&
+                    ((FrameworkElement)bar.Content).LayoutTransform.Value.IsIdentity,
+                    $"native text and icon sizes {first.FontSize} / {glyph.Width} DIP");
+                fontSize=first.FontSize;
+                iconSize=glyph.Width;
                 foreach (var name in new[] {"听写","改写","常用语"})
                 {
                     var action=BarAction(bar,name);
@@ -175,6 +182,9 @@ internal static partial class Program
         async Task<Notice> Prompt(string action)
         {
             await BarReady(app,"快捷输入");
+            // A selection moves the toolbar from the field edge to the text.
+            var expected=edit.SelectionLength==0 ? Access.Caret : Access.Selection;
+            await Until(()=>app.Controller.Location?.Access==expected,()=>Describe(app));
             await PressToolbar(app,action);
             await Until(()=>app.HasNotice,()=>Describe(app));
             return app.Windows.OfType<Notice>().Single();
@@ -188,6 +198,15 @@ internal static partial class Program
         outside.Focus();
         await Until(()=>!app.HasNotice && app.Controller.Bar==null);
         edit.Focus();
+        edit.Select(edit.TextLength,0);
+        var missing=await Prompt("改写");
+        Check(missing.Message=="请先选中要改的文字。","an empty selection takes precedence over model setup");
+        await ClickToolbarElement(app,missing);
+        Check(!missing.IsVisible && !app.HasNotice,"selection reminder closes on the click itself");
+        await BarReady(app,"快捷输入");
+        Check(edit.Focused && edit.SelectionStart==edit.TextLength,
+            "dismiss the selection reminder without moving the caret");
+        edit.SelectAll();
         foreach (var (action,tab) in new[] {("改写",0),("听写",1)})
         {
             if (tab==1) edit.Select(edit.TextLength,0);

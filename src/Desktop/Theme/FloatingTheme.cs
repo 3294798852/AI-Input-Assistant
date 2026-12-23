@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Media;
 using InputAssistant.Core;
@@ -19,16 +20,45 @@ internal sealed class FloatingTheme
     private bool? iconsOnly;
     private BarSize? size;
 
+    // Size the controls before WPF formats the text. Scaling an already laid
+    // out surface also scales the pixel grid used for glyphs and thin strokes.
+    internal static double Dip(BarSize size,int value) =>
+        Math.Round(value*(size switch { BarSize.Medium=>1.15, BarSize.Large=>1.30, _=>1 }),
+            MidpointRounding.AwayFromZero);
+
+    private static void ApplySize(ResourceDictionary resources,BarSize size)
+    {
+        double Units(int value) => Dip(size,value);
+        var (iconSize,variant)=size switch
+        {
+            BarSize.Medium=>(19d,"28"), BarSize.Large=>(21d,"32"), _=>(17d,"")
+        };
+        foreach (var icon in new[]{"IconMic","IconEdit","IconNote"})
+            resources["Float"+icon]=resources[icon+variant];
+        resources["FloatFontSize"]=Units(13);
+        resources["FloatReadingSize"]=Units(14);
+        resources["FloatIconSize"]=iconSize;
+        resources["FloatSymbolSize"]=Units(20);
+        resources["FloatButtonSize"]=Units(25);
+        resources["FloatButtonPadding"]=new Thickness(Units(5),1,Units(5),1);
+        resources["FloatIconGap"]=new Thickness(0,0,Units(3),0);
+        resources["FloatInset"]=new Thickness(Units(3));
+        resources["FloatGripWidth"]=Units(14);
+        resources["FloatFoldWidth"]=Units(21);
+        resources["FloatInputHeight"]=Units(30);
+        resources["FloatInputWidth"]=Units(286);
+        resources["FloatMenuWidth"]=Units(244);
+        resources["FloatMenuLabel"]=new GridLength(Units(44));
+        resources["FloatMenuRow"]=new GridLength(Units(31));
+    }
+
     internal void Apply(Preferences prefs)
     {
         var resources=Application.Current.Resources;
         if (size!=prefs.ToolbarSize)
         {
             size=prefs.ToolbarSize;
-            double factor=size switch { BarSize.Medium=>1.15, BarSize.Large=>1.30, _=>1 };
-            var scale=new ScaleTransform(factor,factor);
-            scale.Freeze();
-            resources["FloatScale"]=scale;
+            ApplySize(resources,prefs.ToolbarSize);
         }
         if (iconsOnly!=prefs.ToolbarIconsOnly)
         {

@@ -29,7 +29,8 @@ internal sealed class InputBar : FloatingWindow
 
     private void QuickControls()
     {
-        var line=new Border { Width=1,Height=14,Margin=new Thickness(3,0,1,0) };
+        var line=new Border { Width=1,Margin=new Thickness(3,0,1,0) };
+        line.SetResourceReference(HeightProperty,"FloatGripWidth");
         line.SetResourceReference(Border.BackgroundProperty,"FloatLine");
         Body.Children.Add(line);
         var toggle=new Button { Style=(Style)FindResource("FloatIcon") };
@@ -42,7 +43,7 @@ internal sealed class InputBar : FloatingWindow
             Grip.Visibility=Rows.Visibility=line.Visibility=small ? Visibility.Collapsed : Visibility.Visible;
             toggle.Content=small ? "展开浮条" : "收起浮条";
             toggle.ToolTip=small ? "点击展开 · 拖动移位 · 右键更多" : "收起浮条 · 右键更多";
-            toggle.Width=small ? 25 : 21;
+            toggle.SetResourceReference(WidthProperty,small ? "FloatButtonSize" : "FloatFoldWidth");
             Ui.SetIcon(toggle,(Geometry)FindResource(small ? "FloatWave" : "FloatFold"));
         }
         SetCollapsed(Host.Floats.Collapsed);
@@ -77,12 +78,13 @@ internal sealed class InputBar : FloatingWindow
     {
         var label=new TextBlock
         {
-            Text=content,TextWrapping=TextWrapping.Wrap,FontSize=14,
+            Text=content,TextWrapping=TextWrapping.Wrap,
             FontWeight=emphasis ? FontWeights.SemiBold : FontWeights.Normal,
             Margin=new Thickness(8,5,10,8)
         };
-        Rows.Children.Add(new ScrollViewer { Content=label,MaxHeight=emphasis ? 105 : 195,
-            MaxWidth=480,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
+        label.SetResourceReference(TextBlock.FontSizeProperty,"FloatReadingSize");
+        Rows.Children.Add(new ScrollViewer { Content=label,MaxHeight=FloatingTheme.Dip(Host.Options.ToolbarSize,emphasis ? 105 : 195),
+            MaxWidth=FloatingTheme.Dip(Host.Options.ToolbarSize,480),VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
     }
 
     internal Button Action(Panel parent,string text,string icon,Action click,string style="Ghost",string? tip=null)
@@ -91,10 +93,11 @@ internal sealed class InputBar : FloatingWindow
         if (Mode=="快捷输入")
         {
             button.SetResourceReference(TagProperty,"FloatActionMode");
+            button.SetResourceReference(Ui.IconProperty,"Float"+icon);
             AutomationProperties.SetName(button,text);
             button.ToolTip=text+" · "+tip;
         }
-        if (icon.Length>0) Ui.SetIcon(button,(Geometry)FindResource(icon));
+        else if (icon.Length>0) Ui.SetIcon(button,(Geometry)FindResource(icon));
         button.Click+=(_,_)=>click();
         parent.Children.Add(button);
         return button;
@@ -102,7 +105,7 @@ internal sealed class InputBar : FloatingWindow
 
     internal TextBox Input(Panel parent,string hint,Action submit,Action cancel)
     {
-        var box=new TextBox { Width=286,Style=(Style)FindResource("FloatInput"),Margin=new Thickness(1,0,4,0) };
+        var box=new TextBox { Style=(Style)FindResource("FloatInput"),Margin=new Thickness(1,0,4,0) };
         Ui.SetHint(box,hint);
         AutomationProperties.SetName(box,hint);
         Editor=box;
