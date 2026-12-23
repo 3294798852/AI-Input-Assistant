@@ -13,7 +13,11 @@ public sealed record Candidate(string Text, string[] Issues, Evidence[] Revision
 {
     public Hint[] Attached { get; init; } = [];
 }
-public sealed record Review(string[] Warnings, IReadOnlyList<ChangeSpan> Changes, string? Original = null);
+public sealed record Review(string[] Warnings, IReadOnlyList<ChangeSpan> Changes, string? Original = null)
+{
+    public int Explained { get; init; }
+    public bool NeedsConfirmation => Warnings.Length>Explained;
+}
 public interface ITextBackend
 {
     Task<Candidate> Edit(Plan plan, EditRequest request, CancellationToken token);
@@ -75,6 +79,8 @@ public static partial class Intent
     private static partial Regex Protected();
     [GeneratedRegex("""(?:嗯+|呃+|那个那个|然后然后|改为|说错|不对|，不，|改成|重来|等下[，, ]+(?:先|不|其实)|取消刚才)""", Safe)]
     private static partial Regex CleanupSignal();
+    [GeneratedRegex(@"(?:嗯+|呃+|那个那个|然后然后)", Safe)]
+    private static partial Regex Filler();
     [GeneratedRegex(@"[，。！？；、,;!\r\n]+", Safe)]
     private static partial Regex Clause();
     [GeneratedRegex(@"[\d零一二两三四五六七八九十百千万亿]", Safe)]
@@ -109,6 +115,7 @@ public static partial class Intent
             throw new AssistantException("服务没有返回可用成稿。");
         var changes = Differences.Between(request.Source, candidate.Text);
         var warnings = new List<string>();
+        int explained=0;
         var facts = Facts(candidate.Text);
         var remaining = facts.CountBy(x => x).ToDictionary();
         var removed = new List<string>();
@@ -124,7 +131,10 @@ public static partial class Intent
             int index = instruction.IndexOf(removed[0], StringComparison.Ordinal);
             int next = instruction.LastIndexOf(added[0], StringComparison.Ordinal);
             bool explicitChange = index >= 0 && next > index + removed[0].Length &&
+                !instruction[..index].Contains('不') && !instruction[..index].Contains('别') &&
+                !instruction[..index].Contains("禁止",StringComparison.Ordinal) &&
                 instruction[(index + removed[0].Length)..next].Trim() is "改" or "改为" or "改成" or "换成" or "替换为";
+            if (explicitChange) explained++;
             warnings.Add((explicitChange ? "按要求修改　" : "请核对变更　") + removed[0] + " → " + added[0]);
         }
         else
@@ -139,7 +149,8 @@ public static partial class Intent
                 pair.Value.Order(StringComparer.Ordinal).SequenceEqual(now.Order(StringComparer.Ordinal))) continue;
             warnings.Add($"请核对“{pair.Key}”的归属与条件　{string.Join(" / ", pair.Value)} → {string.Join(" / ", now)}");
         }
-        if (request.Task == EditKind.Clean && CleanupSignal().IsMatch(request.Source) && candidate.Revisions.Length == 0) warnings.Add("原文中有重复、停顿或改口，请核对最终意思。");
+        if (request.Task == EditKind.Clean && CleanupSignal().IsMatch(Filler().Replace(request.Source,"")) &&
+            candidate.Revisions.Length == 0) warnings.Add("原文中有改口，请核对最终意思。");
         foreach (var quote in candidate.Revisions)
         {
             if (string.IsNullOrWhiteSpace(quote.Before) || string.IsNullOrWhiteSpace(quote.After) ||
@@ -165,6 +176,6 @@ public static partial class Intent
                 if (gained.Length>0) warnings.Add("相比原稿已增加或更换　"+string.Join("、",gained));
             }
         }
-        return new(warnings.Distinct().ToArray(), changes,original);
+        return new(warnings.Distinct().ToArray(), changes,original) { Explained=explained };
     }
 }

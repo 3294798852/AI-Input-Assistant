@@ -16,6 +16,11 @@ public partial class App : Application
     private EventWaitHandle? activate;
     private RegisteredWaitHandle? secondLaunch;
     private Forms.NotifyIcon? tray;
+    private Forms.ToolStripItem? recover;
+    internal void RecoveryAvailable(bool available)
+    {
+        if (recover!=null) recover.Available=available;
+    }
     private Hotkeys hotkeys = null!;
     private Targets targets = null!;
     private DraftWindow? draft;
@@ -59,6 +64,8 @@ public partial class App : Application
         targets = new();
         hotkeys = new();
         var menu = new Forms.ContextMenuStrip();
+        recover=menu.Items.Add("取回上次听写",null,(_,_)=>Controller.ArmRecovery());
+        recover.Available=false;
         menu.Items.Add("常用语", null, (_, _) => OpenMemory(snippets:true));
         menu.Items.Add("我的记忆", null, (_, _) => OpenMemory());
         menu.Items.Add("模型与输入设置", null, (_, _) => OpenSettings());
@@ -76,7 +83,7 @@ public partial class App : Application
         Controller=new InputController(this,services,targets,hotkeys);
         hotkeys.Triggered += async (action,slot) => await OnAction(action,slot);
         RegisterKeys(services.Options);
-        services.Book.Changed += () => { CancelListening(); Controller.Update(); };
+        services.Book.Changed += Controller.MemoryChanged;
         services.Settings.Changed += (before, next) =>
         {
             StopObserving();
@@ -130,24 +137,24 @@ public partial class App : Application
             if (action == UserAction.Dictate && !services.Options.HoldToSpeak) StopListening();
             return;
         }
-        if (acquiring || settings != null || memory != null || draft is { Busy: true }) return;
+        if (acquiring || settings != null || memory != null) return;
         if (draft is { IsActive: true })
         {
             if (action == UserAction.Dictate) SpeakRequirement(true);
             return;
         }
         if (Controller.Busy) return;
+        if (action==UserAction.Dictate)
+        {
+            await Controller.Dictate(fromKey);
+            return;
+        }
         if (action is UserAction.Snippet or UserAction.DirectSnippet or UserAction.AcceptSnippet)
         {
             await Controller.Snippet(action,slot);
             return;
         }
         if (draft is { Empty:true }) draft.Close();
-        if (draft != null && action == UserAction.Dictate)
-        {
-            Notify("当前有未完成草稿，请先处理该稿。");
-            return;
-        }
         acquiring = true;
         try
         {
@@ -157,8 +164,6 @@ public partial class App : Application
             if (revision != session) return;
             if (target.Access == Access.Forbidden) { Notify(target.Hint); return; }
             if (action == UserAction.Edit) ShowDraft(target);
-            else if (target.Writable) BeginListening(target,null,true);
-            else Notify("请先聚焦可编辑的普通输入框。");
         }
         finally { acquiring = false; }
     }
@@ -187,7 +192,7 @@ public partial class App : Application
         editor.DictationRequested += input =>
         {
             if (listening != null) StopListening();
-            else if (editor.Empty) BeginListening(input, editor, false, intoBody: true);
+            else if (editor.Empty) SpeakDraft(VoiceUse.DraftBody,false);
         };
         editor.CancelVoice += CancelListening;
         editor.MemoryRequested += (name,seed) => OpenMemory(name,seed,editor);
@@ -206,7 +211,7 @@ public partial class App : Application
         if (prefs.Learn && prefs.ObserveCorrections && feedback!=null &&
             Array.IndexOf(prefs.LearnKinds,MemoryKind.Term)>=0) _ = Observe(feedback.Context);
         ShowNotice(targets.ClipboardWarning ?? "已写入", 9,
-            ("改刚才", async () => { notice?.Close(); await Last(false); }),
+            ("再改", async () => { notice?.Close(); await Last(false); }),
             ("撤回", async () => { notice?.Close(); await Last(true); }));
     }
 
@@ -286,6 +291,7 @@ public partial class App : Application
             {
                 ++session;
                 Controller.Cancel();
+                Controller.DiscardRecovery();
                 StopObserving();
                 CancelListening();
                 settings?.Close();

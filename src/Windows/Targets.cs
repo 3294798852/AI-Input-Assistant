@@ -177,7 +177,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         var right = Side(range, false);
         if (Focused() != (top, handle, pid)) return Deny("输入位置已变化。");
         return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected,
-            app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : "",PreviewOnly:true),
+            app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : ""),
             top, handle, identity, -1, left, right, range.Clone())
         {
             Mirrored = element.Current.ClassName=="native-edit-context",

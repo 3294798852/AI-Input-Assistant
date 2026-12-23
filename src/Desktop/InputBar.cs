@@ -56,6 +56,19 @@ internal sealed class InputBar : Window
         return row;
     }
 
+    internal void Paragraph(string content,bool emphasis=false)
+    {
+        var label=new TextBlock
+        {
+            Text=content,TextWrapping=TextWrapping.Wrap,FontSize=16,
+            Foreground=Brush(emphasis ? "Accent":"Ink"),
+            FontWeight=emphasis ? FontWeights.SemiBold : FontWeights.Normal,
+            Margin=new Thickness(12,6,12,10)
+        };
+        Rows.Children.Add(new ScrollViewer { Content=label,MaxHeight=emphasis ? 105 : 195,
+            MaxWidth=480,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
+    }
+
     internal Button Action(Panel parent,string text,string icon,Action click,string style="Ghost",string? tip=null)
     {
         var button=new Button

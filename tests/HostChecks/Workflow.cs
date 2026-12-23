@@ -39,7 +39,8 @@ internal static partial class Program
                     return;
                 }
                 var c = new Connection(Guid.NewGuid(), controlled.Address + "/group/v1");
-                var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled") { AllowInput = true };
+                var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled")
+                    { AllowInput=true, AllowTranscript=true };
                 var before = services.Options;
                 await services.Settings.Save(before, before.SaveModel(model,c));
                 if (args.Contains("--body"))
@@ -141,22 +142,20 @@ internal static partial class Program
                         var speech=controlled.Speech(Protocol.CustomSpeech);
                         before=services.Options;
                         await services.Settings.Save(before,before.SaveModel(speech.Model,speech.Connection));
-                        await app.OnAction(UserAction.Dictate);
-                        await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                        await app.OnAction(UserAction.Dictate);
-                        await Until(()=>app.MainWindow is DraftWindow { IsVisible:true });
+                        await Say(app,input);
+                        await Until(()=>!app.Controller.Busy,()=>Describe(app));
+                        Console.WriteLine("Voice "+Describe(app));
+                        await app.Last(true);
+                        status=0;
+                        return;
                     }
-                    else await app.OnAction(UserAction.Edit);
+                    await app.OnAction(UserAction.Edit);
                     var web=(DraftWindow)app.MainWindow;
-                    if (!args.Contains("--voice"))
-                    {
-                        Check(web.Body.Text==scope,"web selected source");
-                        web.Instruction.Text="把周二改为周四，其余原样保留。";
-                        Click(web.Generate);
-                        await Until(()=>!web.Busy);
-                        Check(web.Body.Text==scope.Replace("周二","周四"),"web reviewed draft");
-                    }
-                    else Check(web.Body.Text==Controlled.Phrase,"web spoken draft");
+                    Check(web.Body.Text==scope,"web selected source");
+                    web.Instruction.Text="把周二改为周四，其余原样保留。";
+                    Click(web.Generate);
+                    await Until(()=>!web.Busy);
+                    Check(web.Body.Text==scope.Replace("周二","周四"),"web reviewed draft");
                     Click(web.Write);
                     await Until(()=>!web.Busy);
                     Check(!web.IsVisible,"web write verified"+(web.IsVisible ? " · "+web.Status.Text : ""));
@@ -255,19 +254,7 @@ internal static partial class Program
                 }
                 if (args.Contains("--voice"))
                 {
-                    var speech = controlled.Speech(Protocol.CustomSpeech);
-                    before = services.Options;
-                    await services.Settings.Save(before,before.SaveModel(speech.Model,speech.Connection));
-                    edit.Select(3,0);
-                    await app.OnAction(UserAction.Dictate);
-                    await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-                    await app.OnAction(UserAction.Dictate);
-                    await Until(() => app.MainWindow is DraftWindow { IsVisible: true });
-                    var voice = (DraftWindow)app.MainWindow;
-                    Check(voice.Body.Text == Controlled.Phrase && controlled.ChatCount == 0, "V01 no unnecessary generation");
-                    Click(voice.Write);
-                    await Until(() => !voice.Busy);
-                    Check(edit.Text == original.Insert(3, Controlled.Phrase), "V02 audio including tail into real field");
+                    await Voice(app,services,controlled,input,edit);
                     status = 0;
                     return;
                 }

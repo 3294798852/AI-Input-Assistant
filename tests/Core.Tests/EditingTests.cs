@@ -52,6 +52,20 @@ public sealed class EditingTests
             new("把周二改为周四，其余原样保留。",RequirementOrigin.Keyboard));
         var review = Intent.Check(edit, new("项目暂定周四交付 v2.1。",[],[]));
         Assert.AreEqual("按要求修改　周二 → 周四", review.Warnings.Single());
+        Assert.IsFalse(review.NeedsConfirmation);
+        var denied=edit with { Instructions=[new("不要把周二改为周四。",RequirementOrigin.Voice)] };
+        Assert.IsTrue(Intent.Check(denied,new("项目暂定周四交付 v2.1。",[],[])).NeedsConfirmation);
+    }
+
+    [TestMethod]
+    public void SpeechFillersAreDifferentFromChangedFactsOrLostNegation()
+    {
+        const string source="嗯，明天下午三点开会，材料我来发。";
+        var request=new Draft(source).Prepare(EditKind.Clean,new("",RequirementOrigin.Shortcut));
+        Assert.IsFalse(Intent.Check(request,new(source[2..],[],[])).NeedsConfirmation);
+        Assert.IsTrue(Intent.Check(request,new(source[2..].Replace("三点","四点"),[],[])).NeedsConfirmation);
+        var scope=new Draft("先不要改代码。").Prepare(EditKind.Edit,new("精简",RequirementOrigin.Keyboard));
+        Assert.IsTrue(Intent.Check(scope,new("改代码。",[],[])).NeedsConfirmation);
     }
 
     [TestMethod]

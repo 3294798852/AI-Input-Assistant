@@ -98,6 +98,7 @@ internal partial class ModelPane : UserControl
             ? LocalRuntime.Bundled : "");
         Resource.Text = m?.Resource ?? p.Resource;
         InputPermission.IsChecked = m?.AllowInput ?? false;
+        TranscriptPermission.IsChecked = m?.AllowTranscript ?? false;
         Terms.IsChecked = m?.AllowTerms ?? false;
         BackgroundPermission.IsChecked = m?.AllowContext ?? false;
         Secret.Clear();
@@ -111,6 +112,7 @@ internal partial class ModelPane : UserControl
         Map.Text = JsonSerializer.Serialize(fields, new JsonSerializerOptions { WriteIndented = true });
         bool managed = p.Protocol.Managed();
         Remote.Visibility = InputPermission.Visibility = See(!managed);
+        TranscriptPermission.Visibility=See(!managed && lane==Lane.Text);
         BrowseModel.Visibility = See(managed);
         Runner.Visibility = See(p.Protocol == Protocol.Gguf);
         ResourceSection.Visibility = See(p.Protocol == Protocol.DoubaoStream);
@@ -159,7 +161,7 @@ internal partial class ModelPane : UserControl
             return;
         }
         Secret.Clear();
-        InputPermission.IsChecked = Terms.IsChecked = BackgroundPermission.IsChecked = false;
+        InputPermission.IsChecked = TranscriptPermission.IsChecked = Terms.IsChecked = BackgroundPermission.IsChecked = false;
         PreviewConnection();
     }
 
@@ -198,6 +200,7 @@ internal partial class ModelPane : UserControl
         {
             Runtime = Exe.Text.Trim(), Output = (OutputShape)Format.SelectedIndex, Fields = map,
             AllowInput = InputPermission.IsChecked == true, AllowTerms = Terms.IsChecked == true,
+            AllowTranscript = lane==Lane.Text && TranscriptPermission.IsChecked==true,
             AllowContext = lane == Lane.Text && BackgroundPermission.IsChecked == true,
             Resource = Resource.Text.Trim(), Version = ApiVersion.Text.Trim(), Language = LanguageCode.Text.Trim(),
             TimeoutSeconds = Number(Timeout), OutputLimit = Number(OutputLimit), InputByteLimit = Number(ByteLimit)
@@ -222,6 +225,7 @@ internal partial class ModelPane : UserControl
                 $"{plan.Endpoint}\n{model.Protocol}   ·   {model.Model}\n\n" +
                 (lane == Lane.Text ? "仅在发起改稿时提交正文和要求。" : "听写或口述要求时提交录音。") +
                 (c.AllowPlaintext ? "\n此连接未加密，传输内容与密钥可能被读取。" : "") +
+                (model.AllowTranscript ? "\n允许发送转写的正文与要求。" : "") +
                 (model.AllowTerms ? "\n允许附加相关术语。" : "") + (model.AllowContext ? "\n允许附加相关背景与偏好。" : ""),
                 "确认接收方", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
             await Persist(before, before.SaveModel(model,c), "已保存并启用 " + model.Name, write, write == null ? null : Secret.Password);

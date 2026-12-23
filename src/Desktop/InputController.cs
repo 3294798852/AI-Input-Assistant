@@ -20,6 +20,9 @@ internal sealed partial class InputController : IDisposable
     private FieldChange pending;
     private bool inspecting, disposed;
     private CancellationTokenSource? operation;
+    private InputSession? current;
+    private bool writing;
+    private SnippetIndex? shortcuts;
     private int run;
     private int limit;
     private string? limitedApp;
@@ -44,7 +47,8 @@ internal sealed partial class InputController : IDisposable
     internal void Update()
     {
         limitedApp=null;
-        var direct=services.Book.Snippets.Shortcuts;
+        shortcuts=services.Book.Snippets;
+        var direct=shortcuts.Shortcuts;
         for (int i=0;i<=9;i++)
         {
             if (!direct.ContainsKey(i)) keys.Unregister(UserAction.DirectSnippet,i);
@@ -52,6 +56,12 @@ internal sealed partial class InputController : IDisposable
                 app.Notify($"Ctrl+Alt+{i} 已被占用，仍可从常用语列表选择。");
         }
         Cancel();
+    }
+
+    internal void MemoryChanged()
+    {
+        if (shortcuts!=services.Book.Snippets) Update();
+        else if (current!=null && !writing) Interrupt();
     }
 
     internal void Refresh() => Changed(FieldChange.Layout);
@@ -72,7 +82,7 @@ internal sealed partial class InputController : IDisposable
             if (Location!=null && (focus.top!=Location.Top || focus.field!=Location.Focus ||
                                    (change&FieldChange.Context)!=0))
             {
-                if (Busy) Cancel();
+                if (Busy) Interrupt();
                 else CloseBar();
                 Location=null;
                 _=targets.ReleaseProbeAsync();
@@ -80,7 +90,7 @@ internal sealed partial class InputController : IDisposable
                 app.ClearNotice();
             }
         }
-        if (Busy) return;
+        if (Busy && (current==null || writing || Bar?.Editor!=null)) return;
         pending|=change;
         if (!inspecting && !timer.IsEnabled) timer.Start();
     }
@@ -88,9 +98,23 @@ internal sealed partial class InputController : IDisposable
     private async void Inspect(object? sender,EventArgs e)
     {
         timer.Stop();
-        if (Busy || disposed || inspecting) return;
+        if (disposed || inspecting) return;
         var change=pending;
         pending=FieldChange.None;
+        if (Busy)
+        {
+            if (current is { } active && !writing && Bar?.Editor==null)
+            {
+                if ((change&(FieldChange.Text|FieldChange.Selection|FieldChange.Focus))!=0 &&
+                    !await targets.IsCurrentAsync(active.Target) && active==current && !writing) Interrupt();
+                else if ((change&FieldChange.Layout)!=0 && active==current)
+                {
+                    var next=await targets.ProbeAsync();
+                    if (next!=null && current==active) { Location=next; Bar?.Reveal(next); }
+                }
+            }
+            return;
+        }
         var (top,_,pid)=Targets.Focused();
         if (top==0 || (app.Isolated ? TestHost?.Invoke(top)!=true : pid==Environment.ProcessId)
             || HwndSource.FromHwnd(top)!=null)
@@ -127,6 +151,7 @@ internal sealed partial class InputController : IDisposable
         var prior=Location;
         Location=field;
         if (field==null) { CloseBar(); run=0; return; }
+        if (armed && recovered!=null) { RecoveryButton(field); return; }
         bool same=prior?.Identity==field.Identity;
         bool moved=!same || prior!.Position!=field.Position || prior.Access!=field.Access ||
             (field.Position<0 && prior.Caret!=field.Caret && (change&FieldChange.Layout)==0);
@@ -194,6 +219,7 @@ internal sealed partial class InputController : IDisposable
 
     private CancellationToken Begin()
     {
+        DiscardRecovery();
         operation=new CancellationTokenSource();
         pending=FieldChange.None;
         run=0;
@@ -206,6 +232,15 @@ internal sealed partial class InputController : IDisposable
     {
         var ending=operation;
         operation=null;
+        current=null;
+        writing=false;
+        transcript=null;
+        if (ending!=null)
+        {
+            app.CancelListening();
+            app.ClearNotice();
+            keys.Unregister(UserAction.Cancel);
+        }
         ending?.Cancel();
         ending?.Dispose();
         CloseBar();
@@ -223,8 +258,11 @@ internal sealed partial class InputController : IDisposable
     private async Task Commit(Target target,string text,CancellationToken token,Feedback? proof=null)
     {
         if (token.IsCancellationRequested) return;
+        writing=true;
         CloseBar();
+        app.ClearNotice();
         var result=await targets.CommitAsync(target,text,token);
+        if (result.State==WriteState.NotWritten && !token.IsCancellationRequested) KeepTranscript();
         if (!await FinishWrite(result,token)) return;
         if (result.Success) app.AfterCommit(proof,services.Options);
         else app.ShowNotice(result.Detail,6);
@@ -241,6 +279,7 @@ internal sealed partial class InputController : IDisposable
     internal async Task<Receipt> Undo()
     {
         var token=Begin();
+        writing=true;
         var result=await targets.UndoAsync(token);
         if (await FinishWrite(result,token)) app.ShowNotice(result.Detail,5);
         return result;

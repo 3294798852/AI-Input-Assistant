@@ -86,6 +86,7 @@
                 </StackPanel>
                 <WrapPanel Margin="0,18,0,8">
                     <CheckBox x:Name="InputPermission"/>
+                    <CheckBox x:Name="TranscriptPermission" Content="允许发送语音转写的正文和要求"/>
                     <CheckBox x:Name="Terms" Content="附加相关术语"/>
                     <CheckBox x:Name="BackgroundPermission" Content="附加偏好与背景"/>
                 </WrapPanel>

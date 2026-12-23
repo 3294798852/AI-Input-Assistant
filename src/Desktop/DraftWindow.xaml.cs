@@ -340,10 +340,9 @@ internal partial class DraftWindow : WorkspaceWindow
             var plan = services.Options.Resolve(Lane.Text);
             if (plan == null) { Status.Text = "请在模型设置中启用文字编辑。"; openSettings(); return; }
             draft.Manual(Body.Text);
-            var request = draft.Prepare(kind, input);
-            string instruction = string.Join("\n",request.Instructions.Select(x=>x.Text));
-            var refs = ResolveReferences(instruction);
-            request = request with { Hints = refs.ForEditor(plan,services.Options) };
+            var work=services.Prepare(draft,kind,input,plan,services.Options.Context(target.App),ignore);
+            var request=work.Request;
+            var refs=work.References;
             if (!ConfirmReceiver(plan,request)) return;
             int revision = draft.Revision;
             generation = cts;
@@ -352,12 +351,7 @@ internal partial class DraftWindow : WorkspaceWindow
             Generate.Content = "取消生成";
             RefreshWrite();
             Status.Text = $"正在使用 {plan.Receiver} 改稿…";
-            var answer = await services.Editor.Edit(plan, request, cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
-            string original = draft.Original;
-            var result = await Task.Run(() => Intent.Check(request, answer, original), cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
-            result = result with {Warnings=[..result.Warnings, ..refs.CheckTerms(answer.Text)]};
+            var (answer,result)=await services.Generate(work,cts.Token);
             if (!draft.Accept(revision, request, answer, result)) return;
             var attached = answer.Attached.ToHashSet();
             sent = refs.Hits.Where(h=>h.CanShare(plan,services.Options) && attached.Contains(h.AsHint()))

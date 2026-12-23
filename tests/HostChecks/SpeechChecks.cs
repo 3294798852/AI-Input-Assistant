@@ -15,12 +15,14 @@ namespace InputAssistant.HostChecks;
 
 internal sealed class SyntheticInput : IAudioInput
 {
+    internal int Starts;
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public async Task Capture(string device, AudioTape tape, Action started, CancellationToken stop, CancellationToken cancel)
     {
         byte[] bytes = Services.Synthetic(tape.Rate);
         started();
         tape.Append(bytes.AsSpan(0,bytes.Length-310));
+        Interlocked.Increment(ref Starts);
         Started.TrySetResult();
         var end = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var reg = stop.Register(()=>end.TrySetResult());

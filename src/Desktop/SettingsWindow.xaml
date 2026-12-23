@@ -127,8 +127,8 @@
                                 <CheckBox x:Name="Hold" Style="{StaticResource Switch}" Content="按住快捷键说话，松开结束"
                                           ToolTip="关闭后，按一次开始录音，再按一次结束。"/>
                                 <CheckBox x:Name="Clean" Style="{StaticResource Switch}" Content="用文字模型整理口头重复和改口"/>
-                                <CheckBox x:Name="Preview" Style="{StaticResource Switch}" Content="听写后先预览再写入"
-                                          ToolTip="关闭后，仅低风险的原话短句会自动写入。"/>
+                                <CheckBox x:Name="Preview" Style="{StaticResource Switch}" Content="听写和改写每次先预览"
+                                          ToolTip="关闭后，只有存在疑点或需要新授权时才提示确认。"/>
                             </StackPanel>
                             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,6" Padding="0,16,0,0">
                                 <TextBlock Text="数据与授权" Style="{StaticResource SectionTitle}"/>

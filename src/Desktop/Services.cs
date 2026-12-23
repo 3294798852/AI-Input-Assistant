@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using InputAssistant.Adapters;
@@ -21,6 +23,26 @@ internal sealed partial class Services : IDisposable
     public ITextBackend Editor { get; }
     public SpeechBackend Speech { get; }
     public IAudioInput Input { get; init; } = new Microphone();
+
+    internal sealed record Work(Plan Plan,EditRequest Request,References References,string Original);
+
+    internal Work Prepare(Draft draft,EditKind kind,Requirement instruction,Plan plan,MemoryContext context,
+        HashSet<Guid>? ignore=null)
+    {
+        var request=draft.Prepare(kind,instruction);
+        var refs=Book.Index(context).Lookup(request.Source,string.Join("\n",request.Instructions.Select(r=>r.Text)),ignore);
+        return new(plan,request with { Hints=refs.ForEditor(plan,Options) },refs,draft.Original);
+    }
+
+    internal async Task<(Candidate Candidate,Review Review)> Generate(Work work,CancellationToken token)
+    {
+        var answer=await Editor.Edit(work.Plan,work.Request,token);
+        token.ThrowIfCancellationRequested();
+        var review=await Task.Run(()=>Intent.Check(work.Request,answer,work.Original),token);
+        token.ThrowIfCancellationRequested();
+        return (answer,review with { Warnings=[..review.Warnings,..work.References.CheckTerms(answer.Text)] });
+    }
+
     public Services(string? directory = null)
     {
         store = new LocalStore(directory);

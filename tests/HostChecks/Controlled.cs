@@ -12,6 +12,7 @@ internal sealed partial class Controlled : IAsyncDisposable
     private readonly WebApplication server;
     internal string Address => server.Urls.Single();
     internal int ChatCount;
+    internal TaskCompletionSource? ReleaseAnswer { get; set; }
     internal bool RequireTrialKey;
     internal (string Source, string Instruction, string Output) Example { get; set; } =
         ("项目暂定周二交付 v2.1。", "把周二改为周四，其余原样保留。", "项目暂定周四交付 v2.1。");
@@ -36,6 +37,7 @@ internal sealed partial class Controlled : IAsyncDisposable
             if (input.GetProperty("source").GetString() != Example.Source ||
                 input.GetProperty("instruction").GetString() != Example.Instruction)
             { context.Response.StatusCode = 400; return; }
+            if (ReleaseAnswer is { } gate) await gate.Task.WaitAsync(context.RequestAborted);
             await context.Response.WriteAsJsonAsync(new { choices = new[] {
                 new { finish_reason = "stop", message = new { content = Example.Output } } } });
         });

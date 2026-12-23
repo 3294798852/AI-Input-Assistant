@@ -75,6 +75,7 @@ public sealed record Verification(DateTimeOffset Time, long Milliseconds, string
 public sealed record ModelConfig(Guid Id, string Name, Guid ConnectionId, Protocol Protocol, string Model)
 {
     public bool AllowInput { get; init; }
+    public bool AllowTranscript { get; init; }
     public bool AllowTerms { get; init; }
     public bool AllowContext { get; init; }
     public OutputShape Output { get; init; }
@@ -148,7 +149,7 @@ public sealed record Preferences
     public bool Learn { get; init; }
     public bool ObserveCorrections { get; init; }
     public bool HoldToSpeak { get; init; }
-    public bool Preview { get; init; } = true;
+    public bool Preview { get; init; }
     public bool CleanSpeech { get; init; } = true;
     public string Device { get; init; } = "";
     public char EditKey { get; init; } = 'E';
