@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
+using InputAssistant.Windows;
 
 namespace InputAssistant.Desktop;
 
@@ -29,6 +30,17 @@ internal class WorkspaceWindow : Window
             GlassFrameThickness = new Thickness(0,40,0,0),
             UseAeroCaptionButtons = true
         });
+    }
+
+    // A non-activating toolbar can leave WPF's IsActive out of sync with
+    // the foreground HWND. Only the foreground editor should own shortcuts.
+    internal bool IsForeground => IsVisible && new WindowInteropHelper(this).Handle==Targets.Foreground;
+
+    internal void Present()
+    {
+        if (WindowState==WindowState.Minimized) WindowState=WindowState.Normal;
+        if (!IsVisible) Show();
+        Activate();
     }
 
     protected void CloseOnEscape(object sender, KeyEventArgs e)

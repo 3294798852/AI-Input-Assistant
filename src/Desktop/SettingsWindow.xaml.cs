@@ -44,7 +44,7 @@ internal partial class SettingsWindow : WorkspaceWindow
         Preview.IsChecked = prefs.Preview;
         EditorPane.Init(services, Lane.Text, SetStatus);
         SpeechPane.Init(services, Lane.Speech, SetStatus);
-        Tabs.SelectedIndex = lane == Lane.Text ? 0 : 1;
+        SelectLane(lane);
         SetStatus("");
         Tabs.SelectionChanged += (_,e) =>
         {
@@ -52,6 +52,7 @@ internal partial class SettingsWindow : WorkspaceWindow
         };
         Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
     }
+    internal void SelectLane(Lane lane) => Tabs.SelectedIndex=lane==Lane.Text ? 0 : 1;
     private static string KeyWarning => (Application.Current as App)?.KeyWarning ?? "";
     private static string[] Apps(string names) => names.Split([',','，','、',';','\n'],
         StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)

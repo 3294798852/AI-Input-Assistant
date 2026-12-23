@@ -164,15 +164,17 @@ public partial class App : Application
         KeyWarning=warning;
     }
 
-    internal void OpenSettings(Lane lane = Lane.Text)
+    internal void OpenSettings(Lane? lane = null)
     {
         StopObserving();
         CancelListening();
-        if (settings != null) { settings.Activate(); return; }
-        settings = new SettingsWindow(services, lane);
-        if (draft is { IsVisible: true }) settings.Owner = draft;
-        settings.Closed += (_, _) => settings = null;
-        settings.ShowDialog();
+        if (settings==null)
+        {
+            settings=new SettingsWindow(services,lane ?? Lane.Text);
+            settings.Closed+=(_,_)=>settings=null;
+        }
+        else if (lane!=null) settings.SelectLane(lane.Value);
+        settings.Present();
     }
 
     internal async Task OnAction(UserAction action,int slot=0,bool fromKey=true)
@@ -184,7 +186,7 @@ public partial class App : Application
             if (action == UserAction.Dictate && !held.IsEnabled) StopListening();
             return;
         }
-        if (acquiring || settings != null || memory != null) return;
+        if (acquiring || settings?.IsForeground==true || memory?.IsForeground==true) return;
         if (draft is { IsActive: true })
         {
             if (action==UserAction.Dictate) SpeakDraft(draft.Empty ? VoiceUse.DraftBody : VoiceUse.DraftRequirement,fromKey);
@@ -214,7 +216,7 @@ public partial class App : Application
     {
         StopObserving();
         if (listening != null) return;
-        if (draft != null) { draft.Activate(); return; }
+        if (draft != null) { draft.Present(); return; }
         notice?.Close();
         var editor = new DraftWindow(services, () => OpenSettings());
         editor.SpeakRequested += () => SpeakRequirement(false);
@@ -228,8 +230,7 @@ public partial class App : Application
         draft = editor;
         MainWindow = editor;
         editor.Closed += (_, _) => draft = null;
-        editor.Show();
-        editor.Activate();
+        editor.Present();
     }
 
     internal void AfterCommit(Feedback? feedback,Preferences prefs)

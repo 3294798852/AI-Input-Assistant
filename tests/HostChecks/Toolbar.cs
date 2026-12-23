@@ -207,15 +207,28 @@ internal static partial class Program
         Check(edit.Focused && edit.SelectionStart==edit.TextLength,
             "dismiss the selection reminder without moving the caret");
         edit.SelectAll();
+        SettingsWindow? previous=null;
         foreach (var (action,tab) in new[] {("改写",0),("听写",1)})
         {
             if (tab==1) edit.Select(edit.TextLength,0);
             var notice=await Prompt(action);
             await ClickToolbarElement(app,BarAction(notice,"设置"));
-            await Until(()=>app.Windows.OfType<SettingsWindow>().Any());
+            await Until(()=>app.Windows.OfType<SettingsWindow>().Any(w=>w.IsForeground && w.WindowState!=WindowState.Minimized));
             var settings=app.Windows.OfType<SettingsWindow>().Single();
-            Check(settings.Tabs.SelectedIndex==tab && !app.HasNotice,"model prompt opens the correct settings: "+action);
-            settings.Close();
+            Check(settings.Tabs.SelectedIndex==tab && !app.HasNotice && settings.ShowInTaskbar &&
+                !System.Windows.Interop.ComponentDispatcher.IsThreadModal,"foreground model settings: "+action);
+            if (tab==0)
+            {
+                previous=settings;
+                settings.EditorPane.TitleBox.Text="测试中未保存";
+                settings.WindowState=WindowState.Minimized;
+            }
+            else
+            {
+                Check(previous==settings && settings.EditorPane.TitleBox.Text=="测试中未保存",
+                    "background settings allow toolbar input and restore in place without resetting edits");
+                settings.Close();
+            }
             edit.FindForm()!.Activate();
             edit.Focus();
         }

@@ -21,13 +21,15 @@ public partial class App
     internal void OpenMemory(string name="",string seed="",DraftWindow? owner=null,string alias="",bool snippets=false)
     {
         StopObserving();
-        if (memory != null) { memory.Activate(); return; }
-        if (listening!=null || settings!=null) return;
+        if (memory != null) { memory.Present(); return; }
+        if (listening!=null) return;
         var window = new MemoryWindow(services,name,seed,owner!=null,alias,snippets);
         memory=window;
-        if (owner!=null) memory.Owner=owner;
         memory.Closed+=(_,_)=>memory=null;
-        if (window.ShowDialog()==true && owner!=null && window.Inserted!=null)
+        if (owner==null) { window.Present(); return; }
+        window.Owner=owner;
+        window.ShowInTaskbar=false;
+        if (window.ShowDialog()==true && window.Inserted!=null)
             owner.InsertSnippet(window.Inserted);
     }
 

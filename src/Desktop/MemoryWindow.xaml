@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="clr-namespace:InputAssistant.Desktop"
     xmlns:core="clr-namespace:InputAssistant.Core;assembly=InputAssistant.Core"
-    Title="我的记忆 · 输入助手" Width="924" Height="680" MinHeight="506" MinWidth="760" ShowInTaskbar="False"
+    Title="我的记忆 · 输入助手" Width="924" Height="680" MinHeight="506" MinWidth="760"
     Style="{StaticResource Workspace}" WindowStartupLocation="CenterScreen" KeyDown="CloseOnEscape">
     <ui:WorkspaceWindow.Toolbar>
         <TextBlock x:Name="WindowHeading" Text="我的记忆" Style="{StaticResource WindowTitle}"/>
