@@ -11,6 +11,7 @@ GetAsyncKeyState
 GetClipboardSequenceNumber
 GetClipboardOwner
 IUIAutomation
-CUIAutomation
+CUIAutomation8
 IUIAutomationTextEditPattern
+IUIAutomation3
 UIA_PATTERN_ID

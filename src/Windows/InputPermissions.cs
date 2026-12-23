@@ -8,7 +8,8 @@ public sealed partial class Targets
 {
     [ThreadStatic] private static IUIAutomation? automation;
 
-    private static bool Composing(nint handle, bool native)
+    private bool Composing(nint handle,string? identity=null,System.Windows.Automation.AutomationElement? field=null,
+        Probe? probe=null)
     {
         nint context = ImmGetContext(handle);
         if (context != 0)
@@ -16,12 +17,18 @@ public sealed partial class Targets
             try { if (ImmGetCompositionStringW(context, 8, 0, 0) > 0) return true; }
             finally { ImmReleaseContext(handle, context); }
         }
-        if (native || !OperatingSystem.IsWindowsVersionAtLeast(10)) return false;
-        automation ??= (IUIAutomation)new CUIAutomation();
+        if (field==null || !OperatingSystem.IsWindowsVersionAtLeast(10)) return false;
+        // Chromium can keep returning the previous composition after it was committed
+        // or cancelled. While attached, use this editor's actual edit notifications.
+        if (subscription is { Ime: { } watch } current && current.Identity==identity)
+            return watch.Active;
+        automation ??= (IUIAutomation)new CUIAutomation8();
         var element = automation.GetFocusedElement();
         if (element == null) return true;
         object edit = element.GetCurrentPattern(UIA_PATTERN_ID.UIA_TextEditPatternId);
-        return edit is IUIAutomationTextEditPattern p && p.GetActiveComposition() != null;
+        if (edit is not IUIAutomationTextEditPattern pattern) return false;
+        if (probe!=null && field.Current.FrameworkId=="Chrome") probe.Edit=element;
+        return pattern.GetActiveComposition()!=null;
     }
 
     private static bool SingleLine(Snapshot target)

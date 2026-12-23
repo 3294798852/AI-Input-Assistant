@@ -36,7 +36,7 @@ public sealed partial class Targets
         if (entry!=last || !SameFocus(after)) return default;
         try
         {
-            if (Composing(after.Focus,true)) return (true,null,null);
+            if (Composing(after.Focus)) return (true,null,null);
             var state = Inspect();
             if (!state.Target.Writable || state.Identity!=after.Identity) return default;
             int delta = (int)Message(after.Focus,0xE)-anchor.Length;

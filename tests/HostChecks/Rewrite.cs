@@ -24,10 +24,10 @@ internal static partial class Program
 
     // A routed click alone doesn't give the assistant foreground permission on Windows.
     // Only the visible button of this test process over the verified test host can be clicked.
-    private static async Task PressEdit(App app)
+    private static async Task PressToolbar(App app,string action)
     {
         var bar=app.Controller.Bar!;
-        var button=BarAction(bar,"改写");
+        var button=BarAction(bar,action);
         var center=button.PointToScreen(new System.Windows.Point(button.ActualWidth/2,button.ActualHeight/2));
         var point=new System.Drawing.Point((int)center.X,(int)center.Y);
         var saved=Forms.Cursor.Position;
@@ -52,7 +52,7 @@ internal static partial class Program
         if (button)
         {
             await BarReady(app,"快捷输入");
-            await PressEdit(app);
+            await PressToolbar(app,"改写");
         }
         else await app.OnAction(UserAction.Edit);
         await BarReady(app,"改写要求");

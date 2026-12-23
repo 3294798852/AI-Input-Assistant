@@ -4,7 +4,7 @@
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
-**Windows 11 x64 试用版 0.1.0-preview.5**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
+**Windows 11 x64 试用版 0.1.0-preview.6**　[使用指南](docs/09-试用指南.md) · [设计与实现步骤](docs/12-原位输入重构方案.md) · [实测范围](GOAL.md#当前兼容范围)
 
 解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。下表列出默认键。若遇冲突，双击托盘图标，在「输入与隐私」中改键。
 
@@ -37,9 +37,11 @@ dotnet run --project src/Desktop --no-restore
 
 手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build -- --workflow --tray --sequence`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py --inline`。测试新建临时窗口，只使用合成文字。
 
+要检查中文组词，切到中文拼音模式后运行 `python tests/HostChecks/browser.py --pinyin`，保持临时编辑器在前台。加 `--group` 可检查没有显式文本框角色的富文本编辑器。测试通过系统按键选字、输入逗号、再次选字和取消组词，检查浮条与常用语按钮。全程不发送回车。
+
 检查安装包的常驻入口时，保持助手运行并启用浮条，执行 `dotnet run --project tests/HostChecks --no-build -- --resident`。点一下临时编辑器，观察浮条跟随输入框，并在密码框和只读框收起。此项不调用模型。
 
-发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.5-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.6-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线
 

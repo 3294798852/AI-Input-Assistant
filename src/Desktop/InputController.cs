@@ -162,8 +162,8 @@ internal sealed partial class InputController : IDisposable
         bool same=prior?.Identity==field.Identity;
         bool moved=!same || prior!.Position!=field.Position || prior.Access!=field.Access ||
             (field.Position<0 && prior.Caret!=field.Caret && (change&FieldChange.Layout)==0);
-        if (!same || moved && !typed || field.Access!=Access.Caret) run=0;
-        if (typed && field.Access==Access.Caret && check)
+        if (!same || (!field.Composing && moved && !typed) || field.Access!=Access.Caret) run=0;
+        if (!field.Composing && typed && field.Access==Access.Caret && check)
         {
             int entered=field.Advance ?? field.Tail.Length;
             if (entered<0) run=0;

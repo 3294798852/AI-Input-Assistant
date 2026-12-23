@@ -6,12 +6,13 @@ using System.Windows.Automation.Text;
 using InputAssistant.Core;
 using Windows.Win32;
 using Windows.Win32.UI.WindowsAndMessaging;
+using EditElement = Windows.Win32.UI.Accessibility.IUIAutomationElement;
 
 namespace InputAssistant.Windows;
 
 // Screen coordinates are physical pixels. UIA objects never leave the target worker.
 public sealed record InputField(string App, string Identity, nint Top, nint Focus, Access Access,
-    Rect Bounds, Rect Caret, int Position, string Tail, int? Advance=null);
+    Rect Bounds, Rect Caret, int Position, string Tail, int? Advance=null, bool Composing=false);
 
 public sealed partial class Targets
 {
@@ -19,6 +20,8 @@ public sealed partial class Targets
     {
         public Func<string,int> Limit { get; } = limit;
         public AutomationElement? Element;
+        public EditElement? Edit;
+        public bool Composing;
         public Rect Bounds = Rect.Empty;
         public Rect Caret = Rect.Empty;
     }
@@ -27,17 +30,18 @@ public sealed partial class Targets
     // An identical late notification may complete while a click is already queued.
     // Bind the click to the exact snapshot that produced the visible suggestion.
     private readonly ConditionalWeakTable<InputField,Snapshot> anchors=new();
-    private (AutomationElement Element,string Identity,AutomationEventHandler Handler)? subscription;
+    private (AutomationElement Element,string Identity,AutomationEventHandler Handler,CompositionWatch? Ime)? subscription;
     public event Action<string,FieldChange>? FieldChanged;
 
     // Some editors publish UIA text changes but only caret movement via WinEvent.
     // Keep the subscription and all its provider objects on the target worker.
-    private void WatchField(Snapshot? mark,AutomationElement? element=null)
+    private void WatchField(Snapshot? mark,Probe? probe=null)
     {
         if (subscription?.Identity==mark?.Identity) return;
         if (subscription is { } old)
         {
             subscription=null;
+            old.Ime?.Dispose();
             foreach (var id in new[] { TextPattern.TextChangedEvent,TextPattern.TextSelectionChangedEvent })
                 try { Automation.RemoveAutomationEventHandler(id,old.Element,old.Handler); }
                 catch (Exception e) when (IsHostError(e)) { }
@@ -46,10 +50,16 @@ public sealed partial class Targets
         string identity=mark.Identity;
         try
         {
-            element??=AutomationElement.FromHandle(mark.Focus);
-            AutomationEventHandler handler=(_,e)=>FieldChanged?.Invoke(identity,
-                e.EventId==TextPattern.TextChangedEvent ? FieldChange.Text : FieldChange.Selection);
-            subscription=(element,identity,handler);
+            var element=probe?.Element ?? AutomationElement.FromHandle(mark.Focus);
+            void Changed(FieldChange change) => FieldChanged?.Invoke(identity,change);
+            var ime=CompositionWatch.Attach(probe?.Edit,Changed);
+            AutomationEventHandler handler=(_,e)=>
+            {
+                bool text=e.EventId==TextPattern.TextChangedEvent;
+                if (text) ime?.TextChanged();
+                Changed(text ? FieldChange.Text : FieldChange.Selection);
+            };
+            subscription=(element,identity,handler,ime);
             Automation.AddAutomationEventHandler(TextPattern.TextChangedEvent,element,TreeScope.Element,handler);
             Automation.AddAutomationEventHandler(TextPattern.TextSelectionChangedEvent,element,TreeScope.Element,handler);
         }
@@ -68,7 +78,7 @@ public sealed partial class Targets
         {
             var mark = Inspect(probe);
             if (!mark.Target.Writable || !SameFocus(mark)) { WatchField(null); return null; }
-            WatchField(mark,probe.Element);
+            WatchField(mark,probe);
             int? advance=null;
             if (mark.Left.Length>0 && prior is { } before && before.Mark.Identity==mark.Identity)
             {
@@ -90,8 +100,9 @@ public sealed partial class Targets
                 }
             }
             var field = new InputField(mark.Target.App,mark.Identity,mark.Top,mark.Focus,mark.Target.Access,
-                probe.Bounds,probe.Caret,mark.Start,mark.Left,advance);
-            observed = (field,mark);
+                probe.Bounds,probe.Caret,mark.Start,mark.Left,advance,probe.Composing);
+            // Preedit positions are temporary. Compare a commit with the last committed caret.
+            observed = probe.Composing ? prior : (field,mark);
             if (field.Tail.Length>0) anchors.Add(field,mark with { Caption=FieldEvents.Caption(mark.Top) });
             return field;
         }
@@ -170,7 +181,7 @@ public sealed partial class Targets
                     suffix=Tail(range,limit);
             }
         }
-        return new(new Target(id,app,start==end ? Access.Caret : Access.Selection),top,handle,identity,start,suffix,"");
+        return new(new Target(id,app,probe.Composing || start==end ? Access.Caret : Access.Selection),top,handle,identity,start,suffix,"");
     }
 
     [StructLayout(LayoutKind.Sequential)]

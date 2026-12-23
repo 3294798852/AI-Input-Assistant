@@ -42,7 +42,9 @@ internal sealed class InputBar : Window
             Padding=new Thickness(6), Child=Rows
         };
         SourceInitialized+=(_,_)=>{
-            ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Editor==null ? NoActivate : Composition);
+            var source=(HwndSource)PresentationSource.FromVisual(this);
+            if (Editor==null) KeepTargetFocus(source);
+            else source.AddHook(Composition);
         };
         SizeChanged+=(_,_)=>Place(this,anchor,mode=="快捷输入");
     }
@@ -144,7 +146,16 @@ internal sealed class InputBar : Window
             Math.Clamp(y,work.Top,Math.Max(work.Top,work.Bottom-height)),0,0,0x15);
     }
 
-    internal static nint NoActivate(nint h,int msg,nint w,nint l,ref bool handled)
+    internal static void KeepTargetFocus(HwndSource source)
+    {
+        // WM_MOUSEACTIVATE alone still allows WPF mouse capture to momentarily
+        // clear the foreground editor's keyboard focus when the button closes.
+        const int extendedStyle=-20, noActivate=0x08000000;
+        SetWindowLongW(source.Handle,extendedStyle,GetWindowLongW(source.Handle,extendedStyle)|noActivate);
+        source.AddHook(NoActivate);
+    }
+
+    private static nint NoActivate(nint h,int msg,nint w,nint l,ref bool handled)
     {
         if (msg!=0x21) return 0;
         handled=true;
@@ -158,5 +169,7 @@ internal sealed class InputBar : Window
         return 0;
     }
 
+    [DllImport("user32.dll")] private static extern int GetWindowLongW(nint h,int index);
+    [DllImport("user32.dll")] private static extern int SetWindowLongW(nint h,int index,int value);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint h,nint after,int x,int y,int w,int height,uint flags);
 }

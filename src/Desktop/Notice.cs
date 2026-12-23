@@ -73,7 +73,7 @@ internal sealed class Notice : Window
             Background = (Brush)FindResource("Ink"), BorderBrush = new SolidColorBrush(Color.FromRgb(64,66,86)),
             BorderThickness = new Thickness(1), Child = panel
         };
-        SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)).AddHook(InputBar.NoActivate);
+        SourceInitialized += (_, _) => InputBar.KeepTargetFocus((HwndSource)PresentationSource.FromVisual(this));
         SizeChanged += (_, _) => InputBar.Place(this,field);
         timer.Tick += (_, _) => Close();
         Closed += (_, _) => timer.Stop();

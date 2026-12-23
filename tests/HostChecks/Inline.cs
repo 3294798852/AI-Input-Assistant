@@ -23,8 +23,41 @@ internal static partial class Program
     private static Task BarReady(App app,string mode) =>
         Until(()=>app.Controller.Bar is {IsVisible:true} bar && bar.Mode==mode,
             ()=>$"expected {mode}, bar {app.Controller.Bar?.Mode}, access {app.Controller.Location?.Access}, "+
-                $"offset {app.Controller.Location?.Position}, tail length {app.Controller.Location?.Tail.Length}, "+
+                $"offset {app.Controller.Location?.Position}, composing {app.Controller.Location?.Composing}, "+
+                $"tail length {app.Controller.Location?.Tail.Length}, "+
                 $"notice {app.HasNotice}, active {app.Controller.Busy}, interrupted {app.Controller.LastInterruption}");
+
+    // Requires an active Chinese Pinyin IME. Only this offline fixture can receive keys.
+    private static async Task Pinyin(App app,nint webTop)
+    {
+        var ui=app.Controller;
+        await BarReady(app,"快捷输入");
+        var initial=ui.Bar!;
+        var identity=ui.Location!.Identity;
+        async Task Key(ushort key,bool composing)
+        {
+            var previous=ui.Location;
+            var focus=System.Windows.Automation.AutomationElement.FocusedElement;
+            Check(app.Isolated && previous?.Identity==identity && focus?.Current.AutomationId=="ime-fixture" &&
+                focus.Current.HasKeyboardFocus && Forms.Control.ModifierKeys==Forms.Keys.None &&
+                Targets.Foreground==webTop,"key limited to the offline Pinyin editor");
+            Check(SendKeysToPrompt(2,[new() {Type=1,Code=key},new() {Type=1,Code=key,Flags=2}],
+                System.Runtime.InteropServices.Marshal.SizeOf<TestKey>())==2,"controlled IME key delivered");
+            await Until(()=>ui.Location is { } next && !ReferenceEquals(previous,next) && next.Composing==composing,
+                ()=>$"key {key}, expected composing={composing}, observed {ui.Location?.Composing}, "+Describe(app));
+            Check(ui.Bar==initial && initial.IsVisible && ui.Location?.Identity==identity &&
+                (!composing || ui.Location.Tail.Length==0),"toolbar stays attached and preedit is excluded");
+        }
+        await Key('Z',true); await Key('I',true); await Key(32,false);
+        await Key(188,false); // punctuation
+        await Key('Z',true); await Key('I',true); await Key(32,false);
+        await Key('Z',true); await Key(27,false); // cancel preedit
+        await PressToolbar(app,"常用语");
+        await BarReady(app,"查找常用语");
+        Click(BarAction(ui.Bar!,"×"));
+        await Until(()=>Targets.Foreground==webTop && ui.Bar?.Mode=="快捷输入",()=>Describe(app));
+        Check(ui.Location?.Identity==identity,"picker returned to the same field");
+    }
 
     private static async Task Inline(App app,Services services,Forms.TextBox edit)
     {

@@ -117,7 +117,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
 
     public static nint Foreground => PInvoke.GetForegroundWindow();
 
-    private static Snapshot Inspect(Probe? probe = null)
+    private Snapshot Inspect(Probe? probe = null)
     {
         var (top, handle, pid) = Focused();
         var id = Guid.NewGuid();
@@ -143,7 +143,12 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
                 return Deny("密码输入框不处理。", Access.Forbidden);
             if ((style & 0x800) != 0 || !PInvoke.IsWindowEnabled((HWND)handle))
                 return Deny("输入框只读。", Access.ReadOnly);
-            if (Composing(handle, true)) return Deny("请先完成输入法选词。", Access.Forbidden);
+            if (Composing(handle))
+            {
+                if (probe==null) return Deny("请先完成输入法选词。", Access.Forbidden);
+                probe.Composing=true;
+                limit=0;
+            }
             if (probe != null) return InspectNativeCaret(probe, top, handle, identity, app, id, limit);
             return ReadNative(top, handle, identity, app, id);
         }
@@ -155,23 +160,34 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
                                          ((ValuePattern)vp).Current.IsReadOnly))
             return Deny("输入框只读。", Access.ReadOnly);
         var type = element.Current.ControlType;
-        if ((type != ControlType.Edit && type != ControlType.Document) ||
+        // A contenteditable root without an explicit textbox role can be a Group.
+        // Require positive evidence of an editable selection, not just a readable text provider.
+        bool group = type == ControlType.Group && element.Current.IsKeyboardFocusable;
+        if ((!group && type != ControlType.Edit && type != ControlType.Document) ||
             !element.TryGetCurrentPattern(TextPattern.Pattern, out var tp))
             return Deny("控件没有提供可核对的选区。");
-        if (Composing(handle, false)) return Deny("请先完成输入法选词。", Access.Forbidden);
-        var ranges = ((TextPattern)tp).GetSelection();
+        var pattern=(TextPattern)tp;
+        if (group && pattern.SupportedTextSelection==SupportedTextSelection.None)
+            return Deny("控件没有提供可核对的选区。");
+        var ranges = pattern.GetSelection();
         if (ranges.Length != 1) return Deny("请只选择一段文字。");
         var range = ranges[0];
-        if (range.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is true)
+        var readOnly=range.GetAttributeValue(TextPattern.IsReadOnlyAttribute);
+        if (readOnly is true || group && readOnly is not false)
             return Deny("输入框只读。", Access.ReadOnly);
         identity += ":" + string.Join('.', element.GetRuntimeId());
+        bool composing=Composing(handle,identity,element,probe);
+        if (composing && probe==null) return Deny("请先完成输入法选词。", Access.Forbidden);
         if (probe != null)
         {
-            bool empty = range.CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.End) == 0;
+            // Empty paragraphs can span two provider positions without containing any text.
+            bool empty = composing || range.CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.End) == 0
+                || (group && range.GetText(1).Length==0);
+            probe.Composing=composing;
             probe.Bounds = element.Current.BoundingRectangle;
             probe.Element = element;
-            probe.Caret = RectangleAt(range, empty);
-            string suffix = empty && limit > 0 ? Tail(range, limit) : "";
+            if (!composing) probe.Caret = RectangleAt(range, empty);
+            string suffix = empty && !composing && limit > 0 ? Tail(range, limit) : "";
             return new(new Target(id, app, empty ? Access.Caret : Access.Selection), top, handle, identity,
                 -1, suffix, "", range.Clone());
         }

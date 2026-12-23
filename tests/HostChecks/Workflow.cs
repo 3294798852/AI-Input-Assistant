@@ -132,6 +132,14 @@ internal static partial class Program
                     var webTop=Targets.Foreground;
                     app.Controller.TestHost=h=>h==webTop;
                     app.Controller.Refresh();
+                    if (args.Contains("--pinyin"))
+                    {
+                        await services.Book.Save(new Entry(Guid.NewGuid(),MemoryKind.Snippet,
+                            new(ScopeKind.Global,""),"zi") { Value="未上屏时不应出现" });
+                        await Pinyin(app,webTop);
+                        status=0;
+                        return;
+                    }
                     if (args.Contains("--inline"))
                     {
                         bool lines=args.Contains("--lines");

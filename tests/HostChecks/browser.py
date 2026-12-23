@@ -14,6 +14,8 @@ parser.add_argument('--suffix', action='store_true')
 parser.add_argument('--inline', action='store_true')
 parser.add_argument('--lines', action='store_true', help='probe multi-line eligibility without clipboard access')
 parser.add_argument('--field')
+parser.add_argument('--group', action='store_true', help='contenteditable without a textbox role')
+parser.add_argument('--pinyin', action='store_true', help='exercise the active Chinese IME in the offline editor')
 parser.add_argument('--workflow', action='store_true')
 parser.add_argument('--action', choices=['dictate','edit'], help='exercise one workflow in the selected field')
 parser.add_argument('--collapsed', action='store_true', help='diagnose HTML whitespace normalization')
@@ -46,6 +48,29 @@ with sync_playwright() as pw:
         page.wait_for_function("()=>document.readyState==='complete' && document.fonts.status==='loaded'")
         page.bring_to_front()
         print('Host', args.channel, browser.version)
+        if args.group:
+            page.locator('[contenteditable]').evaluate("e=>e.removeAttribute('role')")
+        if args.pinyin:
+            item=page.locator('[contenteditable]')
+            item.evaluate('''e=>{
+                e.id='ime-fixture';
+                e.innerHTML='<p><br></p>';
+                window.commits=0; window.sent=0;
+                e.onkeydown=k=>{if(k.key==='Enter') sent++};
+                e.addEventListener('compositionend',()=>commits++);
+            }''')
+            with subprocess.Popen(['dotnet',str(host),'--workflow','--tray','--web','--pinyin'],
+                    stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                    creationflags=subprocess.CREATE_NO_WINDOW) as probe:
+                assert probe.stdout.readline().strip()==b'READY'
+                activate_host()
+                item.click()
+                out,err=probe.communicate(b'start\n',timeout=25)
+                if probe.returncode:
+                    raise RuntimeError((out+err).decode(locale.getencoding(),'replace'))
+                assert item.evaluate("e=>commits>=3 && sent===0 && e===document.activeElement && /^.[，,].$/u.test(e.textContent)")
+                print('Pinyin commit, punctuation, commit, Esc, picker and focus passed. Enter 0.')
+            raise SystemExit(0)
         if args.inline:
             for control in ['textarea','[contenteditable]','#first']:
                 if args.field and args.field!=control: continue

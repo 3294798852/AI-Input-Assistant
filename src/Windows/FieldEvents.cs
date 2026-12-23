@@ -68,7 +68,10 @@ public sealed class FieldEvents : IDisposable
                 settling.Start();
                 return;
             }
-            if (type==0x8005 && window!=current.field && window!=current.top) return;
+            // Embedded editors can announce focus on a renderer child while
+            // GetGUIThreadInfo still reports the outer window as hwndFocus.
+            if (type==0x8005 && window!=current.field && window!=current.top &&
+                !IsChild(current.top,window)) return;
             if (type==3 || current.top==expected) settling.Stop();
             Follow(current);
             Changed?.Invoke(FieldChange.Focus);
@@ -110,6 +113,7 @@ public sealed class FieldEvents : IDisposable
     }
 
     [DllImport("user32.dll")] private static extern int GetWindowTextLengthW(nint window);
+    [DllImport("user32.dll")] private static extern bool IsChild(nint parent,nint window);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetWindowTextW(nint window,StringBuilder text,int size);
 
     public void Dispose()
