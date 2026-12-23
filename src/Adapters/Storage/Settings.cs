@@ -13,14 +13,19 @@ public sealed class Settings(LocalStore store, ICredentials keys)
         Current = record?.Value ?? new() { InlineIntroduced=true };
         if (!Current.InlineIntroduced && (Current.SnippetKey==Current.EditKey || Current.SnippetKey==Current.SpeakKey))
             Current=Current with { SnippetKey=null };
+        // Upgrades must not take T away from an existing action.
+        if (Current.TranslateKey is char key && (key==Current.EditKey || key==Current.SpeakKey || key==Current.SnippetKey))
+            Current=Current with { TranslateKey=null };
         revision = record?.Revision ?? 0;
     }
 
     public async Task Save(Preferences before, Preferences next, Guid? newKey = null, string? secret = null)
     {
         if (!ReferenceEquals(Current,before)) throw new AssistantException("设置已变化，请重新打开。");
-        if (next.EditKey == next.SpeakKey || next.SnippetKey == next.SpeakKey || next.SnippetKey == next.EditKey)
-            throw new AssistantException("改写、听写和常用语请设置为不同快捷键。");
+        char?[] letters=[next.SpeakKey,next.EditKey,next.TranslateKey,next.SnippetKey];
+        if (letters.OfType<char>().Distinct().Count()!=letters.Count(k=>k.HasValue))
+            throw new AssistantException("听写、改写、翻译和常用语请设置为不同快捷键。");
+        if (before.Translation!=next.Translation) next.Translation.Validate();
         var oldKeys = before.Connections.Select(c => c.Credential).OfType<Guid>().ToHashSet();
         var nextKeys = next.Connections.Select(c => c.Credential).OfType<Guid>().ToHashSet();
         foreach (var c in next.Connections)

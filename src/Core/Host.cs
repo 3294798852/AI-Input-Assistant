@@ -15,13 +15,13 @@ public interface ITargetAccess
     Task<bool> IsCurrentAsync(Target target);
 }
 
-public enum UserAction { Dictate, Edit, Cancel, Snippet, DirectSnippet, AcceptSnippet }
+public enum UserAction { Dictate, Edit, Cancel, Snippet, DirectSnippet, AcceptSnippet, Translate }
 
 public sealed record InputSession(Guid Id,UserAction Action,Target Target,Preferences Options,long MemoryRevision)
 {
     public MemoryContext Context => Options.Context(Target.App);
     public Feedback? Evidence(string source,string result,Authorship author,Requirement[] instructions) =>
-        !Options.Learn || author==Authorship.Memory ? null :
+        !Options.Learn || author==Authorship.Memory || Action==UserAction.Translate ? null :
             new(Id,Context,Action==UserAction.Edit ? source : result,result,source,author==Authorship.Model,
                 [new(0,result.Length,author)],instructions,MemoryRevision);
 }

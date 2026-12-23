@@ -2,13 +2,14 @@ using System.Text.RegularExpressions;
 
 namespace InputAssistant.Core;
 
-public enum Lane { Text, Speech }
+public enum Lane { Text, Speech, Translation }
 public enum Protocol
 {
     Chat, Responses, Messages, CustomText, Gguf,
-    Transcriptions, CustomSpeech, Realtime, BailianStream, DoubaoStream, Zipformer
+    Transcriptions, CustomSpeech, Realtime, BailianStream, DoubaoStream, Zipformer,
+    DeepL, CustomTranslation
 }
-public enum Auth { None, Bearer, Header, DoubaoLegacy }
+public enum Auth { None, Bearer, Header, DoubaoLegacy, DeepL }
 public enum OutputShape { Text, Json, Schema }
 
 public sealed class AssistantException(string message) : Exception(message);
@@ -41,6 +42,8 @@ public sealed record Connection(Guid Id, string Address, bool Exact = false, Aut
             throw new AssistantException("请填写有效的认证请求头名。");
         if (Auth == Auth.DoubaoLegacy && (protocol != Protocol.DoubaoStream || string.IsNullOrWhiteSpace(AuxiliaryId)))
             throw new AssistantException("双头认证需要豆包应用 ID。");
+        if ((Auth == Auth.DeepL) != (protocol == Protocol.DeepL))
+            throw new AssistantException("DeepL 翻译请使用专用密钥认证。");
         string path = Exact ? "" : protocol switch
         {
             Protocol.Chat => "/chat/completions",
@@ -68,6 +71,10 @@ public sealed record Mapping
     public string Success { get; init; } = "ok";
     public string Model { get; init; } = "model";
     public string Hints { get; init; } = "";
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? From { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? To { get; init; }
 }
 
 public sealed record Verification(DateTimeOffset Time, long Milliseconds, string Mode);
@@ -95,6 +102,7 @@ public static class ProtocolRules
     public static Lane Lane(this Protocol p) => p switch
     {
         Protocol.Chat or Protocol.Responses or Protocol.Messages or Protocol.CustomText or Protocol.Gguf => Core.Lane.Text,
+        Protocol.DeepL or Protocol.CustomTranslation => Core.Lane.Translation,
         _ => Core.Lane.Speech
     };
     public static bool Managed(this Protocol p) => p is Protocol.Gguf or Protocol.Zipformer;
@@ -113,17 +121,23 @@ public sealed record Plan(ModelConfig Model, Connection Connection, Uri? Endpoin
             throw new AssistantException("超时需为正整数，容量不能为负数。");
         if (offline && !m.Protocol.Managed()) throw new AssistantException("仅本机模式只允许直接载入模型文件。");
         if (!m.Protocol.Managed() && !m.AllowInput) throw new AssistantException("请先授权此接收方处理本次输入。");
-        if (m.Protocol is not (Protocol.CustomText or Protocol.CustomSpeech or Protocol.DoubaoStream)
+        if (m.Protocol.Lane()!=Lane.Translation && m.Protocol is not (Protocol.CustomText or Protocol.CustomSpeech or Protocol.DoubaoStream)
             && string.IsNullOrWhiteSpace(m.Model)) throw new AssistantException("请填写模型、部署名或模型文件路径。");
         if (m.Protocol == Protocol.Gguf && string.IsNullOrWhiteSpace(m.Runtime))
             throw new AssistantException("请选择本机 llama-server.exe。");
         if (m.Protocol == Protocol.DoubaoStream && string.IsNullOrWhiteSpace(m.Resource))
             throw new AssistantException("请填写语音资源 ID。");
-        if (m.Protocol is Protocol.CustomSpeech or Protocol.CustomText)
+        if (m.Protocol is Protocol.CustomSpeech or Protocol.CustomText or Protocol.CustomTranslation)
         {
             var f = m.Fields;
-            string[] required = m.Protocol == Protocol.CustomSpeech ? [f.Audio] : [f.Task, f.Source, f.Instruction];
-            string[] names = [.. required, .. new[] { f.Model, f.Hints }.Where(x => x.Length > 0)];
+            string[] required = m.Protocol switch
+            {
+                Protocol.CustomSpeech => [f.Audio],
+                Protocol.CustomTranslation => [f.Source, f.From ?? "", f.To ?? ""],
+                _ => [f.Task, f.Source, f.Instruction]
+            };
+            string[] names = m.Protocol == Protocol.CustomTranslation ? required :
+                [.. required, .. new[] { f.Model, f.Hints }.Where(x => x.Length > 0)];
             if (names.Any(x => !Regex.IsMatch(x, @"^[\w.-]+$")) || names.Distinct().Count() != names.Length ||
                 !f.Result.StartsWith('/') || new[] { f.Error, f.Status }.Any(x => x.Length > 0 && !x.StartsWith('/')))
                 throw new AssistantException("自定义字段应彼此不同，响应路径应为 / 开头的 JSON Pointer。");
@@ -141,6 +155,8 @@ public sealed record Preferences
     public ModelConfig[] Models { get; init; } = [];
     public Guid? Editor { get; init; }
     public Guid? Recognizer { get; init; }
+    public Guid? Translator { get; init; }
+    public TranslationOptions Translation { get; init; } = new();
     public bool Offline { get; init; }
     public string Project { get; init; } = "";
     public string[] Projects { get; init; } = [];
@@ -158,6 +174,7 @@ public sealed record Preferences
     public string Device { get; init; } = "";
     public char EditKey { get; init; } = 'E';
     public char SpeakKey { get; init; } = 'D';
+    public char? TranslateKey { get; init; } = 'T';
     public char? SnippetKey { get; init; } = 'S';
     public bool ShowToolbar { get; init; } = true;
     public BarTheme ToolbarTheme { get; init; } = BarTheme.System;
@@ -168,10 +185,21 @@ public sealed record Preferences
     public int FirstCandidateKey { get; init; } = 1;
     public string[] HiddenToolbarApps { get; init; } = [];
     public string[] NoSuggestionApps { get; init; } = [];
-    public Guid? Active(Lane lane) => lane == Lane.Text ? Editor : Recognizer;
-    public Preferences Select(Lane lane, Guid? id) => lane == Lane.Text ? this with { Editor = id } : this with { Recognizer = id };
+    public Guid? Active(Lane lane) => lane switch
+    {
+        Lane.Text => Editor, Lane.Speech => Recognizer, Lane.Translation => Translator,
+        _ => throw new ArgumentOutOfRangeException(nameof(lane))
+    };
+    public Preferences Select(Lane lane, Guid? id) => lane switch
+    {
+        Lane.Text => this with { Editor=id },
+        Lane.Speech => this with { Recognizer=id },
+        Lane.Translation => this with { Translator=id, Translation=Translation with { UseTextModel=false } },
+        _ => throw new ArgumentOutOfRangeException(nameof(lane))
+    };
     public Plan? Resolve(Lane lane)
     {
+        if (lane==Lane.Translation && Translation.UseTextModel) lane=Lane.Text;
         if (Active(lane) is not Guid id) return null;
         var m = Models.SingleOrDefault(x => x.Id == id && x.Protocol.Lane() == lane);
         var c = Connections.SingleOrDefault(x => x.Id == m?.ConnectionId);
@@ -182,7 +210,8 @@ public sealed record Preferences
     {
         var models = Models.Where(x => x.Id != id).ToArray();
         return this with { Models = models, Connections = Connections.Where(c => models.Any(m => m.ConnectionId == c.Id)).ToArray(),
-            Editor = Editor == id ? null : Editor, Recognizer = Recognizer == id ? null : Recognizer };
+            Editor = Editor == id ? null : Editor, Recognizer = Recognizer == id ? null : Recognizer,
+            Translator = Translator == id ? null : Translator };
     }
     public Preferences SaveModel(ModelConfig model, Connection connection)
     {

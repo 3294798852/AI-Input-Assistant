@@ -30,6 +30,9 @@ public sealed record Preset(string Title, Protocol Protocol, string Address = ""
         new("阿里云百炼 · 实时转写", Protocol.BailianStream, "wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference",
             Auth.Bearer, Model:"qwen-audio-3.1-asr-flash-streaming", Exact:true),
         new("豆包语音 · 流式 v3", Protocol.DoubaoStream, "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
-            Auth.Header, "X-Api-Key", "bigmodel", true, "volc.bigasr.sauc.duration")
+            Auth.Header, "X-Api-Key", "bigmodel", true, "volc.bigasr.sauc.duration"),
+        new("DeepL · Free", Protocol.DeepL, "https://api-free.deepl.com/v2/translate", Auth.DeepL, Exact:true),
+        new("DeepL · Pro", Protocol.DeepL, "https://api.deepl.com/v2/translate", Auth.DeepL, Exact:true),
+        new("自定义 · 翻译 JSON", Protocol.CustomTranslation, Exact:true, Result:"/translatedText")
     ];
 }

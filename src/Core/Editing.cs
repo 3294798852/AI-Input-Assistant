@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace InputAssistant.Core;
 
-public enum EditKind { Edit, Clean, Define }
+public enum EditKind { Edit, Clean, Define, Translate }
 public enum RequirementOrigin { Keyboard, Voice, Shortcut, Paste }
 public sealed record Requirement(string Text, RequirementOrigin Origin);
 public sealed record Evidence(string Before, string After);

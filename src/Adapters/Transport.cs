@@ -45,6 +45,7 @@ public sealed class Transport : IDisposable
             switch (connection.Auth)
             {
                 case Auth.Bearer: add("Authorization", "Bearer " + key); break;
+                case Auth.DeepL: add("Authorization", "DeepL-Auth-Key " + key); break;
                 case Auth.Header: add(connection.Header, key); break;
                 case Auth.DoubaoLegacy:
                     add("X-Api-App-Key", connection.AuxiliaryId);
