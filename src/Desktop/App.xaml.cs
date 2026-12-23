@@ -16,7 +16,7 @@ public partial class App : Application
     private EventWaitHandle? activate;
     private RegisteredWaitHandle? secondLaunch;
     private Forms.NotifyIcon? tray;
-    private readonly FloatingTheme floatingTheme=new();
+    private readonly Appearance appearance=new();
     internal FloatingLayout Floats { get; }=new();
     internal Forms.ToolStripMenuItem ShowToolbarItem { get; }=new("显示快捷浮条");
     private Forms.ToolStripItem? recover;
@@ -65,7 +65,7 @@ public partial class App : Application
             Shutdown(1);
             return;
         }
-        floatingTheme.Apply(services.Options);
+        appearance.Apply(services.Options);
         SystemEvents.UserPreferenceChanged+=OnPreferenceChanged;
         targets = new();
         hotkeys = new();
@@ -97,7 +97,7 @@ public partial class App : Application
         {
             ShowToolbarItem.Checked=next.ShowToolbar;
             if (before.ToolbarTheme!=next.ToolbarTheme || before.ToolbarSize!=next.ToolbarSize ||
-                before.ToolbarIconsOnly!=next.ToolbarIconsOnly) floatingTheme.Apply(next);
+                before.ToolbarIconsOnly!=next.ToolbarIconsOnly) appearance.Apply(next);
             if (before with { ToolbarTheme=next.ToolbarTheme, ShowToolbar=next.ShowToolbar,
                     ToolbarSize=next.ToolbarSize, ToolbarIconsOnly=next.ToolbarIconsOnly } == next)
             {
@@ -138,7 +138,7 @@ public partial class App : Application
             catch (AssistantException e) { Notify(e.Message); }
         }
         string previous=services.Options.Preview ? "每次预览" : "直接写入";
-        ShowNotice($"听写和改写现在直接在原处完成。当前为{previous}。短名在本机匹配，可在「输入与隐私」关闭。",0,
+        ShowNotice($"听写和改写现在直接在原处完成。当前为{previous}。短名在本机匹配，可在「输入与快捷键」关闭。",0,
             ("直接写入",()=>Choose(false)),("每次预览",()=>Choose(true)));
     }
 
@@ -159,7 +159,7 @@ public partial class App : Application
             else blocked.Add(key==null ? name : $"{name} Ctrl+Alt+{key}");
         }
         tray!.Text="AI 输入助手"+(ready.Count==0 ? "" : " · Ctrl+Alt+"+string.Join(" / ",ready));
-        var warning=blocked.Count==0 ? "" : string.Join("、",blocked)+" 未注册，请在「输入与隐私」中另选快捷键。";
+        var warning=blocked.Count==0 ? "" : string.Join("、",blocked)+" 未注册，请在「输入与快捷键」中另选快捷键。";
         if (warning.Length>0 && KeyWarning!=warning) Notify(warning);
         KeyWarning=warning;
     }
@@ -187,7 +187,7 @@ public partial class App : Application
             return;
         }
         if (acquiring || settings?.IsForeground==true || memory?.IsForeground==true) return;
-        if (draft is { IsActive: true })
+        if (draft is { IsForeground: true })
         {
             if (action==UserAction.Dictate) SpeakDraft(draft.Empty ? VoiceUse.DraftBody : VoiceUse.DraftRequirement,fromKey);
             return;
@@ -311,7 +311,8 @@ public partial class App : Application
     private void OnPreferenceChanged(object sender,UserPreferenceChangedEventArgs e) =>
         Dispatcher.InvokeAsync(() =>
         {
-            if (services.Options.ToolbarTheme==BarTheme.System) floatingTheme.Apply(services.Options);
+            if (services.Options.ToolbarTheme==BarTheme.System) appearance.Apply(services.Options);
+            if (settings?.ThemeChoice.SelectedValue is BarTheme.System) settings.UpdatePreview();
         });
 
     internal Preferences Options => services.Options;

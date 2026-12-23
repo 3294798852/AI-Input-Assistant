@@ -45,7 +45,8 @@ internal partial class ModelPane : UserControl
         PresetBox.ItemsSource = Preset.All.Where(x => x.Protocol.Lane() == lane).ToArray();
         bool text = lane == Lane.Text;
         TextOptionsPanel.Visibility = BackgroundPermission.Visibility = See(text);
-        InputPermission.Content = text ? "允许发送正文与要求" : "允许发送本次音频";
+        PageTitle.Text = text ? "文字模型" : "语音识别";
+        InputPermission.Content = text ? "正文与改写要求" : "本次音频";
         Reload();
     }
 
@@ -112,6 +113,7 @@ internal partial class ModelPane : UserControl
         Map.Text = JsonSerializer.Serialize(fields, new JsonSerializerOptions { WriteIndented = true });
         bool managed = p.Protocol.Managed();
         Remote.Visibility = InputPermission.Visibility = See(!managed);
+        GrantsTitle.Text = managed ? "允许本机模型使用" : "允许发送给此服务";
         TranscriptPermission.Visibility=See(!managed && lane==Lane.Text);
         BrowseModel.Visibility = See(managed);
         Runner.Visibility = See(p.Protocol == Protocol.Gguf);
@@ -170,6 +172,7 @@ internal partial class ModelPane : UserControl
         var c = ReadConnection();
         Plaintext.Visibility = See(Connection.NeedsPlaintextConsent(c.Address));
         Credential.Visibility = See(c.Auth != Auth.None);
+        Grid.SetColumnSpan(AuthGroup,c.Auth==Auth.None ? 3 : 1);
         CustomHeader.Visibility = See(c.Auth is Auth.Header or Auth.DoubaoLegacy);
         HeaderLabel.Text = c.Auth == Auth.DoubaoLegacy ? "应用 ID" : "认证请求头名称";
         KeyLabel.Text = existing?.SameReceiver(c) == true && existing.Credential != null ?

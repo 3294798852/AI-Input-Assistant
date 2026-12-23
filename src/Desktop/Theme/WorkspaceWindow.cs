@@ -64,10 +64,20 @@ internal class WorkspaceWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         uint rounded = 2, noBorder = 0xfffffffe;
         // Leave the caption button area transparent in the template so DWM draws it.
-        uint white = 0xFFFFFF;
-        DwmSetWindowAttribute(handle, 35, in white, sizeof(uint)); // DWMWA_CAPTION_COLOR
+        UpdateCaption();
         DwmSetWindowAttribute(handle, 33, in rounded, sizeof(uint));  // DWMWA_WINDOW_CORNER_PREFERENCE
         DwmSetWindowAttribute(handle, 34, in noBorder, sizeof(uint)); // DWMWA_BORDER_COLOR
+    }
+
+    internal void UpdateCaption()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle==0) return;
+        var shell = ((SolidColorBrush)FindResource("Shell")).Color;
+        uint dark = shell.R<128 ? 1u : 0u;
+        uint color = (uint)(shell.R | shell.G<<8 | shell.B<<16);
+        DwmSetWindowAttribute(handle, 20, in dark, sizeof(uint)); // DWMWA_USE_IMMERSIVE_DARK_MODE
+        DwmSetWindowAttribute(handle, 35, in color, sizeof(uint)); // DWMWA_CAPTION_COLOR
     }
 
     protected override void OnStateChanged(EventArgs e)

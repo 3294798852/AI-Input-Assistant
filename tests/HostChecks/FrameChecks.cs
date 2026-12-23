@@ -52,7 +52,8 @@ internal static partial class Program
         double w = width / scale;
         using var bitmap = new System.Drawing.Bitmap(width,height);
         // A newly created off-screen HWND can have a caption but no WPF surface yet.
-        // Wait for the document background below the DWM strip before saving the frame.
+        // Wait for the shell below the DWM strip in either window theme.
+        var shell = ((SolidColorBrush)window.FindResource("Shell")).Color;
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         while (true)
         {
@@ -66,7 +67,7 @@ internal static partial class Program
                 }
                 finally { graphics.ReleaseHdc(dc); }
             }
-            if (bitmap.GetPixel(9,(int)(64*scale)).R > 235) break;
+            if (Math.Abs(bitmap.GetPixel(9,(int)(64*scale)).R-shell.R)<=2) break;
             if (elapsed.ElapsedMilliseconds > 2000) throw new TimeoutException(name + " WPF surface did not render");
             await Task.Delay(40);
         }

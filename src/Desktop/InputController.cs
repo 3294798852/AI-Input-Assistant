@@ -196,7 +196,7 @@ internal sealed partial class InputController : IDisposable
     private void Toolbar(InputField field)
     {
         string Hint(UserAction action) => keys.AssignedLetter(action) is char key
-            ? $"Ctrl+Alt+{key}" : "单击使用，可在「输入与隐私」中设置快捷键";
+            ? $"Ctrl+Alt+{key}" : "单击使用，可在「输入与快捷键」中设置快捷键";
         if (Bar?.Mode!="快捷输入")
         {
             var bar=NewBar("快捷输入");

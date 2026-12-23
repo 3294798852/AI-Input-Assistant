@@ -20,16 +20,16 @@ internal partial class ToolbarMenu : Popup
         InitializeComponent();
         PlacementTarget=bar;
         var prefs=app.Options;
-        Choices(Modes,FloatingTheme.Modes,prefs.ToolbarIconsOnly,x=>app.SetToolbar(iconsOnly:x));
-        Choices(Sizes,FloatingTheme.Sizes,prefs.ToolbarSize,x=>app.SetToolbar(size:x));
-        Choices(Themes,FloatingTheme.Choices,prefs.ToolbarTheme,x=>app.SetToolbar(theme:x));
+        Choices(Modes,Appearance.Modes,prefs.ToolbarIconsOnly,x=>app.SetToolbar(iconsOnly:x));
+        Choices(Sizes,Appearance.Sizes,prefs.ToolbarSize,x=>app.SetToolbar(size:x));
+        Choices(Themes,Appearance.Choices,prefs.ToolbarTheme,x=>app.SetToolbar(theme:x));
         Reset.Click+=(_,_)=> { IsOpen=false; reset(); };
         Opened+=(_,_)=>outside=new OutsideClick((HwndSource)PresentationSource.FromVisual(bar),
             ()=>IsOpen=false,((HwndSource)PresentationSource.FromVisual(Child)).Handle);
         Closed+=(_,_)=>outside?.Dispose();
     }
 
-    private void Choices<T>(Panel row,FloatingTheme.Choice<T>[] choices,T selected,Func<T,Task> apply)
+    private void Choices<T>(Panel row,Appearance.Choice<T>[] choices,T selected,Func<T,Task> apply)
     {
         foreach (var item in choices)
         {

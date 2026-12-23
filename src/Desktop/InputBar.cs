@@ -83,8 +83,8 @@ internal sealed class InputBar : FloatingWindow
             Margin=new Thickness(8,5,10,8)
         };
         label.SetResourceReference(TextBlock.FontSizeProperty,"FloatReadingSize");
-        Rows.Children.Add(new ScrollViewer { Content=label,MaxHeight=FloatingTheme.Dip(Host.Options.ToolbarSize,emphasis ? 105 : 195),
-            MaxWidth=FloatingTheme.Dip(Host.Options.ToolbarSize,480),VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
+        Rows.Children.Add(new ScrollViewer { Content=label,MaxHeight=Appearance.Dip(Host.Options.ToolbarSize,emphasis ? 105 : 195),
+            MaxWidth=Appearance.Dip(Host.Options.ToolbarSize,480),VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
     }
 
     internal Button Action(Panel parent,string text,string icon,Action click,string style="Ghost",string? tip=null)

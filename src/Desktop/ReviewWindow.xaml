@@ -9,7 +9,7 @@
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="LineHeight" Value="26"/>
-            <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
             <Setter Property="Margin" Value="10,0"/>
         </Style>
         <Style x:Key="Comparison" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
@@ -17,7 +17,7 @@
             <Setter Property="Padding" Value="21,0,0,0"/>
             <Style.Triggers>
                 <Trigger Property="IsChecked" Value="True">
-                    <Setter Property="Background" Value="{StaticResource Pale}"/>
+                    <Setter Property="Background" Value="{DynamicResource Hover}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -27,11 +27,11 @@
             <CheckBox x:Name="FromStart" DockPanel.Dock="Right" Content="与原稿对照" Margin="8,0"
                       WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center" Click="SwitchBase"/>
             <TextBlock Style="{StaticResource WindowTitle}" Text="核对改稿"/>
-            <TextBlock x:Name="Total" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="12,0,0,0"/>
+            <TextBlock x:Name="Total" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="12,0,0,0"/>
         </DockPanel>
     </ui:WorkspaceWindow.Toolbar>
-    <DockPanel>
-        <Border DockPanel.Dock="Top" CornerRadius="10" Margin="24,14,24,0" Padding="14,10" Background="{StaticResource Amber}">
+    <DockPanel Margin="12,4,12,12">
+        <Border DockPanel.Dock="Top" CornerRadius="10" Margin="0,0,0,10" Padding="14,10" Background="{DynamicResource Amber}">
             <Border.Style>
                 <Style TargetType="Border">
                     <Style.Triggers>
@@ -40,24 +40,24 @@
                 </Style>
             </Border.Style>
             <DockPanel>
-                <Path Style="{StaticResource Symbol}" Data="{StaticResource IconFlag}" Fill="{StaticResource Caution}" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                <Path Style="{StaticResource Symbol}" Data="{StaticResource IconFlag}" Fill="{DynamicResource Caution}" Margin="0,0,10,0" VerticalAlignment="Top"/>
                 <ScrollViewer MaxHeight="72" VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="Issues" LineHeight="22" TextWrapping="Wrap" Foreground="{StaticResource Caution}"/>
+                    <TextBlock x:Name="Issues" LineHeight="22" TextWrapping="Wrap" Foreground="{DynamicResource Caution}"/>
                 </ScrollViewer>
             </DockPanel>
         </Border>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,8,24,20">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,2">
             <Button Content="保留现稿" IsCancel="True" Margin="0,0,10,0" MinHeight="40"/>
             <Button x:Name="RestoreButton" Style="{StaticResource Primary}" Click="Restore" ui:Ui.Icon="{StaticResource IconUndo}"/>
         </StackPanel>
-        <Border Margin="24,12">
+        <Border Style="{StaticResource Sheet}" Padding="6,3,6,6">
             <DockPanel>
-                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <TextBlock Text="还原" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
-                        <TextBlock Grid.Column="1" Text="修改前" Margin="10,0" Foreground="{StaticResource Red}" FontWeight="SemiBold"/>
-                        <TextBlock Grid.Column="2" Text="当前稿" Margin="10,0" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                        <TextBlock Text="还原" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                        <TextBlock Grid.Column="1" Text="修改前" Margin="10,0" Foreground="{DynamicResource Red}" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="2" Text="当前稿" Margin="10,0" Foreground="{DynamicResource Added}" FontWeight="SemiBold"/>
                     </Grid>
                 </Border>
                 <Grid>
@@ -70,11 +70,11 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Row" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                            <Border x:Name="Row" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                                                 <ContentPresenter/>
                                             </Border>
                                             <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource Paper}"/></Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Paper}"/></Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Setter.Value>
@@ -86,8 +86,8 @@
                                 <CheckBox IsChecked="{Binding Revert, Mode=TwoWay}" Click="Mark" AutomationProperties.Name="还原这处" Style="{StaticResource Comparison}">
                                     <Grid Margin="14,11,0,11">
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource Phrase}"><Run Text="{Binding Before.Left,Mode=OneWay}"/><Run Background="{StaticResource Rose}" Foreground="{StaticResource Red}" FontWeight="SemiBold" Text="{Binding Before.Change,Mode=OneWay}"/><Run Text="{Binding Before.Right,Mode=OneWay}"/></TextBlock>
-                                        <TextBlock Grid.Column="1" Style="{StaticResource Phrase}"><Run Text="{Binding After.Left,Mode=OneWay}"/><Run Background="{StaticResource AccentLight}" Foreground="{StaticResource Deep}" FontWeight="SemiBold" Text="{Binding After.Change,Mode=OneWay}"/><Run Text="{Binding After.Right,Mode=OneWay}"/></TextBlock>
+                                        <TextBlock Style="{StaticResource Phrase}"><Run Text="{Binding Before.Left,Mode=OneWay}"/><Run Background="{DynamicResource Rose}" Foreground="{DynamicResource Red}" FontWeight="SemiBold" Text="{Binding Before.Change,Mode=OneWay}"/><Run Text="{Binding Before.Right,Mode=OneWay}"/></TextBlock>
+                                        <TextBlock Grid.Column="1" Style="{StaticResource Phrase}"><Run Text="{Binding After.Left,Mode=OneWay}"/><Run Background="{DynamicResource AddedBg}" Foreground="{DynamicResource Added}" FontWeight="SemiBold" Text="{Binding After.Change,Mode=OneWay}"/><Run Text="{Binding After.Right,Mode=OneWay}"/></TextBlock>
                                     </Grid>
                                 </CheckBox>
                             </DataTemplate>

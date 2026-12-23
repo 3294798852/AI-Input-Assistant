@@ -9,6 +9,7 @@ namespace InputAssistant.Desktop;
 internal partial class SettingsWindow : WorkspaceWindow
 {
     private readonly Services services;
+    private readonly Appearance preview = new();
     internal SettingsWindow(Services services, Lane lane = Lane.Text)
     {
         this.services = services;
@@ -22,10 +23,15 @@ internal partial class SettingsWindow : WorkspaceWindow
         CandidateKey.SelectedItem=prefs.FirstCandidateKey;
         ShowInputBar.IsChecked=prefs.ShowToolbar;
         IconsOnly.IsChecked=prefs.ToolbarIconsOnly;
-        SizeChoice.ItemsSource=FloatingTheme.Sizes;
+        SizeChoice.ItemsSource=Appearance.Sizes;
         SizeChoice.SelectedValue=prefs.ToolbarSize;
-        ThemeChoice.ItemsSource=FloatingTheme.Choices;
+        ThemeChoice.ItemsSource=Appearance.Choices;
         ThemeChoice.SelectedValue=prefs.ToolbarTheme;
+        SizeChoice.SelectionChanged += SelectSegment;
+        ThemeChoice.SelectionChanged += SelectSegment;
+        IconsOnly.Checked += (_,_) => UpdatePreview();
+        IconsOnly.Unchecked += (_,_) => UpdatePreview();
+        UpdatePreview();
         Suggestions.IsChecked=prefs.SuggestSnippets;
         TemporaryPaste.IsChecked=prefs.AllowTemporaryPaste;
         ToolbarApps.Text=string.Join(", ",prefs.HiddenToolbarApps);
@@ -53,6 +59,20 @@ internal partial class SettingsWindow : WorkspaceWindow
         Closed += (_,_) => { EditorPane.CancelTest(); SpeechPane.CancelTest(); };
     }
     internal void SelectLane(Lane lane) => Tabs.SelectedIndex=lane==Lane.Text ? 0 : 1;
+
+    private void SelectSegment(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        // Ctrl+click on a selected ListBox item can deselect the only segment.
+        var choices = (System.Windows.Controls.ListBox)sender;
+        if (choices.SelectedIndex<0) choices.SelectedItem=e.RemovedItems[0];
+        else UpdatePreview();
+    }
+
+    internal void UpdatePreview()
+    {
+        if (SizeChoice.SelectedValue is BarSize size && ThemeChoice.SelectedValue is BarTheme theme)
+            preview.Apply(BarPreview.Resources,size,IconsOnly.IsChecked==true,theme);
+    }
     private static string KeyWarning => (Application.Current as App)?.KeyWarning ?? "";
     private static string[] Apps(string names) => names.Split([',','，','、',';','\n'],
         StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)

@@ -293,7 +293,7 @@ internal partial class DraftWindow : WorkspaceWindow
         try
         {
             var plan = services.Options.Resolve(Lane.Text);
-            if (plan == null) { Status.Text = "请在模型设置中启用文字编辑。"; openSettings(); return; }
+            if (plan == null) { Status.Text = "请在设置中启用文字模型。"; openSettings(); return; }
             draft.Manual(Body.Text);
             var work=services.Prepare(draft,kind,input,plan,services.Options.Context(""),ignore);
             var request=work.Request;

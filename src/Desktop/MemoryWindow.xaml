@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="clr-namespace:InputAssistant.Desktop"
     xmlns:core="clr-namespace:InputAssistant.Core;assembly=InputAssistant.Core"
-    Title="我的记忆 · 输入助手" Width="924" Height="680" MinHeight="506" MinWidth="760"
+    Title="我的记忆 · 输入助手" Width="940" Height="720" MinHeight="506" MinWidth="760"
     Style="{StaticResource Workspace}" WindowStartupLocation="CenterScreen" KeyDown="CloseOnEscape">
     <ui:WorkspaceWindow.Toolbar>
         <TextBlock x:Name="WindowHeading" Text="我的记忆" Style="{StaticResource WindowTitle}"/>
@@ -11,19 +11,19 @@
     <Window.Resources>
         <DataTemplate x:Key="MemoryItem">
             <DockPanel ToolTip="{Binding Key}">
-                <Path x:Name="Symbol" Style="{StaticResource Symbol}" Fill="{StaticResource Muted}"
+                <Path x:Name="Symbol" Style="{StaticResource Symbol}" Fill="{DynamicResource Muted}"
                       Margin="0,0,11,0" Data="{StaticResource IconTerm}"/>
                 <StackPanel>
                     <DockPanel>
                         <TextBlock x:Name="State" Text="{Binding Status}" DockPanel.Dock="Right" Margin="6,0,0,0"
-                                   VerticalAlignment="Center" FontSize="14" Foreground="{StaticResource Muted}"/>
-                        <TextBlock Text="{Binding Key}" Foreground="{StaticResource Ink}" FontSize="16"
+                                   VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Muted}"/>
+                        <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Ink}" FontSize="16"
                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
-                    <TextBlock x:Name="Description" Margin="0,5,0,0" Foreground="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis">
+                    <TextBlock x:Name="Description" Margin="0,5,0,0" Foreground="{DynamicResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis">
                         <Run Text="{Binding TypeName,Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Scope.Label,Mode=OneWay}"/>
                     </TextBlock>
-                    <TextBlock x:Name="Excerpt" Text="{Binding Value}" Visibility="Collapsed" Margin="0,5,0,0" Foreground="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" MaxHeight="22"/>
+                    <TextBlock x:Name="Excerpt" Text="{Binding Value}" Visibility="Collapsed" Margin="0,5,0,0" Foreground="{DynamicResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" MaxHeight="22"/>
                 </StackPanel>
             </DockPanel>
             <DataTemplate.Triggers>
@@ -42,7 +42,7 @@
                     <Setter TargetName="State" Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem},Path=IsSelected}" Value="True">
-                    <Setter TargetName="Symbol" Property="Fill" Value="{StaticResource Deep}"/>
+                    <Setter TargetName="Symbol" Property="Fill" Value="{DynamicResource Ink}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -59,8 +59,8 @@
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource Hover}"/></Trigger>
-                            <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource AccentLight}"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource Selected}"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -68,13 +68,13 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="268"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <Border Background="{StaticResource Paper}" Margin="12,10,0,12" Padding="12,14,12,10" CornerRadius="14">
+    <Grid Margin="0,4,12,12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="266"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Border Padding="15,12,15,6">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top">
                     <Button DockPanel.Dock="Right" Content="新建" Click="New" Style="{StaticResource IconButton}" Margin="6,0,0,0"
-                            ui:Ui.Icon="{StaticResource IconPlus}" ToolTip="新建记忆" Foreground="{StaticResource Accent}" Background="{StaticResource AccentLight}"/>
+                            ui:Ui.Icon="{StaticResource IconPlus}" ToolTip="新建" Foreground="{DynamicResource OnInk}" Background="{DynamicResource Ink}"/>
                     <TextBox x:Name="Query" TextChanged="Search" AutomationProperties.Name="搜索记忆"
                              ui:Ui.Icon="{StaticResource IconSearch}" ui:Ui.Hint="搜索记忆"/>
                 </DockPanel>
@@ -104,53 +104,47 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <TextBlock Text="暂无匹配的记忆" Foreground="{StaticResource Muted}"/>
+                        <TextBlock x:Name="EmptyList" Text="暂无匹配的记忆" Foreground="{DynamicResource Muted}"/>
                     </StackPanel>
                 </Grid>
             </DockPanel>
         </Border>
 
-        <DockPanel Grid.Column="1" Background="White">
+        <Border Grid.Column="1" Style="{StaticResource Sheet}"/>
+        <DockPanel Grid.Column="1" Margin="1">
             <Border DockPanel.Dock="Bottom" Style="{StaticResource Footer}">
-                <StackPanel>
-                    <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{StaticResource Secondary}" AutomationProperties.LiveSetting="Polite">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Margin" Value="0,0,0,10"/>
-                                <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <DockPanel>
-                        <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="保存记忆" Click="Save"
-                                Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconCheck}" Margin="8,0,0,0"/>
-                        <Button x:Name="Use" DockPanel.Dock="Right" Content="插入常用语" Click="Insert" Style="{StaticResource Tonal}" Margin="8,0,0,0"/>
-                        <Button x:Name="More" Style="{StaticResource IconButton}" Content="更多操作" HorizontalAlignment="Left"
-                                ui:Ui.Icon="{StaticResource IconMore}" Click="ShowMenu">
-                            <Button.ContextMenu>
-                                <ContextMenu Style="{StaticResource ActionMenu}" Placement="Top">
-                                    <MenuItem x:Name="Pause" Header="暂停" Click="Toggle"/>
-                                    <MenuItem x:Name="Block" Header="不再学习此条" Click="Ban"/>
-                                    <MenuItem x:Name="Delete" Header="删除此条" Click="Remove" Foreground="{StaticResource Red}"/>
-                                    <MenuItem Header="清空所有记忆与证据" Click="Erase" Foreground="{StaticResource Red}" Margin="0,8,0,0"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                        </Button>
-                    </DockPanel>
-                </StackPanel>
+                <DockPanel>
+                    <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="保存记忆" Click="Save"
+                            Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconCheck}" Margin="8,0,0,0"/>
+                    <Button x:Name="Use" DockPanel.Dock="Right" Content="插入常用语" Click="Insert" Style="{StaticResource Tonal}" Margin="8,0,0,0"/>
+                    <Button x:Name="More" Style="{StaticResource IconButton}" Content="更多操作" HorizontalAlignment="Left"
+                            ui:Ui.Icon="{StaticResource IconMore}" Click="ShowMenu">
+                        <Button.ContextMenu>
+                            <ContextMenu Style="{StaticResource ActionMenu}" Placement="Top">
+                                <MenuItem x:Name="Pause" Header="暂停" Click="Toggle"/>
+                                <MenuItem x:Name="Block" Header="不再学习此条" Click="Ban"/>
+                                <MenuItem x:Name="Delete" Header="删除此条" Click="Remove" Foreground="{DynamicResource Red}"/>
+                                <MenuItem Header="清空所有记忆与证据" Click="Erase" Foreground="{DynamicResource Red}" Margin="0,8,0,0"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <ScrollViewer MaxHeight="68" Margin="10,0,0,0" VerticalAlignment="Center" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" AutomationProperties.LiveSetting="Polite"/>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
             <ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="28,22,28,18">
+                <StackPanel Margin="28,22,28,20" MaxWidth="820">
                     <DockPanel Margin="0,0,0,4">
-                        <Expander x:Name="Define" DockPanel.Dock="Right" Header="用一句话添加" Foreground="{StaticResource Accent}"/>
-                        <Border x:Name="OriginBadge" Background="{StaticResource Pale}" CornerRadius="7" Margin="12,0" Padding="9,4"
+                        <Expander x:Name="Define" DockPanel.Dock="Right" Header="用一句话添加" Foreground="{DynamicResource Ink}"/>
+                        <Border x:Name="OriginBadge" Background="{DynamicResource Hover}" CornerRadius="7" Margin="12,0" Padding="9,4"
                                 DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <TextBlock x:Name="Origin" FontSize="15" Foreground="{StaticResource Deep}"/>
+                            <TextBlock x:Name="Origin" FontSize="15" Foreground="{DynamicResource Ink}"/>
                         </Border>
                         <TextBlock x:Name="EditTitle" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
                     </DockPanel>
-                    <Border Margin="0,10,0,0" CornerRadius="10" Background="{StaticResource Paper}" Padding="12">
+                    <Border Margin="0,10,0,0" CornerRadius="10" Background="{DynamicResource Paper}" Padding="12">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Style.Triggers>
@@ -172,6 +166,13 @@
                             <WrapPanel x:Name="Proposals"/>
                         </StackPanel>
                     </Border>
+                    <TextBlock x:Name="KeyTitle" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="EntryKey" AutomationProperties.LabeledBy="{Binding ElementName=KeyTitle}" FontSize="16"/>
+                    <StackPanel x:Name="ValuePanel">
+                        <TextBlock x:Name="ValueTitle" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="Meaning" AcceptsReturn="True" MinHeight="126" MaxHeight="242" FontSize="16" TextBlock.LineHeight="26" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.LabeledBy="{Binding ElementName=ValueTitle}"/>
+                    </StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <StackPanel>
@@ -183,13 +184,6 @@
                             <ComboBox x:Name="Scope" DisplayMemberPath="Label" AutomationProperties.Name="适用范围"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock x:Name="KeyTitle" Style="{StaticResource Label}"/>
-                    <TextBox x:Name="EntryKey" AutomationProperties.Name="名称"/>
-                    <StackPanel x:Name="ValuePanel">
-                        <TextBlock x:Name="ValueTitle" Style="{StaticResource Label}"/>
-                        <TextBox x:Name="Meaning" AcceptsReturn="True" MinHeight="74" MaxHeight="156" TextWrapping="Wrap"
-                                 VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.LabeledBy="{Binding ElementName=ValueTitle}"/>
-                    </StackPanel>
                     <Grid x:Name="AliasPanel">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <StackPanel>
@@ -202,9 +196,10 @@
                         </StackPanel>
                     </Grid>
                     <StackPanel x:Name="SnippetOptions" Visibility="Collapsed">
-                        <DockPanel Margin="0,14,0,8">
+                        <Border Style="{StaticResource Rule}" Margin="0,21,0,12"/>
+                        <DockPanel Margin="0,3,0,4">
                             <TextBlock Text="专属快捷键" VerticalAlignment="Center" Margin="0,0,15,0"/>
-                            <ComboBox x:Name="Shortcut" AutomationProperties.Name="专属快捷键" Width="165" HorizontalAlignment="Left"/>
+                            <ComboBox x:Name="Shortcut" AutomationProperties.Name="专属快捷键" Width="165" HorizontalAlignment="Right"/>
                         </DockPanel>
                         <CheckBox x:Name="InlineHint" Style="{StaticResource Switch}" Content="在原输入框打出短名时提示"/>
                     </StackPanel>
@@ -215,10 +210,10 @@
                         <StackPanel>
                             <CheckBox x:Name="Hot" Content="将名称用作识别热词（限项目或应用）"/>
                             <WrapPanel x:Name="Recipients" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="Privacy" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
+                            <TextBlock x:Name="Privacy" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"/>
                         </StackPanel>
                     </Expander>
-                    <TextBlock x:Name="Explanation" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,12,0,0"/>
+                    <TextBlock x:Name="Explanation" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,12,0,0"/>
                     <StackPanel x:Name="Evidence"/>
                 </StackPanel>
             </ScrollViewer>

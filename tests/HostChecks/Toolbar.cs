@@ -57,7 +57,7 @@ internal static partial class Program
         {
             if (icons) { await Choose("极简"); await Until(()=>services.Options.ToolbarIconsOnly); }
             double width=0,height=0,fontSize=0,iconSize=0;
-            foreach (var size in FloatingTheme.Sizes)
+            foreach (var size in Desktop.Appearance.Sizes)
             {
                 if (size.Value==BarSize.Medium && !icons) await Choose(size.Label);
                 else await app.SetToolbar(size:size.Value);

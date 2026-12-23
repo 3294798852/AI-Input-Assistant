@@ -27,6 +27,9 @@ internal static partial class Program
     private static async Task Gallery(Services services, Controlled server, string[] args)
     {
         bool compact = args.Contains("--compact");
+        var theme = args.Contains("--dark") ? BarTheme.Dark : args.Contains("--light") ? BarTheme.Light : BarTheme.System;
+        if (theme!=BarTheme.System)
+            await services.Settings.Save(services.Options,services.Options with { ToolbarTheme=theme });
         string[] only = args.FirstOrDefault(a => a.StartsWith("--only=",StringComparison.Ordinal))?[7..].Split(',') ?? [];
         bool Want(string name) => only.Length == 0 || only.Contains(name);
         static async Task Dismiss(System.Windows.Controls.ContextMenu menu)
@@ -47,7 +50,7 @@ internal static partial class Program
         }
         async Task Snap(Window window, string name)
         {
-            var file = (compact ? "small-" : "") + name;
+            var file = (compact ? "small-" : "") + (theme==BarTheme.System ? "" : theme.ToString().ToLowerInvariant()+"-") + name;
             if (args.Contains("--frame")) await CaptureWindow(window, file);
             else Capture(window, file);
             Console.WriteLine($"{name} {window.ActualWidth:F0} x {window.ActualHeight:F0}");
@@ -67,7 +70,7 @@ internal static partial class Program
                 "placeholder and blank space both hit the real editor");
             empty.Close();
         }
-        if (Want("settings") || Want("privacy") || Want("speech") || Want("local"))
+        if (Want("settings") || Want("privacy") || Want("speech") || Want("local") || Want("input") || Want("appearance"))
         {
             var settings = new SettingsWindow(services);
             Open(settings);
@@ -90,21 +93,41 @@ internal static partial class Program
                 settings.Tabs.SelectedIndex = 1;
                 settings.UpdateLayout();
                 var pane = settings.SpeechPane;
+                await Snap(settings, "speech");
                 pane.Advanced.IsExpanded = true;
                 settings.UpdateLayout();
                 pane.Scroller.ScrollToBottom();
-                await Snap(settings, "speech");
+                await Snap(settings, "speech-advanced");
                 Check(pane.MappingSection.IsVisible && pane.Map.Text.Contains("/data/text"), "custom speech fields");
+            }
+            if (Want("input"))
+            {
+                settings.Tabs.SelectedIndex = 2;
+                await Snap(settings, "input");
+                Check(settings.EditKey.IsVisible && settings.Device.IsVisible && settings.SavePreferences.IsVisible, "shortcut and device page");
+            }
+            var newTheme = theme==BarTheme.Light ? BarTheme.Dark : BarTheme.Light;
+            if (Want("appearance") || Want("privacy"))
+            {
+                settings.Tabs.SelectedIndex = 3;
+                settings.UpdateLayout();
+                if (Want("appearance")) await Snap(settings, "appearance");
+                Check((BarTheme)settings.ThemeChoice.SelectedValue==theme && settings.SizeChoice.SelectedValue is BarSize.Small &&
+                    settings.IconsOnly.IsChecked==false, "load the theme and default small labelled actions");
+                double width = settings.BarPreview.ActualWidth;
+                settings.ThemeChoice.SelectedValue = newTheme;
+                settings.SizeChoice.SelectedValue = BarSize.Medium;
+                settings.IconsOnly.IsChecked = true;
+                settings.SizeChoice.SelectedIndex = -1;
+                settings.UpdateLayout();
+                Check(settings.SizeChoice.SelectedValue is BarSize.Medium && settings.BarPreview.ActualWidth<width &&
+                    (double)settings.BarPreview.Resources["FloatIconSize"]==19 &&
+                    services.Options.ToolbarTheme==theme && !services.Options.ToolbarIconsOnly, "preview only until saved");
             }
             if (Want("privacy"))
             {
-                settings.Tabs.SelectedIndex = 2;
+                settings.Tabs.SelectedIndex = 4;
                 await Snap(settings, "privacy");
-                Check(settings.ThemeChoice.SelectedValue is BarTheme.System && settings.SizeChoice.SelectedValue is BarSize.Small &&
-                    settings.IconsOnly.IsChecked==false, "default to small labelled actions and Windows app color");
-                settings.ThemeChoice.SelectedValue = BarTheme.Light;
-                settings.SizeChoice.SelectedValue = BarSize.Medium;
-                settings.IconsOnly.IsChecked = true;
                 bool learn = settings.Learn.IsChecked == true;
                 settings.Learn.IsChecked = !learn;
                 Check(settings.TermLearning.IsEnabled != learn && services.Options.Learn == learn, "privacy choices wait for save");
@@ -113,8 +136,14 @@ internal static partial class Program
                 await Until(() => services.Options.Learn != learn);
                 Check(settings.TermLearning.IsVisible && services.Options.LearnKinds.Contains(MemoryKind.Term), "save the chosen learning scope");
                 await services.Settings.Load();
-                Check(services.Options.ToolbarTheme==BarTheme.Light && services.Options.ToolbarSize==BarSize.Medium &&
+                Check(services.Options.ToolbarTheme==newTheme && services.Options.ToolbarSize==BarSize.Medium &&
                     services.Options.ToolbarIconsOnly, "reload the saved toolbar theme, size and mode");
+                if (Want("appearance"))
+                {
+                    settings.Tabs.SelectedIndex = 3;
+                    await Snap(settings, "appearance-saved");
+                }
+                await services.Settings.Save(services.Options,services.Options with { ToolbarTheme=theme });
             }
             settings.Close();
         }
@@ -241,6 +270,11 @@ internal static partial class Program
             Check(draft.Body.Text == output && draft.Alert.IsVisible && draft.CopyButton.IsEnabled, "controlled revision · " + draft.Status.Text);
             if (compact) draft.Instruction.Text = "保留日期和版本号，\r\n补充一行提醒，\r\n写成简明的通知。";
             await Snap(draft, "draft");
+            var commands = draft.Body.ContextMenu!;
+            commands.PlacementTarget = draft.Body;
+            commands.IsOpen = true;
+            await Until(() => commands.IsVisible);
+            await Dismiss(commands);
             Click(draft.History);
             Check(draft.History.ContextMenu.IsOpen && draft.BackItem.IsVisible && draft.Version.Text.Contains("第 2 稿"),
                 "revision menu and history");

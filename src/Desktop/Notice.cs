@@ -47,7 +47,7 @@ internal sealed class Notice : FloatingWindow
         symbol.SetResourceReference(HeightProperty,"FloatSymbolSize");
         panel.Children.Add(symbol);
         label.SetResourceReference(TextBlock.FontSizeProperty,"FloatFontSize");
-        label.MaxWidth=FloatingTheme.Dip(Host.Options.ToolbarSize,400);
+        label.MaxWidth=Appearance.Dip(Host.Options.ToolbarSize,400);
         label.Text = text;
         panel.Children.Add(label);
         for (int i = 0; i < actions.Length; ++i)

@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace InputAssistant.Desktop;
 
-internal sealed class FloatingTheme
+internal sealed class Appearance
 {
     internal sealed record Choice<T>(T Value,string Label);
     internal static readonly Choice<BarTheme>[] Choices=
@@ -34,7 +34,7 @@ internal sealed class FloatingTheme
             BarSize.Medium=>(19d,"28"), BarSize.Large=>(21d,"32"), _=>(17d,"")
         };
         foreach (var icon in new[]{"IconMic","IconEdit","IconNote"})
-            resources["Float"+icon]=resources[icon+variant];
+            resources["Float"+icon]=Application.Current.FindResource(icon+variant);
         resources["FloatFontSize"]=Units(13);
         resources["FloatReadingSize"]=Units(14);
         resources["FloatIconSize"]=iconSize;
@@ -52,20 +52,23 @@ internal sealed class FloatingTheme
         resources["FloatMenuRow"]=new GridLength(Units(31));
     }
 
-    internal void Apply(Preferences prefs)
+    internal void Apply(Preferences prefs) =>
+        Apply(Application.Current.Resources,prefs.ToolbarSize,prefs.ToolbarIconsOnly,prefs.ToolbarTheme);
+
+    // The preview has its own resources and never changes the running toolbar.
+    internal void Apply(ResourceDictionary resources,BarSize scale,bool compact,BarTheme theme)
     {
-        var resources=Application.Current.Resources;
-        if (size!=prefs.ToolbarSize)
+        if (size!=scale)
         {
-            size=prefs.ToolbarSize;
-            ApplySize(resources,prefs.ToolbarSize);
+            size=scale;
+            ApplySize(resources,scale);
         }
-        if (iconsOnly!=prefs.ToolbarIconsOnly)
+        if (iconsOnly!=compact)
         {
-            iconsOnly=prefs.ToolbarIconsOnly;
-            resources["FloatActionMode"]=prefs.ToolbarIconsOnly ? "IconOnly" : "Labelled";
+            iconsOnly=compact;
+            resources["FloatActionMode"]=compact ? "IconOnly" : "Labelled";
         }
-        bool next=prefs.ToolbarTheme switch
+        bool next=theme switch
         {
             BarTheme.Light=>false,
             BarTheme.Dark=>true,
@@ -78,16 +81,39 @@ internal sealed class FloatingTheme
         {
             var brush=(SolidColorBrush)converter.ConvertFromString(next ? night : light)!;
             brush.Freeze();
-            resources["Float"+name]=brush;
+            resources[name]=brush;
         }
-        Set("Surface","#FEFEFF","#303032");
-        Set("Line","#D7D8DC","#505053");
-        Set("Text","#222327","#F2F2F3");
-        Set("Muted","#60626B","#C2C2C8");
-        Set("Grip","#9698A1","#98989F");
-        Set("Selected","#EBECEF","#48484C");
-        Set("Hover","#E2E3E8","#525256");
-        Set("Pressed","#D6D7DD","#606064");
-        Set("Field","#F5F5F7","#222225");
+        Set("FloatSurface","#FEFEFF","#303032");
+        Set("FloatLine","#D7D8DC","#505053");
+        Set("FloatText","#222327","#F2F2F3");
+        Set("FloatMuted","#60626B","#C2C2C8");
+        Set("FloatGrip","#9698A1","#98989F");
+        Set("FloatSelected","#EBECEF","#48484C");
+        Set("FloatHover","#E2E3E8","#525256");
+        Set("FloatPressed","#D6D7DD","#606064");
+        Set("FloatField","#F5F5F7","#222225");
+        if (resources!=Application.Current.Resources) return;
+
+        resources["Ink"]=resources["FloatText"];
+        resources["CanvasBrush"]=resources["FloatSurface"];
+        resources["Edge"]=resources["FloatLine"];
+        resources["Paper"]=resources["FloatField"];
+        resources["Selected"]=resources["FloatHover"];
+        resources["OnInk"]=resources["FloatField"];
+        Set("Shell","#F3F3F5","#252527");
+        Set("Secondary","#43444B","#DADADF");
+        Set("Muted","#686971","#B2B2B9");
+        Set("Line","#E6E6EA","#454548");
+        Set("Hover","#EFEFF2","#404043");
+        Set("InkHover","#3E3E43","#DDDDDF");
+        Set("Track","#A3A3AB","#727278");
+        Set("Caution","#88500C","#FFD695");
+        Set("Amber","#FFF5DE","#493821");
+        Set("Red","#A83B3C","#FFADAD");
+        Set("Rose","#FCE8E7","#532F34");
+        Set("Added","#126347","#9AE3BE");
+        Set("AddedBg","#DDF5E9","#25483B");
+        foreach (Window window in Application.Current.Windows)
+            if (window is WorkspaceWindow workspace) workspace.UpdateCaption();
     }
 }

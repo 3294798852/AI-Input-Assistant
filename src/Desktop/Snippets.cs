@@ -130,7 +130,7 @@ internal sealed partial class InputController
         bar.Action(row,"×","",Dismiss,tip:"关闭");
         var list=new StackPanel();
         var size=services.Options.ToolbarSize;
-        bar.Rows.Children.Add(new ScrollViewer { Content=list, MaxHeight=FloatingTheme.Dip(size,270),
+        bar.Rows.Children.Add(new ScrollViewer { Content=list, MaxHeight=Appearance.Dip(size,270),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
         void Search()
         {
@@ -141,7 +141,7 @@ internal sealed partial class InputController
             {
                 var button=bar.Action(list,Label(item,true),"",()=>Choose(item),tip:item.Value);
                 button.HorizontalContentAlignment=HorizontalAlignment.Left;
-                button.MaxWidth=FloatingTheme.Dip(size,498);
+                button.MaxWidth=Appearance.Dip(size,498);
             }
             if (entries.Length==0)
             {

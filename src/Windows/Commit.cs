@@ -58,7 +58,7 @@ public sealed partial class Targets
         if (text.IndexOfAny(['\r','\n','\u2028','\u2029'])>=0 && SingleLine(original))
             return "当前输入框仅接受单行，未写入多行内容。";
         if (!original.DirectWrite && !AllowTemporaryPaste && NeedsPaste(text))
-            return "此处写入换行或控制字符需要在「输入与隐私」允许临时粘贴。";
+            return "此处写入换行或控制字符需要在「隐私与学习」允许临时粘贴。";
         return null;
     }
 

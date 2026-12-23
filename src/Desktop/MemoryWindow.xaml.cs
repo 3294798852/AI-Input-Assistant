@@ -128,6 +128,7 @@ internal partial class MemoryWindow : WorkspaceWindow
         Title=WindowHeading.Text+" · 输入助手";
         Ui.SetHint(EntryKey,snippet ? "例如  通过" : "");
         Ui.SetHint(Query,Filter.SelectedIndex==4 ? "搜索常用语" : "搜索记忆");
+        EmptyList.Text=Filter.SelectedIndex==4 ? "暂无匹配的常用语" : "暂无匹配的记忆";
         ValuePanel.Visibility = See(kind != MemoryKind.Term);
         AliasPanel.Visibility = See(kind is MemoryKind.Term or MemoryKind.Fact);
         Grants.Visibility = See(kind != MemoryKind.Snippet);
@@ -180,7 +181,7 @@ internal partial class MemoryWindow : WorkspaceWindow
         }
         Privacy.Text = services.Options.ShareMemory
             ? "仅在方案也允许且与本次输入有关时附加。"
-            : "附加记忆已关闭，可在“输入与隐私”中启用。";
+            : "附加记忆已关闭，可在“隐私与学习”中启用。";
         Explanation.Text = item.Automatic ? $"独立证据 {item.Evidence.Length} 次。手工保存后由你接管。" :
             blocked ? "此范围内不再从同一触发词学习。" : "";
         Evidence.Children.Clear();

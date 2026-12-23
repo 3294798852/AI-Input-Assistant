@@ -166,3 +166,10 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 - **定位**　基线 `e72b2d9`。在离线 Chrome 空白编辑框点听写，再点提示中的设置。旧版设置页已经加载，WPF 报告激活，Windows 前台和窗口中心处仍是浏览器。界面线程继续处理点击，但 `OnAction` 在存在设置窗口时直接返回，形成无响应的浮条。设置又处于[模态窗口](https://learn.microsoft.com/en-us/dotnet/api/system.windows.window.showdialog)中，没有[任务栏入口](https://learn.microsoft.com/en-us/dotnet/api/system.windows.window.showintaskbar)。最小化后重新调用也没有还原。
 - **修复**　独立的设置、记忆管理和草稿窗口共用 `WorkspaceWindow.Present`，先还原或显示，再显式激活，保留任务栏入口。原框动作只在对应的管理窗口实际位于前台时让出快捷键。浮条请求可在现有设置窗口切换到指定的文字或语音页，不重新加载表单。需将选中内容交回草稿的选择器仍按原流程返回。
 - **验证**　隔离进程只观察测试页面与助手窗口的焦点、窗口归属、按钮和调度状态。相同路径修复后，首次跳转和最小化后再次打开都由系统确认设置页处于前台，窗口中心命中设置页。两次窗口句柄相同，回到原框可以继续听写，离开后无残留。`tests/HostChecks/Toolbar.cs` 增加了文字、语音跨页、最小化还原与未保存字段检查。另有旧版原生访问冲突记录，现场没有对应栈，未把它归因于本次可复现的窗口问题。
+
+### R10　窗口与浮条共用外观
+
+- **目标**　以 `6837bf2` 为起点。外部应用中的听写、选区改写和常用语仍是主要入口。窗口专注于配置与管理，沿用浮条的声波标识、线性图标、中性色和选中反馈，保留 Windows 标题按钮、拖动和调整大小。
+- **结构**　[文字模型](docs/images/preview.10/settings.png)与[语音识别](docs/images/preview.10/speech.png)共用模型表单，发送授权单列，测试和保存始终可见。[输入与快捷键](docs/images/preview.10/input.png)按动作对齐按键。[浮条与外观](docs/images/preview.10/appearance.png)复用正式浮条的图形、字体和尺寸资源，预览独立，保存后应用到[窗口](docs/images/preview.10/settings-light.png)和[浮条](docs/images/preview.10/appearance-light.png)。[隐私与学习](docs/images/preview.10/privacy.png)集中管理数据权限。这三页偏好一起保存，两个模型各自保存。
+- **编辑**　[常用语](docs/images/preview.10/snippets.png)和[记忆](docs/images/preview.10/memory.png)先显示内容再设置适用范围。[临时草稿](docs/images/preview.10/draft.png)直接接收键入，改写要求与操作集中在底部。[对照页](docs/images/preview.10/review.png)用红绿区分修改前后，单独标出需核对的内容。
+- **本机验收**　Windows 11，150% 缩放。`HostChecks --workflow --tray --toolbar` 实点未配置模型的改写与听写提示，确认前台窗口、跨页还原和未保存字段，检查六种浮条组合与点击关闭。`--gallery --frame` 以隔离数据检查原生窗口按钮与拖动、两种配色、最小尺寸、预览与保存、常用语增改、记忆授权、草稿菜单及选中还原。深色标签改用主题前景色，正文右键菜单用间距分组，避免把菜单项样式套给分隔线。`--body` 验证中文输入和合成听写。`--profiles` 用回环服务试跑文字与语音，修改地址会清空试用密钥和发送授权。未连接真实模型。
