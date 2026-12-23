@@ -150,6 +150,15 @@ internal partial class DraftWindow : Window
         if (!Busy || dictating) { player?.Stop(); SpeakRequested?.Invoke(); }
     }
 
+    private void FitOriginal(object sender, SizeChangedEventArgs e)
+    {
+        // Reserve two lines for editing when the instruction grows or the window shrinks.
+        if (!e.HeightChanged) return;
+        bool compact = e.NewSize.Height < 260;
+        Original.MaxHeight = compact ? 24 : 48;
+        Body.Margin = compact ? new Thickness(21,7,15,0) : new Thickness(21,13,15,3);
+    }
+
     internal void BindTarget(Target next)
     {
         bool scopeChanged = target.App != next.App;
@@ -188,11 +197,13 @@ internal partial class DraftWindow : Window
         if (before.Project != next.Project || before.ShareMemory != next.ShareMemory || before.AppProjects != next.AppProjects)
             RefreshMemory();
         var active = next.Models.FirstOrDefault(x => x.Id == next.Editor);
+        EditKeys.Text = $"Ctrl + Alt + {next.EditKey}";
+        SpeakKeys.Text = $"Ctrl + Alt + {next.SpeakKey}";
         SettingsButton.Content = active == null ? "模型设置" : active.Name;
         SettingsButton.ToolTip = active == null ? "配置语音和文字模型" : "文字模型  ·  " + active.Model;
         if (!target.Writable && target.Hint.Length > 0) return;
         if (active == null && !target.Writable)
-            Status.Text = $"目标输入框内按 Ctrl+Alt+{next.EditKey} 编辑，Ctrl+Alt+{next.SpeakKey} 听写。首次使用 AI 请先配置模型。";
+            Status.Text = "可直接编辑和复制。使用 AI 前，请先配置模型。";
         else if (before.Editor != next.Editor) Status.Text = "已切换改稿服务。请核对接收方后生成。";
     }
 
@@ -241,7 +252,7 @@ internal partial class DraftWindow : Window
     private void Compare(object sender, RoutedEventArgs e)
     {
         if (review == null || Busy) return;
-        var dialog = new ReviewWindow(draft.Current.Text, review) { Owner = this };
+        var dialog = new ReviewWindow(draft.PreviousText, draft.Current.Text, review) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Result==Body.Text) return;
         var last = draft.Prepare(EditKind.Edit,new("还原勾选项",RequirementOrigin.Shortcut));
         var updated = Intent.Check(last,new(dialog.Result,[],[]),draft.Original);

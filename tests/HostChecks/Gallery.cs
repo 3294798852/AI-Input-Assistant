@@ -1,0 +1,144 @@
+using System.Windows;
+using CheckBox = System.Windows.Controls.CheckBox;
+using System.Windows.Media;
+using InputAssistant.Core;
+using InputAssistant.Desktop;
+using InputAssistant.Windows;
+
+namespace InputAssistant.HostChecks;
+
+internal static partial class Program
+{
+    private static T Descendant<T>(DependencyObject root) where T : DependencyObject
+    {
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(root);
+        while (queue.TryDequeue(out var node))
+        {
+            if (node is T match) return match;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                queue.Enqueue(VisualTreeHelper.GetChild(node, i));
+        }
+        throw new InvalidOperationException($"Missing {typeof(T).Name} in view");
+    }
+
+    // Use the actual WPF templates, a temporary workspace and the loopback fixture.
+    // No focus, microphone, clipboard or write-back is needed for these views.
+    private static async Task Gallery(Services services, Controlled server, string[] args)
+    {
+        bool compact = args.Contains("--compact");
+        string[] only = args.FirstOrDefault(a => a.StartsWith("--only=",StringComparison.Ordinal))?[7..].Split(',') ?? [];
+        bool Want(string name) => only.Length == 0 || only.Contains(name);
+        void Open(Window window, bool modal = false)
+        {
+            window.ShowActivated = window.ShowInTaskbar = false;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = SystemParameters.VirtualScreenLeft - 2400;
+            window.Top = 0;
+            if (compact) { window.Width = window.MinWidth; window.Height = window.MinHeight; }
+            if (modal) window.ShowDialog();
+            else window.Show();
+        }
+        void Snap(Window window, string name)
+        {
+            Capture(window, (compact ? "small-" : "") + name);
+            Console.WriteLine($"{name} {window.ActualWidth:F0} x {window.ActualHeight:F0}");
+        }
+
+        using var targets = new Targets();
+        if (Want("empty"))
+        {
+            var empty = new DraftWindow(Target.NoTarget(""), targets, services, () => {});
+            Open(empty);
+            Snap(empty, "empty");
+            empty.Close();
+        }
+        if (Want("settings") || Want("privacy") || Want("speech"))
+        {
+            var settings = new SettingsWindow(services);
+            Open(settings);
+            if (Want("settings")) Snap(settings, "settings");
+            if (Want("speech")) { settings.Tabs.SelectedIndex = 1; Snap(settings, "speech"); }
+            if (Want("privacy")) { settings.Tabs.SelectedIndex = 2; Snap(settings, "privacy"); }
+            settings.Close();
+        }
+        var connection = new Connection(Guid.NewGuid(), server.Address + "/group/v1");
+        var model = new ModelConfig(Guid.NewGuid(), "本机编辑", connection.Id, Protocol.Chat, "controlled") { AllowInput = true };
+        var prefs = services.Options;
+        await services.Settings.Save(prefs, prefs.SaveModel(model,connection) with { Project = "蓝途" });
+        var project = new MemoryScope(ScopeKind.Project, "蓝途");
+        var general = new MemoryScope(ScopeKind.Global, "");
+        await services.Book.Save(new Entry(Guid.NewGuid(), MemoryKind.Snippet, general, "邮件落款") { Value = "顺颂时祺" });
+        await services.Book.Save(new Entry(Guid.NewGuid(), MemoryKind.Fact, project, "小组例会") { Value = "产品、设计与研发一起参加" });
+        await services.Book.Save(new Entry(Guid.NewGuid(), MemoryKind.Style, general, "项目周报") { Value = "先写结论，再列出进展和风险" });
+        await services.Book.Save(new Entry(Guid.NewGuid(), MemoryKind.Term, project, "云端同步") { Aliases = ["云端同布"] });
+        var term = new Entry(Guid.NewGuid(), MemoryKind.Term, project, "蓝途软件")
+            { Aliases = ["蓝图软件", "蓝涂软件"], Exclude = ["规划蓝图"], Example = "蓝途软件将在本周发布新版本。" };
+        await services.Book.Save(term);
+        if (Want("memory") || Want("new"))
+        {
+            var memory = new MemoryWindow(services, "Notepad");
+            Open(memory);
+            if (Want("new")) Snap(memory, "new");
+            memory.Query.Text = "蓝图软件";
+            Check(memory.List.Items.Count == 1, "memory search by alias");
+            memory.Query.Clear();
+            memory.List.SelectedItem = memory.List.Items.Cast<Entry>().Single(x => x.Id == term.Id);
+            Check(memory.EntryKey.Text == term.Key && memory.Aliases.Text.Contains("蓝图软件"), "memory details");
+            if (Want("memory")) Snap(memory, "memory");
+            memory.Close();
+        }
+        if (Want("voice"))
+        {
+            var voice = new DraftWindow(new Target(Guid.NewGuid(),"Notepad",Access.Caret),targets,services,()=>{},
+                "麻烦帮我确认一下，蓝途软件的新版本能按计划发布吗？");
+            var tape = new AudioTape(new SpeechJob(server.Speech(Protocol.CustomSpeech), []));
+            tape.Append(Services.Synthetic(tape.Rate));
+            tape.Finish();
+            voice.Attach(tape);
+            Open(voice);
+            Snap(voice, "voice");
+            voice.Close();
+        }
+
+        const string source = "各位好，蓝途软件 v2.1 原定于周二下午发布。\r\n这次主要是优化云端同步的速度，也修复了离线编辑时偶尔丢失格式的问题。请大家在发布前完成最后一轮检查。";
+        const string instruction = "把周二改为周四，简化第二段，保留版本号和检查要求。";
+        const string output = "各位好，蓝途软件 v2.1 将于周四下午发布。\r\n本次提升了云端同步速度，修复了离线编辑偶尔丢失格式的问题。请大家在发布前完成最后一轮检查。";
+        if (Want("draft"))
+        {
+            server.Example = (source, instruction, output);
+            var draft = new DraftWindow(new Target(Guid.NewGuid(),"Notepad",Access.Selection,source),targets,services,()=>{});
+            Open(draft);
+            draft.Instruction.Text = instruction;
+            Click(draft.Generate);
+            await Until(() => !draft.Busy);
+            Check(draft.Body.Text == output && draft.Alert.IsVisible && draft.Write.IsEnabled, "controlled revision · " + draft.Status.Text);
+            if (compact) draft.Instruction.Text = "保留日期和版本号，\r\n补充一行提醒，\r\n写成简明的通知。";
+            Snap(draft, "draft");
+            draft.Close();
+        }
+        if (Want("review"))
+        {
+            var request = new Draft(source).Prepare(EditKind.Edit, new(instruction,RequirementOrigin.Keyboard));
+            var changes = Intent.Check(request, new(output,[],[]),source);
+            var review = new ReviewWindow(source,output,changes);
+            review.ContentRendered += (_,_) =>
+            {
+                int index = changes.Changes.ToList().FindIndex(c => c.After == "四");
+                var list = review.ItemsList;
+                review.UpdateLayout();
+                list.ScrollIntoView(list.Items[index]);
+                list.UpdateLayout();
+                var row = list.ItemContainerGenerator.ContainerFromIndex(index) ??
+                    throw new InvalidOperationException($"Missing row {index} of {list.Items.Count}, size {list.ActualWidth}x{list.ActualHeight}");
+                var box = Descendant<CheckBox>(row);
+                box.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+                box.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+                Snap(review, "review");
+                Click(review.RestoreButton);
+            };
+            Open(review, modal: true);
+            Check(review.Result == output.Replace("周四","周二"), "restore only the selected date");
+        }
+    }
+}

@@ -27,6 +27,7 @@ public sealed class Draft(string original = "")
     public string Original { get; private set; } = original;
     private readonly List<DraftVersion> versions = [new(original, [])];
     public DraftVersion Current => versions[^1];
+    public string PreviousText => Count > 1 ? versions[^2].Text : Original;
     public int Count => versions.Count;
     public int Revision { get; private set; }
     public void Manual(string text, Review? review = null)

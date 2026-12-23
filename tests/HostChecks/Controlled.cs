@@ -13,6 +13,8 @@ internal sealed partial class Controlled : IAsyncDisposable
     internal string Address => server.Urls.Single();
     internal int ChatCount;
     internal bool RequireTrialKey;
+    internal (string Source, string Instruction, string Output) Example { get; set; } =
+        ("项目暂定周二交付 v2.1。", "把周二改为周四，其余原样保留。", "项目暂定周四交付 v2.1。");
 
     private Controlled()
     {
@@ -31,11 +33,11 @@ internal sealed partial class Controlled : IAsyncDisposable
             var messages = body.RootElement.GetProperty("messages");
             using var task = JsonDocument.Parse(messages[1].GetProperty("content").GetString()!);
             var input = task.RootElement;
-            if (input.GetProperty("source").GetString() != "项目暂定周二交付 v2.1。" ||
-                input.GetProperty("instruction").GetString() != "把周二改为周四，其余原样保留。")
+            if (input.GetProperty("source").GetString() != Example.Source ||
+                input.GetProperty("instruction").GetString() != Example.Instruction)
             { context.Response.StatusCode = 400; return; }
             await context.Response.WriteAsJsonAsync(new { choices = new[] {
-                new { finish_reason = "stop", message = new { content = "项目暂定周四交付 v2.1。" } } } });
+                new { finish_reason = "stop", message = new { content = Example.Output } } } });
         });
     }
     // Developer-only fixture. Keep the known replies outside the desktop app.

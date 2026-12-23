@@ -1,42 +1,114 @@
 <Window x:Class="InputAssistant.Desktop.ReviewWindow" x:ClassModifier="internal"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Style="{StaticResource Surface}" Title="核对改稿" Width="660" Height="516" MinWidth="460" MinHeight="340"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-    <DockPanel Margin="20,18">
-        <StackPanel DockPanel.Dock="Top">
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:InputAssistant.Desktop"
+    Style="{StaticResource Surface}" Title="核对改稿" Width="818" Height="660" MinWidth="570" MinHeight="444"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style x:Key="Phrase" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="LineHeight" Value="24"/>
+            <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+            <Setter Property="Margin" Value="10,0"/>
+        </Style>
+        <Style x:Key="Comparison" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Padding" Value="21,0,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Pale}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="White" Padding="24,18" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <CheckBox x:Name="FromStart" DockPanel.Dock="Right" Content="与原稿对照" Margin="8,0,0,0"
                           VerticalAlignment="Center" Click="SwitchBase"/>
-                <TextBlock FontSize="20" FontWeight="SemiBold" Text="核对改稿"/>
+                <TextBlock Style="{StaticResource Title}" Text="对照修改"/>
+                <TextBlock x:Name="Total" Style="{StaticResource Detail}" Margin="12,3,0,0"/>
             </DockPanel>
-            <ScrollViewer MaxHeight="134" VerticalScrollBarVisibility="Auto" Margin="0,8">
-                <TextBlock x:Name="Issues" TextWrapping="Wrap" Foreground="#87430C"/>
-            </ScrollViewer>
-            <Grid Margin="0,0,0,8">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                <TextBlock Text="还原" HorizontalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Text="改前"/>
-                <TextBlock Grid.Column="2" Text="改后"/>
-            </Grid>
-        </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="保留现稿" IsCancel="True" Margin="0,0,10,0"/>
-            <Button Content="还原勾选项" Style="{StaticResource Primary}" Click="Restore"/>
-        </StackPanel>
-        <ListBox x:Name="ItemsList" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 VirtualizingStackPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch"
-                 BorderBrush="{StaticResource Line}" Background="White">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="0,8">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="70"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <CheckBox IsChecked="{Binding Revert}" HorizontalAlignment="Center" AutomationProperties.Name="还原这处"/>
-                        <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Before}" Foreground="#964830" Margin="0,0,10,0"/>
-                        <TextBlock Grid.Column="2" TextWrapping="Wrap" Text="{Binding After}" Foreground="{StaticResource Accent}"/>
+        </Border>
+        <Border DockPanel.Dock="Top" CornerRadius="10" Margin="20,16,20,0" Padding="14,10" Background="{StaticResource Amber}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Text, ElementName=Issues}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <Path Style="{StaticResource Symbol}" Data="{StaticResource IconFlag}" Stroke="{StaticResource Caution}" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                <ScrollViewer MaxHeight="72" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="Issues" LineHeight="22" TextWrapping="Wrap" Foreground="{StaticResource Caution}"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Footer}">
+            <DockPanel>
+                <Button x:Name="RestoreButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Restore" ui:Ui.Icon="{StaticResource IconUndo}"/>
+                <Button DockPanel.Dock="Right" Content="保留现稿" IsCancel="True" Margin="0,0,10,0" MinHeight="38"/>
+                <TextBlock Style="{StaticResource Detail}" Text="勾选要还原的修改"/>
+            </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="20,16">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <TextBlock Text="还原" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                        <TextBlock Grid.Column="1" Text="修改前" Margin="10,0" Foreground="{StaticResource Red}" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="2" Text="当前稿" Margin="10,0" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
                     </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+                </Border>
+                <Grid>
+                    <ListBox x:Name="ItemsList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             VirtualizingStackPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch"
+                             Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,8">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Row" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource Paper}"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Revert, Mode=TwoWay}" Click="Mark" AutomationProperties.Name="还原这处" Style="{StaticResource Comparison}">
+                                    <Grid Margin="14,11,0,11">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Phrase}"><Run Text="{Binding Before.Left,Mode=OneWay}"/><Run Background="{StaticResource Rose}" Foreground="{StaticResource Red}" FontWeight="SemiBold" Text="{Binding Before.Change,Mode=OneWay}"/><Run Text="{Binding Before.Right,Mode=OneWay}"/></TextBlock>
+                                        <TextBlock Grid.Column="1" Style="{StaticResource Phrase}"><Run Text="{Binding After.Left,Mode=OneWay}"/><Run Background="{StaticResource Mint}" Foreground="{StaticResource Deep}" FontWeight="SemiBold" Text="{Binding After.Change,Mode=OneWay}"/><Run Text="{Binding After.Right,Mode=OneWay}"/></TextBlock>
+                                    </Grid>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="当前稿与对照稿内容相同" HorizontalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Detail}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasItems,ElementName=ItemsList}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </DockPanel>
+        </Border>
     </DockPanel>
 </Window>

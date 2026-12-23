@@ -32,6 +32,12 @@ internal static partial class Program
                 form.Controls.Add(edit);
                 string original = edit.Text;
                 await using var controlled = await Controlled.Start();
+                if (args.Contains("--gallery"))
+                {
+                    await Gallery(services, controlled, args);
+                    status = 0;
+                    return;
+                }
                 var c = new Connection(Guid.NewGuid(), controlled.Address + "/group/v1");
                 var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled") { AllowInput = true };
                 var before = services.Options;
@@ -248,10 +254,10 @@ internal static partial class Program
     private static void Capture(Window window, string name)
     {
         window.UpdateLayout();
-        var view = (FrameworkElement)window.Content;
-        var dpi = VisualTreeHelper.GetDpi(view);
-        var bmp = new RenderTargetBitmap((int)(window.ActualWidth * dpi.DpiScaleX),
-            (int)(window.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        var view = (FrameworkElement)VisualTreeHelper.GetChild(window,0);
+        var bitmapSize = view.RenderSize;
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(bitmapSize.Width),
+            (int)Math.Ceiling(bitmapSize.Height), 96, 96, PixelFormats.Pbgra32);
         bmp.Render(view);
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bmp));

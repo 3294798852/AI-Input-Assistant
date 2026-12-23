@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- All icons use a shared 20 by 20 drawing grid. -->
+    <Geometry x:Key="IconWave">M2 8 V12 M6 5 V15 M10 2 V18 M14 6 V14 M18 8 V12</Geometry>
+    <Geometry x:Key="IconEdit">M3 17 L4 13 14 3 Q15 2 16 3 L17 4 Q18 5 17 6 L7 16 Z M12 5 L15 8 M11 17 H17</Geometry>
+    <Geometry x:Key="IconBook">M10 5 C8 3 5 3 2 4 V16 C5 15 8 15 10 17 C12 15 15 15 18 16 V4 C15 3 12 3 10 5 V17</Geometry>
+    <Geometry x:Key="IconSettings">M8 2 H12 L12.6 4.2 14 5 16.2 4.5 18 7.5 16.4 9 V11 L18 12.5 16.2 15.5 14 15 12.6 15.8 12 18 H8 L7.4 15.8 6 15 3.8 15.5 2 12.5 3.6 11 V9 L2 7.5 3.8 4.5 6 5 7.4 4.2 Z M13 10 A3 3 0 1 1 7 10 A3 3 0 1 1 13 10</Geometry>
+    <Geometry x:Key="IconReference">M7 10 L12 5 A2 2 0 0 1 15 8 L8 15 A3.6 3.6 0 0 1 3 10 L10 3 A5 5 0 0 1 17 10 L10 17</Geometry>
+    <Geometry x:Key="IconMic">M7 5 A3 3 0 0 1 13 5 V10 A3 3 0 0 1 7 10 Z M4 9 V10 A6 6 0 0 0 16 10 V9 M10 16 V18</Geometry>
+    <Geometry x:Key="IconSpark">M8 4 C9 9 10 10 15 11 C10 12 9 13 8 18 C7 13 6 12 1.5 11 C6 10 7 9 8 4 Z M15 2 V7 M12.5 4.5 H17.5</Geometry>
+    <Geometry x:Key="IconCopy">M7 9 Q7 7 9 7 H15 Q17 7 17 9 V16 Q17 18 15 18 H9 Q7 18 7 16 Z M4 13 Q2.5 13 2.5 11 V4 Q2.5 2 4.5 2 H11 Q13 2 13 4</Geometry>
+    <Geometry x:Key="IconReturn">M17 4 V10 Q17 12 15 12 H3 M8 7 L3 12 8 17</Geometry>
+    <Geometry x:Key="IconUndo">M7 4 L2 9 7 14 M3 9 H12 Q17 9 17 14 V16</Geometry>
+    <Geometry x:Key="IconReset">M3 3 V8 H8 M3 8 A7 7 0 1 1 4 14 M10 6 V10 L13 12</Geometry>
+    <Geometry x:Key="IconCompare">M8 3 H4 Q2 3 2 5 V15 Q2 17 4 17 H8 Z M12 3 H16 Q18 3 18 5 V15 Q18 17 16 17 H12 Z</Geometry>
+    <Geometry x:Key="IconSound">M3 7 H6 L10 3 V17 L6 13 H3 Z M13 7 Q16 10 13 13 M15.5 4.5 Q21 10 15.5 15.5</Geometry>
+    <Geometry x:Key="IconList">M7 5 H17 M7 10 H17 M7 15 H17 M3 5 H3.4 M3 10 H3.4 M3 15 H3.4</Geometry>
+    <Geometry x:Key="IconShort">M3 5 H17 M3 10 H13 M3 15 H9</Geometry>
+    <Geometry x:Key="IconPolish">M3 5 H10 M3 10 H8 M3 15 H10 M14 8 Q14.5 11.5 18 12 Q14.5 12.5 14 16 Q13.5 12.5 10 12 Q13.5 11.5 14 8 Z</Geometry>
+    <Geometry x:Key="IconDown">M5 8 L10 13 15 8</Geometry>
+    <Geometry x:Key="IconNext">M8 5 L13 10 8 15</Geometry>
+    <Geometry x:Key="IconCheck">M4 10 L8 14 16 6</Geometry>
+    <Geometry x:Key="IconPlus">M4 10 H16 M10 4 V16</Geometry>
+    <Geometry x:Key="IconStop">M5 4 H15 Q16 4 16 5 V15 Q16 16 15 16 H5 Q4 16 4 15 V5 Q4 4 5 4 Z</Geometry>
+    <Geometry x:Key="IconInfo">M18 10 A8 8 0 1 1 2 10 A8 8 0 1 1 18 10 M10 6 V6.3 M10 9 V14</Geometry>
+    <Geometry x:Key="IconFlag">M3 18 V3 C7 0 12 6 17 3 V12 C12 15 8 9 3 12</Geometry>
+    <Geometry x:Key="IconSearch">M14.5 8.5 A6 6 0 1 1 2.5 8.5 A6 6 0 1 1 14.5 8.5 M13 13 L17.5 17.5</Geometry>
+    <Geometry x:Key="IconTerm">M2 15 L6.5 4 11 15 M4 11 H9 M17.8 9 V15 M17.8 12 A2.6 3 0 1 0 12.6 12 A2.6 3 0 1 0 17.8 12</Geometry>
+    <Geometry x:Key="IconText">M3 7 V4 H17 V7 M10 4 V16 M7 16 H13</Geometry>
+    <Geometry x:Key="IconLink">M8 7 L11 4 A3.8 3.8 0 0 1 16 9 L13 12 M7 8 L4 11 A3.8 3.8 0 0 0 9 16 L12 13 M7.5 12.5 L12.5 7.5</Geometry>
+    <Geometry x:Key="IconNote">M4 4 Q4 2 6 2 H12 L16 6 V16 Q16 18 14 18 H6 Q4 18 4 16 Z M11 2 V7 H16 M7.5 10 H12.5 M7.5 14 H11</Geometry>
+    <Geometry x:Key="IconLock">M6 8 V6 A4 4 0 1 1 14 6 V8 M5 8 H15 Q17 8 17 10 V16 Q17 18 15 18 H5 Q3 18 3 16 V10 Q3 8 5 8 Z M10 12 V14</Geometry>
+    <Geometry x:Key="IconFolder">M2 6 Q2 4 4 4 H8 L10 6 H16 Q18 6 18 8 V14 Q18 16 16 16 H4 Q2 16 2 14 Z M2 9 H18</Geometry>
+    <Geometry x:Key="IconTrash">M3 5 H17 M8 5 V2.5 H12 V5 M5 5 L6 17 H14 L15 5 M8.5 8.5 V13.5 M11.5 8.5 V13.5</Geometry>
+    <Geometry x:Key="IconTest">M2 10 H5 L7.5 4 11 16 14 8 15 10 H18</Geometry>
+    <Geometry x:Key="IconSliders">M3 6 H6 M10 6 H17 M3 14 H10 M14 14 H17 M10 6 A2 2 0 1 1 6 6 A2 2 0 1 1 10 6 M14 14 A2 2 0 1 1 10 14 A2 2 0 1 1 14 14</Geometry>
+    <Style x:Key="Symbol" TargetType="Path">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Stretch" Value="None"/>
+        <Setter Property="Stroke" Value="{Binding Path=(TextElement.Foreground),RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="StrokeThickness" Value="1.6"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+</ResourceDictionary>
