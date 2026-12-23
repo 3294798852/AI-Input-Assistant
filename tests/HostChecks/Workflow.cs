@@ -42,6 +42,27 @@ internal static partial class Program
                 var model = new ModelConfig(Guid.NewGuid(), "本机测试", c.Id, Protocol.Chat, "controlled") { AllowInput = true };
                 var before = services.Options;
                 await services.Settings.Save(before, before.SaveModel(model,c));
+                if (args.Contains("--body"))
+                {
+                    var speech = controlled.Speech(Protocol.CustomSpeech);
+                    before = services.Options;
+                    await services.Settings.Save(before, before.SaveModel(speech.Model, speech.Connection) with
+                        { Preview = false, CleanSpeech = false });
+                    app.OpenDraft();
+                    var panel = (DraftWindow)app.MainWindow;
+                    Check(panel.Dictate.IsVisible && !panel.Requirements.IsVisible, "empty draft actions");
+                    Click(panel.Dictate);
+                    await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                    Check(panel.Body.IsReadOnly && !panel.PasteButton.IsEnabled, "protect the voice destination");
+                    Click(panel.Dictate);
+                    await Until(() => !panel.Busy);
+                    Check(panel.Body.Text == Controlled.Phrase && panel.Instruction.Text == "" && controlled.ChatCount == 0,
+                        "standalone dictation fills the body only");
+                    Check(panel.Replay.IsVisible && panel.CopyButton.IsVisible && !panel.Write.IsVisible && !panel.Dictate.IsVisible,
+                        "preview and replay without an external target");
+                    status = 0;
+                    return;
+                }
                 if (args.Contains("--profiles"))
                 {
                     controlled.RequireTrialKey = true;
@@ -115,7 +136,8 @@ internal static partial class Program
                 form.Activate();
                 edit.Focus();
                 edit.Select(3,scope.Length);
-                await Until(() => Targets.Foreground == form.Handle && edit.Focused);
+                await Until(() => Targets.Foreground == form.Handle && edit.Focused, () =>
+                    $"test host={form.Handle:X}, foreground={Targets.Foreground:X}, edit focused={edit.Focused}");
                 if (args.Contains("--requirement"))
                 {
                     const string spoken = "把周二改为周四，其余原样保留。";
@@ -244,11 +266,11 @@ internal static partial class Program
     private static void Click(System.Windows.Controls.Button b) =>
         b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
 
-    private static async Task Until(Func<bool> test)
+    private static async Task Until(Func<bool> test, Func<string>? diagnostic = null)
     {
         var limit = DateTime.UtcNow.AddSeconds(6);
         while (!test() && DateTime.UtcNow < limit) await Task.Delay(25);
-        if (!test()) throw new TimeoutException("Controlled host did not reach expected UI state.");
+        if (!test()) throw new TimeoutException("Controlled host did not reach expected UI state. " + diagnostic?.Invoke());
     }
 
     private static void Capture(Window window, string name)

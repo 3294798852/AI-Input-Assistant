@@ -7,7 +7,7 @@ using InputAssistant.Core;
 
 namespace InputAssistant.Desktop;
 
-internal partial class ReviewWindow : Window
+internal partial class ReviewWindow : WorkspaceWindow
 {
     private sealed record Excerpt(string Left, string Change, string Right);
 
@@ -56,7 +56,6 @@ internal partial class ReviewWindow : Window
     internal ReviewWindow(string previous, string text, Review review)
     {
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
         Result = text;
         current = new(text);
         Issues.Text = string.Join("\n", review.Warnings);

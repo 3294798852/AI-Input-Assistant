@@ -3,34 +3,19 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="clr-namespace:InputAssistant.Desktop">
     <DockPanel>
-        <Border DockPanel.Dock="Top" Background="{StaticResource Paper}" Padding="12" Margin="26,0,26,6" CornerRadius="11">
-            <DockPanel x:Name="Choices">
-                <Button x:Name="DisableButton" DockPanel.Dock="Right" Content="关闭此功能" Margin="8,0,0,0" Click="Disable" Style="{StaticResource Ghost}"
-                        ToolTip="停用当前功能，保留已保存的方案"/>
-                <Button DockPanel.Dock="Right" Content="新建方案" Margin="10,0,0,0" Click="Add" Style="{StaticResource Tonal}"
-                        ui:Ui.Icon="{StaticResource IconPlus}"/>
-                <ComboBox x:Name="Saved" DisplayMemberPath="Name" SelectionChanged="LoadModel"
-                          AutomationProperties.Name="已有方案">
-                    <ComboBox.Style>
-                        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-                            <Setter Property="ui:Ui.Hint" Value="选择已存方案"/>
-                            <Style.Triggers>
-                                <Trigger Property="HasItems" Value="False">
-                                    <Setter Property="ui:Ui.Hint" Value="暂无已存方案"/>
-                                    <Setter Property="IsEnabled" Value="False"/>
-                                    <Setter Property="Opacity" Value="1"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ComboBox.Style>
-                </ComboBox>
-            </DockPanel>
-        </Border>
+        <DockPanel x:Name="Choices" DockPanel.Dock="Top" Margin="26,10,26,8">
+            <Button x:Name="DisableButton" DockPanel.Dock="Right" Content="停用" Margin="8,0,0,0" Click="Disable" Style="{StaticResource Ghost}"
+                    ToolTip="停用当前功能，保留已保存的方案"/>
+            <Button DockPanel.Dock="Right" Content="新建方案" Margin="10,0,0,0" Click="Add" Style="{StaticResource Tonal}"
+                    ui:Ui.Icon="{StaticResource IconPlus}"/>
+            <ComboBox x:Name="Saved" DisplayMemberPath="Name" SelectionChanged="LoadModel"
+                      ui:Ui.Hint="选择已有方案" AutomationProperties.Name="已有方案"/>
+        </DockPanel>
         <Border DockPanel.Dock="Bottom" Style="{StaticResource Footer}">
             <DockPanel>
                 <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="保存并启用"
                         ui:Ui.Icon="{StaticResource IconCheck}" Click="Save"/>
-                <Button x:Name="TestButton" DockPanel.Dock="Right" Content="测试当前方案" Click="Test" Margin="0,0,10,0" MinHeight="38">
+                <Button x:Name="TestButton" DockPanel.Dock="Right" Content="测试连接" Click="Test" Margin="0,0,10,0" MinHeight="38">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                             <Setter Property="ui:Ui.Icon" Value="{StaticResource IconTest}"/>
@@ -66,7 +51,7 @@
                     <CheckBox x:Name="Plaintext" Margin="0,8,0,0" Visibility="Collapsed"
                               Content="允许此地址明文传输，网络中的其他人可能读取内容与密钥"
                               Checked="Changed" Unchecked="Changed"/>
-                    <TextBlock x:Name="Destination" Style="{StaticResource Detail}" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="Destination" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <StackPanel>
@@ -99,20 +84,12 @@
                     <TextBlock Text="资源 ID" Style="{StaticResource Label}"/>
                     <TextBox x:Name="Resource"/>
                 </StackPanel>
-                <Border Margin="0,18,0,10" Padding="14,11" Background="{StaticResource Paper}" CornerRadius="10">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,4">
-                            <Path Data="{StaticResource IconLock}" Style="{StaticResource Symbol}" Stroke="{StaticResource Accent}" Margin="0,0,7,0"/>
-                            <TextBlock Text="授权范围" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <WrapPanel>
-                            <CheckBox x:Name="InputPermission"/>
-                            <CheckBox x:Name="Terms" Content="附加相关术语"/>
-                            <CheckBox x:Name="BackgroundPermission" Content="附加相关偏好与背景"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-                <Expander x:Name="Advanced" Header="输出、超时与自定义映射" Padding="0,4,0,10">
+                <WrapPanel Margin="0,18,0,8">
+                    <CheckBox x:Name="InputPermission"/>
+                    <CheckBox x:Name="Terms" Content="附加相关术语"/>
+                    <CheckBox x:Name="BackgroundPermission" Content="附加偏好与背景"/>
+                </WrapPanel>
+                <Expander x:Name="Advanced" Header="高级设置" ToolTip="输出、超时与自定义映射" Padding="0,4,0,10">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -147,7 +124,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Expander>
-                <TextBlock x:Name="History" Margin="0,8,0,0" Style="{StaticResource Detail}"/>
+                <TextBlock x:Name="History" Margin="0,8,0,0" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

@@ -12,7 +12,7 @@ internal sealed class Notice : Window
 {
     private readonly DispatcherTimer timer = new();
     private readonly System.Windows.Shapes.Path glyph = new();
-    private static readonly Brush Signal = new SolidColorBrush(Color.FromRgb(115,231,201));
+    private static readonly Brush Signal = new SolidColorBrush(Color.FromRgb(179,182,255));
 
     private sealed class Meter : FrameworkElement
     {
@@ -50,7 +50,7 @@ internal sealed class Notice : Window
         SizeToContent = SizeToContent.WidthAndHeight;
         Style = (Style)FindResource("Surface");
         glyph.Style = (Style)FindResource("Symbol");
-        glyph.Stroke = Signal;
+        glyph.Fill = Signal;
         glyph.Data = (Geometry)FindResource(text == "已写入" ? "IconCheck" : "IconInfo");
         panel.Children.Add(glyph);
         label.Text = text;
@@ -69,7 +69,7 @@ internal sealed class Notice : Window
         Content = new Border
         {
             CornerRadius = new CornerRadius(18), Padding = new Thickness(15,9,9,9),
-            Background = (Brush)FindResource("Ink"), BorderBrush = new SolidColorBrush(Color.FromRgb(59,86,81)),
+            Background = (Brush)FindResource("Ink"), BorderBrush = new SolidColorBrush(Color.FromRgb(64,66,86)),
             BorderThickness = new Thickness(1), Child = panel
         };
         SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Watch);

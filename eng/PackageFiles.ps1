@@ -51,6 +51,7 @@ $fx = "$env:NUGET_PACKAGES/microsoft.netcore.app.runtime.win-x64/10.0.16"
 Copy-Item -LiteralPath "$fx/LICENSE.TXT" -Destination "$notices/dotnet.txt"
 Copy-Item -LiteralPath "$fx/THIRD-PARTY-NOTICES.TXT" -Destination "$notices/dotnet-ThirdPartyNotices.txt"
 Copy-Item -LiteralPath "$env:NUGET_PACKAGES/microsoft.windowsdesktop.app.runtime.win-x64/10.0.16/LICENSE" -Destination "$notices/windowsdesktop.txt"
+Copy-Item -LiteralPath "$repoRoot/src/Desktop/Theme/Fluent-System-Icons.txt" -Destination $notices.FullName
 Copy-Item -LiteralPath "$repoRoot/LICENSE" -Destination "$Destination/LICENSE.txt"
 $guide = Get-Content -LiteralPath "$repoRoot/docs/09-试用指南.md" -Raw -Encoding utf8
 $guide = $guide -replace '(?m)^#{1,3} ','' -replace '`','' -replace '\[([^\]]+)\]\((https?://[^)]+)\)','$1 $2'

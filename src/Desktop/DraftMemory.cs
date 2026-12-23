@@ -58,11 +58,12 @@ internal partial class DraftWindow
         referencesTimer.Stop();
         var project = services.Options.Context(target.App).Project;
         Book.Content = project == "" ? "我的记忆" : "记忆 · " + project;
-        Book.ToolTip = "切换项目、管理记忆或插入片段";
+        Book.ToolTip = Book.Content;
         var result = ResolveReferences(Instruction.Text);
         int count = result.Hits.Select(h=>h.Item.Id).Union(sent).Count();
         var suggestion = result.Hits.FirstOrDefault(x=>x.Alternative);
         ReferencesButton.Content = suggestion!=null && suggestion.Item.Key.Length<=8 ? "建议 · "+suggestion.Item.Key : $"参考 {count}";
+        ReferencesButton.Visibility = count > 0 || ignore.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ReferencesButton.ToolTip = "查看本次候选与已附加的记忆";
     }
 

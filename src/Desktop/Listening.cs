@@ -53,7 +53,7 @@ public partial class App
             BeginListening(Target.NoTarget("口述要求"), draft, fromKey);
     }
 
-    private void BeginListening(Target target, DraftWindow? panel, bool fromKey)
+    private void BeginListening(Target target, DraftWindow? panel, bool fromKey, bool intoBody = false)
     {
         var prefs = services.Options;
         Plan? plan;
@@ -61,19 +61,19 @@ public partial class App
         catch (AssistantException e) { Notify(e.Message); return; }
         if (plan == null)
         {
-            Notify("请先在设置中启用语音识别。");
-            if (panel != null) OpenSettings();
+            if (panel != null) OpenSettings(Lane.Speech);
+            else Notify("请先在设置中启用语音识别。");
             return;
         }
         string[] terms = definition==null ? services.Book.Index(prefs.Context(panel?.HostApp ?? target.App))
             .ForSpeech(plan,prefs) : [];
         var job = new SpeechJob(plan, terms);
         cancelled = stopping = false;
-        var action = definition!=null ? "定义记忆" : panel == null ? "听写" : "口述要求";
+        var action = definition!=null ? "定义记忆" : panel == null || intoBody ? "听写" : "口述要求";
         ShowNotice($"正在准备{action}…", 0, ("停止",StopListening), ("取消",CancelListening));
         var bar = notice!;
         hotkeys.Register(UserAction.Cancel,0x1B,0);
-        panel?.Hearing(true);
+        panel?.Hearing(true, intoBody);
         var caption = new Progress<string>(s =>
         {
             if (notice != bar || stopping || cancelled || string.IsNullOrWhiteSpace(s)) return;
@@ -91,7 +91,7 @@ public partial class App
             held.Tick += HeldKey;
             held.Start();
         }
-        _ = FinishListening(turn, panel, target, prefs);
+        _ = FinishListening(turn, panel, target, prefs, intoBody);
     }
 
     private void HeldKey(object? sender, EventArgs e)
@@ -117,7 +117,7 @@ public partial class App
         notice?.Close();
     }
 
-    private async Task FinishListening(SpeechTurn turn, DraftWindow? panel, Target target, Preferences prefs)
+    private async Task FinishListening(SpeechTurn turn, DraftWindow? panel, Target target, Preferences prefs, bool intoBody)
     {
         await using var owner = turn;
         var define=definition;
@@ -135,13 +135,19 @@ public partial class App
             definitionStatus = null;
             hotkeys.Unregister(UserAction.Cancel);
             notice?.Close();
-            panel?.Hearing(false);
+            panel?.Hearing(false, intoBody);
         }
         if (cancelled) return;
         if (define!=null) { define(result.Text); return; }
         if (panel != null)
         {
-            if (panel.IsVisible && draft == panel) panel.Received(result.Text,turn.TakeRecording());
+            if (!panel.IsVisible || draft != panel) return;
+            if (!intoBody) panel.Received(result.Text,turn.TakeRecording());
+            else if (panel.Empty)
+            {
+                panel.ReceiveBody(result.Text);
+                await PreviewSpeech(panel, turn, target, prefs, Intent.NeedsCleaning(result.Text));
+            }
             return;
         }
 
@@ -167,7 +173,11 @@ public partial class App
             target = Target.NoTarget("原位置已变化，保留本次转写。");
         if (session != stamp) return;
         ShowDraft(target,text);
-        var window = draft!;
+        await PreviewSpeech(draft!, turn, target, prefs, needsClean);
+    }
+
+    private async Task PreviewSpeech(DraftWindow window, SpeechTurn turn, Target target, Preferences prefs, bool needsClean)
+    {
         window.Attach(turn.TakeRecording());
         if (needsClean && prefs.CleanSpeech && prefs.Editor != null && services.Options == prefs)
             await window.CleanVoice();

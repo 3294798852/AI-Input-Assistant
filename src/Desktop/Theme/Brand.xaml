@@ -1,0 +1,33 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <LinearGradientBrush x:Key="Brand" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#7369F9"/>
+        <GradientStop Offset=".56" Color="#5854EF"/>
+        <GradientStop Offset="1" Color="#4841D7"/>
+    </LinearGradientBrush>
+    <DrawingImage x:Key="Mark">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M0 0 H32 V32 H0 Z" Brush="Transparent"/>
+                <GeometryDrawing Geometry="M1 19 C3 19 4.5 16.6 6.1 12.1 L7.2 8.8 C8.4 5.4 11.4 5.3 12.7 9.1 L16 19.3 L12.1 25.9 L9.2 15.6 C7.8 21.4 5.6 23.5 2.5 23.5 Q.2 23.5 1 19 Z">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,.6">
+                            <GradientStop Offset="0" Color="#5AC8FC"/>
+                            <GradientStop Offset=".5" Color="#5480FB"/>
+                            <GradientStop Offset="1" Color="#373BDD"/>
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M9.8 17.6 C11.4 21.3 12.6 21.4 14 16.7 L17.2 5.9 C18.6 1.5 22.3 1.5 23.5 5.8 L26.5 16.6 Q27.1 19 29.1 19 H30.8 V23.5 H28.8 C24.1 23.5 22.6 21.2 20.8 14.1 L20.35 12.5 L16.35 25.8 C15 30 12.2 30 11.1 25.8 L9 15 Z">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0,.9" EndPoint="1,.25">
+                            <GradientStop Offset="0" Color="#373BDC"/>
+                            <GradientStop Offset=".5" Color="#5854F6"/>
+                            <GradientStop Offset="1" Color="#9C72FC"/>
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>

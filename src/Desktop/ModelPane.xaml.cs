@@ -45,7 +45,7 @@ internal partial class ModelPane : UserControl
         PresetBox.ItemsSource = Preset.All.Where(x => x.Protocol.Lane() == lane).ToArray();
         bool text = lane == Lane.Text;
         TextOptionsPanel.Visibility = BackgroundPermission.Visibility = See(text);
-        InputPermission.Content = text ? "允许向此服务发送正文与要求" : "允许向此服务发送本次音频";
+        InputPermission.Content = text ? "允许发送正文与要求" : "允许发送本次音频";
         Reload();
     }
 
@@ -55,6 +55,7 @@ internal partial class ModelPane : UserControl
         var options = services.Options;
         var all = options.Models.Where(x => x.Protocol.Lane() == lane).ToArray();
         DisableButton.Visibility = See(options.Active(lane) != null);
+        Choices.Visibility = See(all.Length > 0);
         Saved.ItemsSource = all;
         Saved.SelectedItem = all.FirstOrDefault(x => x.Id == options.Active(lane)) ?? all.FirstOrDefault();
         Display(Saved.SelectedItem as ModelConfig);
@@ -123,8 +124,8 @@ internal partial class ModelPane : UserControl
             Protocol.CustomSpeech or Protocol.CustomText => "模型名（可留空）",
             _ => "模型名或部署 ID"
         };
-        History.Text = m?.Tested is { } v ? $"已存方案上次测试   {v.Time.LocalDateTime:g}    {v.Mode}    {v.Milliseconds} ms" :
-            m == null ? "可以先用合成样例试跑，保存后启用。" : "此方案没有已保存的测试记录。";
+        History.Text = m?.Tested is { } v ? $"上次测试   {v.Time.LocalDateTime:g}    {v.Mode}    {v.Milliseconds} ms" : "";
+        History.Visibility = See(History.Text.Length > 0);
         RemoveButton.Visibility = See(m != null);
         Scroller.ScrollToTop();
         updating = false;
@@ -171,7 +172,8 @@ internal partial class ModelPane : UserControl
         HeaderLabel.Text = c.Auth == Auth.DoubaoLegacy ? "应用 ID" : "认证请求头名称";
         KeyLabel.Text = existing?.SameReceiver(c) == true && existing.Credential != null ?
             "密钥（已保存，留空保持）" : "密钥";
-        if (Selected.Protocol.Managed()) return;
+        Destination.Visibility = See(!Selected.Protocol.Managed() && c.Address.Length > 0);
+        if (Destination.Visibility == Visibility.Collapsed) return;
         try { Destination.Text = c.Resolve(Selected.Protocol).ToString(); }
         catch (AssistantException ex) { Destination.Text = ex.Message; }
     }
@@ -261,7 +263,7 @@ internal partial class ModelPane : UserControl
     {
         if (test != null) { CancelTest(); return; }
         await PreviewTest(message => MessageBox.Show(Window.GetWindow(this), message,
-            "测试当前方案", MessageBoxButton.OKCancel,MessageBoxImage.Information) == MessageBoxResult.OK);
+            "测试连接", MessageBoxButton.OKCancel,MessageBoxImage.Information) == MessageBoxResult.OK);
     }
 
     internal async Task PreviewTest(Func<string,bool> confirm)
@@ -296,7 +298,7 @@ internal partial class ModelPane : UserControl
         {
             test = null;
             Choices.IsEnabled = Fields.IsEnabled = SaveButton.IsEnabled = RemoveButton.IsEnabled = true;
-            TestButton.Content = "测试当前方案";
+            TestButton.Content = "测试连接";
         }
     }
     private void Choose(object sender, RoutedEventArgs e)

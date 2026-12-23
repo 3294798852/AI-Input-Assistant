@@ -1,225 +1,190 @@
-<Window x:Class="InputAssistant.Desktop.DraftWindow" x:ClassModifier="internal"
+<ui:WorkspaceWindow x:Class="InputAssistant.Desktop.DraftWindow" x:ClassModifier="internal"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="clr-namespace:InputAssistant.Desktop"
-    Title="输入助手" Width="852" Height="694" MinWidth="688" MinHeight="568" WindowStartupLocation="CenterScreen"
-    Style="{StaticResource Surface}" PreviewKeyDown="OnKey" Closing="OnClosing">
-    <Window.Resources>
-        <Style x:Key="Shortcut" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Paper}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-            <Setter Property="BorderThickness" Value="1,1,1,2"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-        </Style>
-        <Style x:Key="QuickAction" TargetType="Button" BasedOn="{StaticResource Ghost}">
-            <Setter Property="Padding" Value="9,4"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="Background" Value="#E6EFEC"/>
-            <Setter Property="Foreground" Value="#335C55"/>
-            <Setter Property="MinHeight" Value="30"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#D3EBE4"/></Trigger>
-            </Style.Triggers>
-        </Style>
-    </Window.Resources>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,14">
-            <DockPanel>
-                <Border Width="42" Height="42" Background="{StaticResource Brand}" CornerRadius="13" Margin="0,0,13,0">
-                    <Viewbox Width="26" Height="26">
-                        <Path Style="{StaticResource Symbol}" Data="{StaticResource IconWave}" Stroke="White" StrokeThickness="2.2"/>
-                    </Viewbox>
-                </Border>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="Actions" VerticalAlignment="Center">
-                    <Button x:Name="Book" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconBook}"
-                            Content="我的记忆" Click="Manage" MaxWidth="170" ContentTemplate="{StaticResource Clipped}"/>
-                    <Border Width="1" Height="20" Background="{StaticResource Line}" Margin="8,0"/>
-                    <Button x:Name="SettingsButton" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconSettings}"
-                            Content="模型设置" Click="OpenSettings" MaxWidth="174" ContentTemplate="{StaticResource Clipped}"/>
-                </StackPanel>
-                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                    <TextBlock x:Name="Heading" Style="{StaticResource Title}"/>
-                    <TextBlock x:Name="Destination" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,2,0,0"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="20,16,20,0" SizeChanged="FitOriginal">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,8,14,8">
-                    <DockPanel>
-                        <StackPanel x:Name="History" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
-                            <Button Content="上稿" Click="Back" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconUndo}"/>
-                            <Button Content="回到原稿" Click="Reset" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconReset}"/>
-                            <Button x:Name="CompareButton" Content="对照修改" Click="Compare" Margin="6,0,0,0"
-                                    Style="{StaticResource Tonal}" MinHeight="32" Padding="11,5" ui:Ui.Icon="{StaticResource IconCompare}"/>
-                        </StackPanel>
-                        <Path Style="{StaticResource Symbol}" Data="{StaticResource IconEdit}" Stroke="{StaticResource Accent}" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="Version" Text="编辑正文" Style="{StaticResource SectionTitle}" MinHeight="26"/>
-                        <Expander x:Name="OriginalPanel" Header="原选区" Margin="18,0,0,0" HorizontalAlignment="Left"
-                                  Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
-                <Border Grid.Row="1" Margin="22,12,22,0" Padding="12,7" Background="{StaticResource Paper}"
-                        BorderBrush="#91C7BC" BorderThickness="3,0,0,0" CornerRadius="2,7,7,2">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsExpanded,ElementName=OriginalPanel}" Value="False">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <TextBox x:Name="Original" MaxHeight="48" Style="{StaticResource PlainText}" IsReadOnly="True"
-                             TextWrapping="Wrap" TextBlock.LineHeight="23" Foreground="{StaticResource Muted}"
-                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="原选区"/>
-                </Border>
-                <TextBox Grid.Row="2" x:Name="Body" Style="{StaticResource PlainText}" FontSize="18"
-                         TextChanged="BodyChanged" AcceptsReturn="True" TextWrapping="Wrap"
-                         VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                         AutomationProperties.Name="正文" TextBlock.LineHeight="30">
-                    <TextBox.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="记住这个" Click="Remember"/>
-                            <Separator/>
-                            <MenuItem Command="ApplicationCommands.Cut" Header="剪切"/>
-                            <MenuItem Command="ApplicationCommands.Copy" Header="复制"/>
-                            <MenuItem Command="ApplicationCommands.Paste" Header="粘贴"/>
-                            <MenuItem Command="ApplicationCommands.SelectAll" Header="全选"/>
+    Title="输入助手" Width="840" Height="574" MinWidth="566" MinHeight="404" WindowStartupLocation="CenterScreen"
+    Style="{StaticResource Workspace}" PreviewKeyDown="OnKey" Closing="OnClosing">
+    <ui:WorkspaceWindow.Toolbar>
+        <DockPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="Book" Content="我的记忆" Click="Manage" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource IconBook}"/>
+                <Button x:Name="SettingsButton" Content="设置" Click="OpenSettings" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource IconSettings}"/>
+                <Button x:Name="History" Content="更多操作" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource IconMore}" Click="ShowMenu">
+                    <Button.ContextMenu>
+                        <ContextMenu Style="{StaticResource ActionMenu}" Placement="Bottom" Opened="ShowHistory">
+                            <MenuItem x:Name="OriginalPanel" Header="显示原选区" IsCheckable="True" Click="ToggleOriginal" ui:Ui.Icon="{StaticResource IconOriginal}"/>
+                            <MenuItem x:Name="BackItem" Header="返回上一稿" Click="Back" ui:Ui.Icon="{StaticResource IconUndo}"/>
+                            <MenuItem x:Name="ResetItem" Header="回到原稿" Click="Reset" ui:Ui.Icon="{StaticResource IconReset}"/>
+                            <MenuItem Header="复制正文" Click="Copy" ui:Ui.Icon="{StaticResource IconCopy}"/>
+                            <MenuItem IsEnabled="False">
+                                <MenuItem.Header>
+                                    <StackPanel MaxWidth="320">
+                                        <TextBlock x:Name="Version"/>
+                                        <TextBlock x:Name="Prior" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
                         </ContextMenu>
-                    </TextBox.ContextMenu>
-                </TextBox>
-                <Viewbox Grid.Row="2" IsHitTestVisible="False" StretchDirection="DownOnly" Margin="20,8">
-                    <Viewbox.Style>
-                        <Style TargetType="Viewbox">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text,ElementName=Body}" Value="">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Viewbox.Style>
-                    <StackPanel HorizontalAlignment="Center">
-                        <Canvas Width="140" Height="100" HorizontalAlignment="Center">
-                            <Ellipse Width="104" Height="72" Canvas.Left="18" Canvas.Top="18" Fill="#F0F9F6"/>
-                            <Ellipse Width="84" Height="6" Canvas.Left="28" Canvas.Top="88" Fill="#E1EFEB"/>
-                            <Rectangle Width="54" Height="64" RadiusX="8" RadiusY="8" Canvas.Left="37" Canvas.Top="18"
-                                       Fill="#BDE8DD" RenderTransformOrigin=".5,.5">
-                                <Rectangle.RenderTransform><RotateTransform Angle="-13"/></Rectangle.RenderTransform>
-                            </Rectangle>
-                            <Canvas RenderTransformOrigin=".5,.5" Width="56" Height="68" Canvas.Left="46" Canvas.Top="17">
-                                <Canvas.RenderTransform><RotateTransform Angle="7"/></Canvas.RenderTransform>
-                                <Rectangle Width="56" Height="68" RadiusX="8" RadiusY="8" Fill="White" Stroke="#88C5B5" StrokeThickness="1.6"/>
-                                <Path Data="M12 15 H26" Stroke="#168B77" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                <Path Data="M12 28 H43 M12 38 H36 M12 48 H29" Stroke="#B7DDD5" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Canvas>
-                            <Path Data="M78 75 L80 62 109 30 Q113 26 118 31 Q122 35 118 39 L89 71 Z" Fill="{StaticResource Brand}"/>
-                            <Path Data="M78 75 L80 62 89 71 Z" Fill="#FFD38E"/>
-                            <Path Data="M78 75 L79 69 83 73 Z" Fill="{StaticResource Deep}"/>
-                            <Path Data="M106 34 L115 42" Stroke="White" StrokeThickness="2.5"/>
-                            <Path Data="M24 11 Q25 20 33 21 Q25 22 24 31 Q23 22 15 21 Q23 20 24 11" Fill="#ECB154"/>
-                            <Path Data="M109 9 V19 M104 14 H114" Stroke="#54B39E" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                        </Canvas>
-                        <TextBlock Text="输入或粘贴正文" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,14"/>
-                        <StackPanel Orientation="Horizontal" TextElement.Foreground="{StaticResource Muted}">
-                            <TextBlock Text="在目标输入框中" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                            <Border Style="{StaticResource Shortcut}"><TextBlock x:Name="EditKeys" FontWeight="Medium" FontSize="13"/></Border>
-                            <TextBlock Text="编辑选区" VerticalAlignment="Center" Margin="0,0,24,0"/>
-                            <Border Style="{StaticResource Shortcut}"><TextBlock x:Name="SpeakKeys" FontWeight="Medium" FontSize="13"/></Border>
-                            <TextBlock Text="听写" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Viewbox>
-                <DockPanel Grid.Row="3" Margin="12,4,22,10">
-                    <TextBlock x:Name="Count" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
-                    <Button x:Name="Replay" Content="回听" Click="Play" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconSound}"
-                            Visibility="Collapsed" Foreground="{StaticResource Accent}" Margin="0,0,4,0"/>
-                    <Button x:Name="ReferencesButton" Content="本次参考" Click="OpenReferences" ui:Ui.Icon="{StaticResource IconReference}"
-                            Style="{StaticResource Ghost}" HorizontalAlignment="Left" FontSize="13" Foreground="{StaticResource Muted}"/>
-                    <Button x:Name="Alert" Click="Compare" HorizontalContentAlignment="Stretch" Margin="10,0,16,0"
-                            Style="{StaticResource Ghost}" Background="{StaticResource Amber}" Foreground="{StaticResource Caution}"
-                            ui:Ui.Icon="{StaticResource IconFlag}" Padding="12,6" Visibility="Collapsed">
-                        <DockPanel>
-                            <Path DockPanel.Dock="Right" Style="{StaticResource Symbol}" Data="{StaticResource IconNext}" Stroke="{StaticResource Caution}"/>
-                            <TextBlock x:Name="AlertText" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                        </DockPanel>
-                    </Button>
-                </DockPanel>
-            </Grid>
-        </Border>
-
-        <StackPanel x:Name="Requirements" Grid.Row="2" Margin="20,12,20,16">
-            <DockPanel x:Name="Quick" Margin="2,0,0,9">
-                <TextBlock x:Name="Method" Text="改稿要求" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                <Button Content="整理表达" Click="QuickEdit" Tag="整理" Style="{StaticResource QuickAction}" ui:Ui.Icon="{StaticResource IconPolish}"/>
-                <Button Content="更简短" Click="QuickEdit" Tag="在保留原意和事实的前提下更简短。"
-                        Style="{StaticResource QuickAction}" ui:Ui.Icon="{StaticResource IconShort}"/>
-                <Button Content="分点写" Click="QuickEdit" Tag="将原文分点列出，保持各项的归属和先后关系。"
-                        Style="{StaticResource QuickAction}" ui:Ui.Icon="{StaticResource IconList}"/>
-                <TextBlock x:Name="Prior" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           Margin="10,0,0,0" FontSize="13" Foreground="{StaticResource Muted}"/>
-            </DockPanel>
-            <Border Padding="13,7,7,7" CornerRadius="12">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
-                        <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsKeyboardFocusWithin,ElementName=Instruction}" Value="True">
-                                <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+                    </Button.ContextMenu>
+                </Button>
+            </StackPanel>
+            <TextBlock x:Name="Heading" Style="{StaticResource WindowTitle}"/>
+            <TextBlock x:Name="Destination" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                       Margin="9,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+        </DockPanel>
+    </ui:WorkspaceWindow.Toolbar>
+    <Grid>
+        <Grid x:Name="Editor" Margin="34,16,34,24" MaxWidth="930">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border x:Name="Quote" Background="{StaticResource Paper}" CornerRadius="10" Padding="16,10" Margin="0,0,0,10" Visibility="Collapsed">
                 <DockPanel>
-                    <Button x:Name="Generate" DockPanel.Dock="Right" Content="生成改稿" Click="GenerateEdit" Margin="5,0,0,0"
-                            VerticalAlignment="Center" ToolTip="Ctrl + R">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource Tonal}">
-                                <Setter Property="ui:Ui.Icon" Value="{StaticResource IconSpark}"/>
-                                <Style.Triggers>
-                                    <Trigger Property="Content" Value="取消生成"><Setter Property="ui:Ui.Icon" Value="{StaticResource IconStop}"/></Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button x:Name="Speak" DockPanel.Dock="Right" Content="说要求" Click="SpeakInstruction"
-                            VerticalAlignment="Center" Style="{StaticResource VoiceAction}"/>
-                    <Border DockPanel.Dock="Right" Width="1" Height="20" Background="{StaticResource Line}" Margin="10,0,4,0"/>
-                    <TextBox x:Name="Instruction" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="64" Style="{StaticResource PlainText}"
-                             FontSize="15" ui:Ui.Hint="想怎么改？例如，精简措辞，保留所有数字" TextBlock.LineHeight="22"
-                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="改稿要求"/>
+                    <Button DockPanel.Dock="Right" Click="HideOriginal" Content="收起原选区" Style="{StaticResource IconButton}"
+                            ui:Ui.Icon="{StaticResource IconDown}" VerticalAlignment="Top" Margin="10,0,0,0"/>
+                    <TextBox x:Name="Original" MaxHeight="78" Style="{StaticResource PlainText}" IsReadOnly="True"
+                             TextWrapping="Wrap" TextBlock.LineHeight="26" Foreground="{StaticResource Muted}" FontSize="16"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="原选区"/>
                 </DockPanel>
             </Border>
-        </StackPanel>
-
-        <Border Grid.Row="3" Style="{StaticResource Footer}" Padding="22,12">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="复制" Click="Copy" ui:Ui.Icon="{StaticResource IconCopy}" Margin="12,0,10,0" MinHeight="38"/>
-                    <Button x:Name="Write" Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconReturn}" Click="Apply" ToolTip="Ctrl + Enter"/>
+            <TextBox Grid.Row="1" x:Name="Body" Style="{StaticResource PlainText}" FontSize="20" Margin="0,3,0,14"
+                     TextChanged="BodyChanged" AcceptsReturn="True" TextWrapping="Wrap" TextBlock.LineHeight="35"
+                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="正文">
+                <TextBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="记住这个" Click="Remember"/>
+                        <Separator/>
+                        <MenuItem Command="ApplicationCommands.Cut" Header="剪切"/>
+                        <MenuItem Command="ApplicationCommands.Copy" Header="复制"/>
+                        <MenuItem Command="ApplicationCommands.Paste" Header="粘贴"/>
+                        <MenuItem Command="ApplicationCommands.SelectAll" Header="全选"/>
+                    </ContextMenu>
+                </TextBox.ContextMenu>
+            </TextBox>
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="58" Focusable="False">
+                <TextBlock x:Name="Status" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="24"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </ScrollViewer>
+            <StackPanel x:Name="Requirements" Grid.Row="3">
+                <DockPanel Margin="0,0,0,12">
+                    <Button x:Name="Replay" Content="回听" Click="Play" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconSound}"
+                            Visibility="Collapsed" Foreground="{StaticResource Accent}"/>
+                    <Button x:Name="ReferencesButton" Content="本次参考" Click="OpenReferences" ui:Ui.Icon="{StaticResource IconReference}"
+                            Style="{StaticResource Ghost}" Foreground="{StaticResource Muted}" Visibility="Collapsed"/>
+                    <Button x:Name="CompareButton" DockPanel.Dock="Right" Click="Compare" Visibility="Collapsed" HorizontalAlignment="Right"
+                            Style="{StaticResource Tonal}" ui:Ui.Icon="{StaticResource IconCompare}"/>
+                    <Button x:Name="Alert" Click="Compare" Style="{StaticResource Ghost}" Visibility="Collapsed"
+                            HorizontalContentAlignment="Stretch" HorizontalAlignment="Left" Padding="10,6"
+                            Foreground="{StaticResource Caution}" Background="{StaticResource Amber}" ui:Ui.Icon="{StaticResource IconFlag}">
+                        <TextBlock x:Name="AlertText" TextTrimming="CharacterEllipsis"/>
+                    </Button>
+                </DockPanel>
+                <DockPanel>
+                    <Grid DockPanel.Dock="Right" Margin="14,0,0,0">
+                        <Button x:Name="Write" Style="{StaticResource Primary}" Height="52" MinWidth="110" FontSize="16" Click="Apply" ToolTip="Ctrl + Enter"/>
+                        <Button x:Name="CopyButton" Content="复制" Style="{StaticResource Primary}" Height="52" MinWidth="100" FontSize="16"
+                                Click="Copy" ui:Ui.Icon="{StaticResource IconCopy}"/>
+                    </Grid>
+                    <Border x:Name="Composer" CornerRadius="15" MinHeight="52" BorderThickness="1" Padding="6">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource Paper}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsKeyboardFocusWithin,ElementName=Instruction}" Value="True">
+                                        <Setter Property="BorderBrush" Value="#9894FA"/>
+                                        <Setter Property="Background" Value="White"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Button x:Name="Quick" Click="ShowMenu" ToolTip="快捷改写" AutomationProperties.Name="快捷改写"
+                                    Style="{StaticResource Ghost}" Padding="7,5" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Symbol}" Fill="{StaticResource Accent}" Data="{StaticResource IconSparkSolid}"/>
+                                    <Path Style="{StaticResource Symbol}" Data="{StaticResource IconDown}" Fill="{StaticResource Muted}"/>
+                                </StackPanel>
+                                <Button.ContextMenu>
+                                    <ContextMenu Style="{StaticResource ActionMenu}" Placement="Top">
+                                        <MenuItem Header="整理表达" Click="QuickEdit" Tag="整理" ui:Ui.Icon="{StaticResource IconPolish}"/>
+                                        <MenuItem Header="更简短" Click="QuickEdit" Tag="在保留原意和事实的前提下更简短。" ui:Ui.Icon="{StaticResource IconShort}"/>
+                                        <MenuItem Header="分点写" Click="QuickEdit" Tag="将原文分点列出，保持各项的归属和先后关系。" ui:Ui.Icon="{StaticResource IconList}"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                            <Button x:Name="Generate" DockPanel.Dock="Right" Content="生成改稿" Click="GenerateEdit" Margin="4,0,0,0"
+                                    VerticalAlignment="Center">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                        <Setter Property="ui:Ui.Icon" Value="{StaticResource IconGenerate}"/>
+                                        <Setter Property="ToolTip" Value="生成改稿  ·  Ctrl + R"/>
+                                        <Setter Property="Background" Value="{StaticResource Brand}"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource Deep}"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                            <Trigger Property="Content" Value="取消生成">
+                                                <Setter Property="ui:Ui.Icon" Value="{StaticResource IconStop}"/>
+                                                <Setter Property="ToolTip" Value="取消生成"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Background" Value="#8D90A5"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button x:Name="Speak" DockPanel.Dock="Right" Content="说要求" Click="SpeakInstruction" VerticalAlignment="Center">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                        <Setter Property="ui:Ui.Icon" Value="{StaticResource IconMic}"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="Content" Value="停止">
+                                                <Setter Property="ui:Ui.Icon" Value="{StaticResource IconStop}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Red}"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <TextBox x:Name="Instruction" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="72" Style="{StaticResource PlainText}"
+                                     FontSize="16" Margin="4,0,6,0" ui:Ui.Hint="输入修改要求…" TextBlock.LineHeight="24"
+                                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="改稿要求"/>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </StackPanel>
+        </Grid>
+        <Grid x:Name="Start" MouseLeftButtonDown="FocusEditor" Margin="0,0,0,12">
+            <Grid.Background>
+                <RadialGradientBrush Center=".51,.48" GradientOrigin=".51,.48" RadiusX=".56" RadiusY=".64">
+                    <GradientStop Offset="0" Color="#F3F3FF"/>
+                    <GradientStop Offset=".55" Color="#FAFAFF"/>
+                    <GradientStop Offset="1" Color="White"/>
+                </RadialGradientBrush>
+            </Grid.Background>
+            <TextBlock Text="{Binding Text,ElementName=Status}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                       Margin="28,0,28,18" TextWrapping="Wrap" Foreground="{StaticResource Secondary}" MaxHeight="46"/>
+            <Grid Margin="20,0,20,42" VerticalAlignment="Center">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Viewbox StretchDirection="DownOnly" IsHitTestVisible="False" Height="120">
+                    <ui:VoiceWave Width="480" Height="120"/>
+                </Viewbox>
+                <TextBlock x:Name="StartPrompt" Grid.Row="1" Text="在这里输入文字" FontWeight="SemiBold" FontSize="26"
+                           Foreground="{StaticResource Ink}" HorizontalAlignment="Center" Margin="0,6,0,26"/>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button x:Name="Dictate" Content="开始听写" Click="StartDictation" Style="{StaticResource Primary}"
+                            ui:Ui.Icon="{StaticResource IconMicSolid}" Padding="23,12" FontSize="16" Height="48"/>
+                    <Button x:Name="PasteButton" Content="粘贴文字" Click="Paste" Margin="14,0,0,0"
+                            ui:Ui.Icon="{StaticResource IconPaste}" Padding="22,12" FontSize="16" Height="48"/>
                 </StackPanel>
-                <ScrollViewer VerticalAlignment="Center" VerticalScrollBarVisibility="Auto" MaxHeight="46" Focusable="False">
-                    <TextBlock x:Name="Status" Style="{StaticResource Detail}" TextBlock.LineHeight="21"/>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
+            </Grid>
+        </Grid>
     </Grid>
-</Window>
+</ui:WorkspaceWindow>

@@ -29,6 +29,12 @@ internal static partial class Program
         bool compact = args.Contains("--compact");
         string[] only = args.FirstOrDefault(a => a.StartsWith("--only=",StringComparison.Ordinal))?[7..].Split(',') ?? [];
         bool Want(string name) => only.Length == 0 || only.Contains(name);
+        static async Task Dismiss(System.Windows.Controls.ContextMenu menu)
+        {
+            menu.IsOpen = false;
+            // Let the menu release its HWND and mouse capture before closing the test window.
+            await Until(() => PresentationSource.FromVisual(menu) == null);
+        }
         void Open(Window window, bool modal = false)
         {
             window.ShowActivated = window.ShowInTaskbar = false;
@@ -39,9 +45,11 @@ internal static partial class Program
             if (modal) window.ShowDialog();
             else window.Show();
         }
-        void Snap(Window window, string name)
+        async Task Snap(Window window, string name)
         {
-            Capture(window, (compact ? "small-" : "") + name);
+            var file = (compact ? "small-" : "") + name;
+            if (args.Contains("--frame")) await CaptureWindow(window, file);
+            else Capture(window, file);
             Console.WriteLine($"{name} {window.ActualWidth:F0} x {window.ActualHeight:F0}");
         }
 
@@ -50,14 +58,20 @@ internal static partial class Program
         {
             var empty = new DraftWindow(Target.NoTarget(""), targets, services, () => {});
             Open(empty);
-            Snap(empty, "empty");
+            await Snap(empty, "empty");
+            if (args.Contains("--maximize")) await CheckMaximize(empty);
+            empty.Body.Text = "我想把这一句写得更简洁。";
+            Check(empty.CopyButton.IsVisible && !empty.Write.IsVisible && empty.Instruction.IsVisible && !empty.Start.IsVisible,
+                "typing goes directly to a standalone draft");
+            empty.Body.Clear();
+            Check(empty.Dictate.IsVisible && !empty.CopyButton.IsVisible, "empty actions after clearing the draft");
             empty.Close();
         }
         if (Want("settings") || Want("privacy") || Want("speech") || Want("local"))
         {
             var settings = new SettingsWindow(services);
             Open(settings);
-            if (Want("settings")) Snap(settings, "settings");
+            if (Want("settings")) await Snap(settings, "settings");
             if (Want("local"))
             {
                 var pane = settings.EditorPane;
@@ -69,7 +83,7 @@ internal static partial class Program
                 pane.PresetBox.IsDropDownOpen = false;
                 settings.UpdateLayout();
                 Check(!pane.Remote.IsVisible && pane.BrowseModel.IsVisible && pane.Runner.IsVisible, "local file controls");
-                Snap(settings, "local");
+                await Snap(settings, "local");
             }
             if (Want("speech"))
             {
@@ -79,16 +93,20 @@ internal static partial class Program
                 pane.Advanced.IsExpanded = true;
                 settings.UpdateLayout();
                 pane.Scroller.ScrollToBottom();
-                Snap(settings, "speech");
+                await Snap(settings, "speech");
                 Check(pane.MappingSection.IsVisible && pane.Map.Text.Contains("/data/text"), "custom speech fields");
             }
             if (Want("privacy"))
             {
                 settings.Tabs.SelectedIndex = 2;
-                Snap(settings, "privacy");
+                await Snap(settings, "privacy");
                 bool learn = settings.Learn.IsChecked == true;
                 settings.Learn.IsChecked = !learn;
                 Check(settings.TermLearning.IsEnabled != learn && services.Options.Learn == learn, "privacy choices wait for save");
+                settings.TermLearning.IsChecked = true;
+                Click(settings.SavePreferences);
+                await Until(() => services.Options.Learn != learn);
+                Check(settings.TermLearning.IsVisible && services.Options.LearnKinds.Contains(MemoryKind.Term), "save the chosen learning scope");
             }
             settings.Close();
         }
@@ -136,7 +154,7 @@ internal static partial class Program
                 memory.Statement.Text = "软件叫蓝途软件，常听成蓝图软件";
                 Click(memory.Interpret);
                 Check(memory.EntryKey.Text == term.Key && memory.Aliases.Text == "蓝图软件", "manual definition");
-                Snap(memory, "new");
+                await Snap(memory, "new");
                 memory.Define.IsExpanded = false;
             }
             memory.Query.Text = "蓝图软件";
@@ -146,11 +164,18 @@ internal static partial class Program
             Check(memory.EntryKey.Text == term.Key && memory.Aliases.Text.Contains("蓝图软件"), "memory details");
             if (Want("memory"))
             {
-                Snap(memory, "memory");
+                await Snap(memory, "memory");
                 memory.Example.Text = "即将发布蓝途软件。";
                 Click(memory.SaveButton);
                 await Until(() => memory.IsEnabled);
                 Check(memory.List.SelectedItem is Entry updated && updated.Example == memory.Example.Text, "selected row after save");
+                Click(memory.More);
+                Check(memory.More.ContextMenu.IsOpen && memory.Pause.IsVisible, "memory actions");
+                await Dismiss(memory.More.ContextMenu);
+                memory.ProjectPanel.IsExpanded = true;
+                memory.Grants.IsExpanded = true;
+                memory.UpdateLayout();
+                Check(memory.Hot.IsVisible && memory.Recipients.IsVisible, "memory grants");
                 var text = (System.Windows.Controls.TextBox)memory.Project.Template.FindName("PART_EditableTextBox",memory.Project);
                 text.Text = "新项目";
                 Check(memory.Project.Text == text.Text, "type into project selector");
@@ -166,7 +191,7 @@ internal static partial class Program
             tape.Finish();
             voice.Attach(tape);
             Open(voice);
-            Snap(voice, "voice");
+            await Snap(voice, "voice");
             voice.Close();
         }
 
@@ -183,7 +208,17 @@ internal static partial class Program
             await Until(() => !draft.Busy);
             Check(draft.Body.Text == output && draft.Alert.IsVisible && draft.Write.IsEnabled, "controlled revision · " + draft.Status.Text);
             if (compact) draft.Instruction.Text = "保留日期和版本号，\r\n补充一行提醒，\r\n写成简明的通知。";
-            Snap(draft, "draft");
+            await Snap(draft, "draft");
+            Click(draft.History);
+            Check(draft.History.ContextMenu.IsOpen && draft.BackItem.IsVisible && draft.Version.Text.Contains("第 2 稿"),
+                "revision menu and history");
+            draft.OriginalPanel.IsChecked = true;
+            draft.OriginalPanel.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+            Check(draft.Original.IsVisible && draft.Original.Text == source, "on-demand source text");
+            await Dismiss(draft.History.ContextMenu);
+            Click(draft.Quick);
+            Check(draft.Quick.ContextMenu.IsOpen, "quick editing menu");
+            await Dismiss(draft.Quick.ContextMenu);
             draft.Close();
         }
         if (Want("review"))
@@ -191,7 +226,7 @@ internal static partial class Program
             var request = new Draft(source).Prepare(EditKind.Edit, new(instruction,RequirementOrigin.Keyboard));
             var changes = Intent.Check(request, new(output,[],[]),source);
             var review = new ReviewWindow(source,output,changes);
-            review.ContentRendered += (_,_) =>
+            review.ContentRendered += async (_,_) =>
             {
                 int index = changes.Changes.ToList().FindIndex(c => c.After == "四");
                 var list = review.ItemsList;
@@ -203,7 +238,7 @@ internal static partial class Program
                 var box = Descendant<CheckBox>(row);
                 box.SetCurrentValue(CheckBox.IsCheckedProperty, true);
                 box.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-                Snap(review, "review");
+                await Snap(review, "review");
                 Click(review.RestoreButton);
             };
             Open(review, modal: true);

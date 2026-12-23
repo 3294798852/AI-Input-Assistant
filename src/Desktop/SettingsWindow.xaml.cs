@@ -6,14 +6,13 @@ using InputAssistant.Windows;
 
 namespace InputAssistant.Desktop;
 
-internal partial class SettingsWindow : Window
+internal partial class SettingsWindow : WorkspaceWindow
 {
     private readonly Services services;
     internal SettingsWindow(Services services, Lane lane = Lane.Text)
     {
         this.services = services;
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
         var prefs = services.Options;
         EditKey.ItemsSource = SpeakKey.ItemsSource = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
         EditKey.SelectedItem = prefs.EditKey;
@@ -56,10 +55,16 @@ internal partial class SettingsWindow : Window
     {
         Status.Text = message;
         var prefs = services.Options;
-        string Name(Guid? id) => prefs.Models.FirstOrDefault(m => m.Id == id)?.Name ?? "关闭";
-        Summary.Text = prefs.Offline ? "当前方案  ·  仅本机" : "当前方案";
-        CurrentEditor.Text = "文字    " + Name(prefs.Editor);
-        CurrentSpeech.Text = "语音    " + Name(prefs.Recognizer);
+        Summary.Text = prefs.Offline ? "仅本机" : "";
+        Summary.Visibility = prefs.Offline ? Visibility.Visible : Visibility.Collapsed;
+        ShowActive(CurrentEditor, "文字", prefs.Editor);
+        ShowActive(CurrentSpeech, "语音", prefs.Recognizer);
+
+        void ShowActive(System.Windows.Controls.TextBlock label, string kind, Guid? id)
+        {
+            label.Visibility = id == null ? Visibility.Collapsed : Visibility.Visible;
+            label.Text = kind + "  ·  " + prefs.Models.FirstOrDefault(m => m.Id == id)?.Name;
+        }
     }
     private async void SaveOptions(object sender, RoutedEventArgs e)
     {
@@ -81,5 +86,4 @@ internal partial class SettingsWindow : Window
         }
         catch (AssistantException ex) { SetStatus(ex.Message); }
     }
-    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 }

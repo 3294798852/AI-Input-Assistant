@@ -96,12 +96,12 @@ public partial class App : Application
         tray!.Text = $"AI 输入助手 · Ctrl+Alt+{prefs.SpeakKey} 听写 / {prefs.EditKey} 编辑";
     }
 
-    private void OpenSettings()
+    private void OpenSettings(Lane lane = Lane.Text)
     {
         StopObserving();
         CancelListening();
         if (settings != null) { settings.Activate(); return; }
-        settings = new SettingsWindow(services);
+        settings = new SettingsWindow(services, lane);
         if (draft is { IsVisible: true }) settings.Owner = draft;
         settings.Closed += (_, _) => settings = null;
         settings.ShowDialog();
@@ -145,7 +145,7 @@ public partial class App : Application
 
     private void Notify(string text) => tray?.ShowBalloonTip(2400, "AI 输入助手", text, Forms.ToolTipIcon.Info);
 
-    private void OpenDraft()
+    internal void OpenDraft()
     {
         StopObserving();
         if (listening != null) return;
@@ -162,8 +162,13 @@ public partial class App : Application
             return;
         }
         notice?.Close();
-        var editor = new DraftWindow(target, targets, services, OpenSettings, spoken);
+        var editor = new DraftWindow(target, targets, services, () => OpenSettings(), spoken);
         editor.SpeakRequested += () => SpeakRequirement(false);
+        editor.DictationRequested += input =>
+        {
+            if (listening != null) StopListening();
+            else if (editor.Empty) BeginListening(input, editor, false, intoBody: true);
+        };
         editor.CancelVoice += CancelListening;
         editor.MemoryRequested += (name,seed) => OpenMemory(name,seed,editor);
         draft = editor;

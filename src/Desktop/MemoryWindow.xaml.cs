@@ -9,7 +9,7 @@ using InputAssistant.Core;
 
 namespace InputAssistant.Desktop;
 
-internal partial class MemoryWindow : Window
+internal partial class MemoryWindow : WorkspaceWindow
 {
     private readonly Services services;
     private readonly string app;
@@ -29,7 +29,6 @@ internal partial class MemoryWindow : Window
         this.app = app;
         this.inserting = inserting;
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
         Kind.ItemsSource = new[]{"术语","写作习惯","内容关系","固定片段"};
         Filter.ItemsSource = new[]{"当前范围","所有项目","最近学到","已暂停或排除","固定片段"};
         Filter.SelectedIndex = 0;
@@ -55,6 +54,7 @@ internal partial class MemoryWindow : Window
             .Concat(services.Book.All.Where(x=>x.Scope.Kind == ScopeKind.Project).Select(x=>x.Scope.Name))
             .Distinct().ToArray();
         Project.Text = Context.Project == "" ? "通用" : Context.Project;
+        ProjectLabel.Text = "项目  ·  " + Project.Text;
     }
 
     private async void SetProject(object sender,RoutedEventArgs e)
@@ -133,16 +133,16 @@ internal partial class MemoryWindow : Window
         Excluded.Text = string.Join("、",item.Exclude);
         Example.Text = item.Example;
         Hot.IsChecked = item.SpeechHint;
-        EditTitle.Text = stored ? item.Key : "新建记忆";
-        OriginBadge.Visibility = See(stored);
+        EditTitle.Text = stored ? "编辑记忆" : "新建记忆";
+        OriginBadge.Visibility = See(stored && (item.Automatic || item.State != EntryState.Active));
         Origin.Text = item.Origin + "  ·  " + item.Status;
         if (!stored) List.SelectedItem = null;
         EditorScroll.ScrollToTop();
         Status.Text = "";
         SaveButton.Visibility = See(!blocked);
         Pause.Visibility = Block.Visibility = See(stored && !blocked);
-        Pause.Content = item.State == EntryState.Active ? "暂停" : "启用";
-        Delete.Content = blocked ? "解除排除" : "删除";
+        Pause.Header = item.State == EntryState.Active ? "暂停使用" : "重新启用";
+        Delete.Header = blocked ? "解除排除" : "删除此条";
         Delete.Visibility = See(stored);
         Recipients.Children.Clear();
         if (services.Options.Models.Length > 0)
