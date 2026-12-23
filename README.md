@@ -4,13 +4,13 @@
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
-**Windows 11 x64 试用版 0.1.0-preview.3**　[使用指南](docs/09-试用指南.md) · [界面预览与设计](docs/11-聚焦编辑与窗口整合.md) · [开发目标与验收记录](GOAL.md)
+**Windows 11 x64 试用版 0.1.0-preview.4**　[使用指南](docs/09-试用指南.md) · [界面预览与设计](docs/11-聚焦编辑与窗口整合.md) · [开发目标与验收记录](GOAL.md)
 
-解压本机生成的试用包，打开 `InputAssistant.Desktop.exe`。可以直接打字、粘贴，或点“开始听写”生成独立草稿。在普通输入框按 **Ctrl+Alt+E** 改稿，按 **Ctrl+Alt+D** 听写。按 **Ctrl+R** 生成，**Ctrl+Enter** 确认写入。关闭草稿后程序留在托盘。
+解压本机生成的试用包，打开 `InputAssistant.Desktop.exe`。光标已在[正文输入框](docs/images/preview.4/empty.png)中，直接打字即可。也可以粘贴或点“开始听写”。在普通输入框按 **Ctrl+Alt+E** 改稿，按 **Ctrl+Alt+D** 听写。按 **Ctrl+R** 生成，**Ctrl+Enter** 确认写入。关闭草稿后程序留在托盘。
 
 本轮只接入可控端点和合成输入。手动改稿、显式词典和本地纠正学习可独立使用。真实模型需另行配置。语音与文字分别支持自定义服务、厂商协议和本机模型文件，具体部署的验证状态见阶段记录。
 
-![选区改稿，核对日期后再写回原应用](docs/images/preview.3/draft.png)
+![选区改稿，核对日期后再写回原应用](docs/images/preview.4/draft.png)
 
 ## 本机开发
 
@@ -25,7 +25,7 @@ dotnet run --project src/Desktop --no-restore
 
 手工验证时退出正在运行的助手，再运行 `dotnet run --project tests/HostChecks --no-build`。网页验证另需 Python、Playwright 和本机 Chrome，运行 `python tests/HostChecks/browser.py`。测试新建临时窗口，只使用合成文字。
 
-发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.3-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.4-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线
 

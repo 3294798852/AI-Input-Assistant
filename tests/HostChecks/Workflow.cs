@@ -51,6 +51,17 @@ internal static partial class Program
                     app.OpenDraft();
                     var panel = (DraftWindow)app.MainWindow;
                     Check(panel.Dictate.IsVisible && !panel.Requirements.IsVisible, "empty draft actions");
+                    await Until(() => panel.IsActive);
+                    Check(panel.Body.IsKeyboardFocused, "the new draft receives keyboard input immediately");
+                    var typing = new System.Windows.Input.TextComposition(System.Windows.Input.InputManager.Current,
+                        System.Windows.Input.Keyboard.FocusedElement, "直接输入中文");
+                    System.Windows.Input.TextCompositionManager.StartComposition(typing);
+                    Check(panel.Body.Text == "直接输入中文" && panel.Body.IsKeyboardFocused && panel.Instruction.IsVisible &&
+                          panel.CopyButton.IsVisible && !panel.Write.IsVisible && !panel.InputActions.IsVisible,
+                        "Chinese composition fills the body and keeps focus");
+                    panel.Body.Clear();
+                    Check(panel.Body.IsKeyboardFocused && panel.Dictate.IsVisible && !panel.CopyButton.IsVisible,
+                        "clearing the draft keeps the editor focused");
                     Click(panel.Dictate);
                     await input.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
                     Check(panel.Body.IsReadOnly && !panel.PasteButton.IsEnabled, "protect the voice destination");

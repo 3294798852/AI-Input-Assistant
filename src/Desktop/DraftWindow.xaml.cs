@@ -111,7 +111,12 @@ internal partial class DraftWindow : WorkspaceWindow
             PasteButton.IsEnabled = !active;
             Dictate.Content = active ? "停止听写" : "开始听写";
             Ui.SetIcon(Dictate, (System.Windows.Media.Geometry)FindResource(active ? "IconStop" : "IconMicSolid"));
-            StartPrompt.Text = active ? "正在听写…" : "在这里输入文字";
+            if (active) Ui.SetHint(Body, "正在听写…");
+            else
+            {
+                Body.ClearValue(Ui.HintProperty);
+                Body.Focus();
+            }
         }
         Speak.Content = active ? "停止" : "说要求";
         Instruction.IsReadOnly = active;
@@ -178,14 +183,6 @@ internal partial class DraftWindow : WorkspaceWindow
         ToggleOriginal(sender,e);
     }
 
-    private void FocusEditor(object sender, MouseButtonEventArgs e)
-    {
-        if (dictating) return;
-        Start.Visibility = Visibility.Collapsed;
-        Requirements.Visibility = History.Visibility = Visibility.Visible;
-        Body.Focus();
-    }
-
     private void Paste(object sender, RoutedEventArgs e)
     {
         Body.Focus();
@@ -212,7 +209,7 @@ internal partial class DraftWindow : WorkspaceWindow
     private void RefreshStart()
     {
         bool start = target.Hint.Length == 0 && (Empty || recordingBody);
-        Start.Visibility = start ? Visibility.Visible : Visibility.Collapsed;
+        InputActions.Visibility = start ? Visibility.Visible : Visibility.Collapsed;
         Requirements.Visibility = History.Visibility = start ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -259,7 +256,6 @@ internal partial class DraftWindow : WorkspaceWindow
             RefreshMemory();
         var active = next.Models.FirstOrDefault(x => x.Id == next.Editor);
         Dictate.ToolTip = $"目标应用中按 Ctrl + Alt + {next.SpeakKey} 听写";
-        PasteButton.ToolTip = $"目标应用中按 Ctrl + Alt + {next.EditKey} 编辑选区";
         Speak.ToolTip = $"口述修改要求  ·  Ctrl + Alt + {next.SpeakKey}";
         SettingsButton.ToolTip = active == null ? "模型与输入设置" : $"文字模型  ·  {active.Name}  ·  {active.Model}";
         if (before.Editor != next.Editor && !Empty) Status.Text = "已切换改稿服务，请核对接收方。";

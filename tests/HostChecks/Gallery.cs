@@ -60,11 +60,12 @@ internal static partial class Program
             Open(empty);
             await Snap(empty, "empty");
             if (args.Contains("--maximize")) await CheckMaximize(empty);
-            empty.Body.Text = "我想把这一句写得更简洁。";
-            Check(empty.CopyButton.IsVisible && !empty.Write.IsVisible && empty.Instruction.IsVisible && !empty.Start.IsVisible,
-                "typing goes directly to a standalone draft");
-            empty.Body.Clear();
-            Check(empty.Dictate.IsVisible && !empty.CopyButton.IsVisible, "empty actions after clearing the draft");
+            var body = empty.Body;
+            bool ReceivesClick(double x, double y) =>
+                empty.InputHitTest(body.TranslatePoint(new System.Windows.Point(x,y), empty)) is DependencyObject hit &&
+                (hit == body || body.IsAncestorOf(hit));
+            Check(!body.IsReadOnly && ReceivesClick(48,30) && ReceivesClick(body.ActualWidth/2,body.ActualHeight/2),
+                "placeholder and blank space both hit the real editor");
             empty.Close();
         }
         if (Want("settings") || Want("privacy") || Want("speech") || Want("local"))

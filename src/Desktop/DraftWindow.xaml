@@ -33,7 +33,7 @@
                        Margin="9,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
         </DockPanel>
     </ui:WorkspaceWindow.Toolbar>
-    <Grid>
+    <ui:WorkspaceWindow.Content>
         <Grid x:Name="Editor" Margin="34,16,34,24" MaxWidth="930">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -50,9 +50,22 @@
                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="原选区"/>
                 </DockPanel>
             </Border>
-            <TextBox Grid.Row="1" x:Name="Body" Style="{StaticResource PlainText}" FontSize="20" Margin="0,3,0,14"
+            <TextBox Grid.Row="1" x:Name="Body" FontSize="20" Margin="0,0,0,14" Padding="18,14"
                      TextChanged="BodyChanged" AcceptsReturn="True" TextWrapping="Wrap" TextBlock.LineHeight="35"
                      VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="正文">
+                <TextBox.Style>
+                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                        <Setter Property="ui:Ui.Hint" Value="直接输入正文…"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter Property="BorderBrush" Value="#A19CF6"/>
+                            </Trigger>
+                            <Trigger Property="IsReadOnly" Value="True">
+                                <Setter Property="Background" Value="{StaticResource Paper}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBox.Style>
                 <TextBox.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="记住这个" Click="Remember"/>
@@ -64,10 +77,29 @@
                     </ContextMenu>
                 </TextBox.ContextMenu>
             </TextBox>
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="58" Focusable="False">
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="58" Margin="0,0,0,8" Focusable="False">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text,ElementName=Status}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
                 <TextBlock x:Name="Status" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" LineHeight="24"
                            AutomationProperties.LiveSetting="Polite"/>
             </ScrollViewer>
+            <DockPanel x:Name="InputActions" Grid.Row="3" LastChildFill="False" Height="64">
+                <Button x:Name="PasteButton" Content="粘贴" Click="Paste" Style="{StaticResource Ghost}"
+                        ui:Ui.Icon="{StaticResource IconPaste}" ToolTip="粘贴文字  ·  Ctrl + V" VerticalAlignment="Center"/>
+                <Button x:Name="Dictate" DockPanel.Dock="Right" Content="开始听写" Click="StartDictation"
+                        Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconMicSolid}" Height="46"
+                        Padding="20,9" FontSize="16"/>
+                <Viewbox DockPanel.Dock="Right" Width="148" Margin="0,0,18,0" IsHitTestVisible="False">
+                    <ui:VoiceWave Width="480" Height="120"/>
+                </Viewbox>
+            </DockPanel>
             <StackPanel x:Name="Requirements" Grid.Row="3">
                 <DockPanel Margin="0,0,0,12">
                     <Button x:Name="Replay" Content="回听" Click="Play" Style="{StaticResource Ghost}" ui:Ui.Icon="{StaticResource IconSound}"
@@ -161,30 +193,5 @@
                 </DockPanel>
             </StackPanel>
         </Grid>
-        <Grid x:Name="Start" MouseLeftButtonDown="FocusEditor" Margin="0,0,0,12">
-            <Grid.Background>
-                <RadialGradientBrush Center=".51,.48" GradientOrigin=".51,.48" RadiusX=".56" RadiusY=".64">
-                    <GradientStop Offset="0" Color="#F3F3FF"/>
-                    <GradientStop Offset=".55" Color="#FAFAFF"/>
-                    <GradientStop Offset="1" Color="White"/>
-                </RadialGradientBrush>
-            </Grid.Background>
-            <TextBlock Text="{Binding Text,ElementName=Status}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                       Margin="28,0,28,18" TextWrapping="Wrap" Foreground="{StaticResource Secondary}" MaxHeight="46"/>
-            <Grid Margin="20,0,20,42" VerticalAlignment="Center">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Viewbox StretchDirection="DownOnly" IsHitTestVisible="False" Height="120">
-                    <ui:VoiceWave Width="480" Height="120"/>
-                </Viewbox>
-                <TextBlock x:Name="StartPrompt" Grid.Row="1" Text="在这里输入文字" FontWeight="SemiBold" FontSize="26"
-                           Foreground="{StaticResource Ink}" HorizontalAlignment="Center" Margin="0,6,0,26"/>
-                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button x:Name="Dictate" Content="开始听写" Click="StartDictation" Style="{StaticResource Primary}"
-                            ui:Ui.Icon="{StaticResource IconMicSolid}" Padding="23,12" FontSize="16" Height="48"/>
-                    <Button x:Name="PasteButton" Content="粘贴文字" Click="Paste" Margin="14,0,0,0"
-                            ui:Ui.Icon="{StaticResource IconPaste}" Padding="22,12" FontSize="16" Height="48"/>
-                </StackPanel>
-            </Grid>
-        </Grid>
-    </Grid>
+    </ui:WorkspaceWindow.Content>
 </ui:WorkspaceWindow>
