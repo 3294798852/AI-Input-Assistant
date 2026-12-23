@@ -4,6 +4,8 @@
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
+**下一版设计 · 待审阅**　[在原输入框里听写和改稿](docs/12-原位输入重构方案.md)　以 QQ 光标听写和 Codex 选区改写为首要场景。下方试用版仍使用草稿窗口。
+
 **Windows 11 x64 试用版 0.1.0-preview.4**　[使用指南](docs/09-试用指南.md) · [界面预览与设计](docs/11-聚焦编辑与窗口整合.md) · [开发目标与验收记录](GOAL.md)
 
 解压本机生成的试用包，打开 `InputAssistant.Desktop.exe`。光标已在[正文输入框](docs/images/preview.4/empty.png)中，直接打字即可。也可以粘贴或点“开始听写”。在普通输入框按 **Ctrl+Alt+E** 改稿，按 **Ctrl+Alt+D** 听写。按 **Ctrl+R** 生成，**Ctrl+Enter** 确认写入。关闭草稿后程序留在托盘。
