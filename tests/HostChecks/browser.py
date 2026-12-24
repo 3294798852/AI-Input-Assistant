@@ -12,6 +12,7 @@ parser.add_argument('--channel', default='chrome')
 parser.add_argument('--commit', action='store_true')
 parser.add_argument('--suffix', action='store_true')
 parser.add_argument('--inline', action='store_true')
+parser.add_argument('--paragraph', action='store_true', help='click an inline candidate in a blank rich-text paragraph')
 parser.add_argument('--lines', action='store_true', help='probe multi-line eligibility without clipboard access')
 parser.add_argument('--field')
 parser.add_argument('--group', action='store_true', help='contenteditable without a textbox role')
@@ -72,9 +73,12 @@ with sync_playwright() as pw:
                 print('Pinyin commit, punctuation, commit, Esc, picker and focus passed. Enter 0.')
             raise SystemExit(0)
         if args.inline:
-            for control in ['textarea','[contenteditable]','#first']:
+            controls = ['[contenteditable]'] if args.paragraph else ['textarea','[contenteditable]','#first']
+            for control in controls:
                 if args.field and args.field!=control: continue
                 cmd=['dotnet', str(host), '--workflow', '--tray', '--web', '--inline']
+                if args.paragraph:
+                    cmd.append('--paragraph')
                 if args.lines:
                     cmd.append('--lines')
                     if control=='#first': cmd.append('--single')
@@ -83,13 +87,19 @@ with sync_playwright() as pw:
                         creationflags=subprocess.CREATE_NO_WINDOW) as probe:
                     assert probe.stdout.readline().strip()==b'READY'
                     item=page.locator(control)
+                    if args.paragraph:
+                        item.evaluate("e=>{e.innerHTML='<p><br></p>';e.style.whiteSpace='pre-wrap'}")
                     item.click()
                     item.evaluate('''e=>{
                         if (e.setSelectionRange) e.setSelectionRange(e.value.length,e.value.length);
+                        else if(e.firstChild.nodeName==='P') getSelection().collapse(e.firstChild,0);
                         else getSelection().setBaseAndExtent(e.firstChild,5,e.firstChild,5);
-                        window.states=[];window.sent=0;
+                        window.states=[];window.sent=0;window.left=0;
                         e.oninput=()=>states.push(e.value??e.textContent);
-                        e.onkeydown=k=>{ if(k.key==='Enter') sent++ };
+                        e.onkeydown=k=>{
+                            if(k.key==='Enter') sent++;
+                            if(states.length===1 && k.shiftKey && k.key==='ArrowLeft') left++;
+                        };
                     }''')
                     activate_host()
                     probe.stdin.write(b'start\n')
@@ -102,12 +112,15 @@ with sync_playwright() as pw:
                         raise RuntimeError("Controlled name selection failed")
                     states,sent=page.evaluate('[states,sent]')
                     print("Observed",states,"Enter",sent)
+                    prefix="" if args.paragraph else "蓝图和蓝图"
                     if args.lines:
-                        assert states==["蓝图和蓝图通过"] and sent==0
+                        assert states==[prefix+"通过"] and sent==0
                         assert item.evaluate('e=>e.selectionStart===7 && e.selectionEnd===7 ||'
-                                             'e.isContentEditable && getSelection().isCollapsed && getSelection().anchorOffset===7')
+                                             'e.isContentEditable && getSelection().isCollapsed && getSelection().anchorOffset===e.textContent.length')
                     else:
-                        assert states.count("蓝图和蓝图已审阅，同意。")==1 and states[-1]=="蓝图和蓝图通过" and sent==0
+                        assert states.count(prefix+"已审阅，同意。")==1 and states[-1]==prefix+"通过" and sent==0
+                        if args.paragraph:
+                            assert item.evaluate('e=>e===document.activeElement && left===2 && getSelection().isCollapsed')
             raise SystemExit(0)
         if args.workflow:
             scenarios = [('textarea', False), ('[contenteditable]', True)]

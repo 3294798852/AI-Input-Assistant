@@ -27,7 +27,7 @@ public sealed partial class Targets
         public Rect Caret = Rect.Empty;
     }
 
-    private (InputField Field, Snapshot Mark)? observed;
+    private (InputField Field, Snapshot Mark)? observed, beforeCaretMove;
     // An identical late notification may complete while a click is already queued.
     // Bind the click to the exact snapshot that produced the visible suggestion.
     private readonly ConditionalWeakTable<InputField,Snapshot> anchors=new();
@@ -78,19 +78,30 @@ public sealed partial class Targets
         catch (Exception e) when (IsHostError(e)) { }
     }
 
-    public Task ReleaseProbeAsync() => Run(()=> { observed=null; anchors.Clear(); WatchField(null); return true; });
+    public Task ReleaseProbeAsync() => Run(()=> { observed=beforeCaretMove=null; anchors.Clear(); WatchField(null); return true; });
 
     // Unlike CaptureAsync, this does not claim the current commit or invalidate undo.
-    public Task<InputField?> ProbeAsync(Func<string,int>? tailLimit = null) => Run<InputField?>(() =>
+    public Task<InputField?> ProbeAsync(Func<string,int>? tailLimit = null,bool caretEvent=false) => Run<InputField?>(() =>
     {
         var prior=observed;
-        observed = null;
+        var origin=beforeCaretMove;
+        observed=beforeCaretMove=null;
         var probe = new Probe(tailLimit ?? (_ => 0));
         try
         {
             var mark = Inspect(probe);
             if (!mark.Target.Writable || !SameFocus(mark)) { WatchField(null); return null; }
             WatchField(mark,probe);
+            // A renderer can publish the new caret before the corresponding text change.
+            // Keep the preceding position for that next probe only. A caret event
+            // by itself must not trigger a candidate.
+            if (!probe.Composing && prior is { } last && last.Field.Identity==mark.Identity &&
+                mark.Target.Access==Access.Caret && last.Field.Access==Access.Caret)
+            {
+                bool moved=mark.Native ? last.Field.Position!=mark.Start : last.Field.Caret!=probe.Caret;
+                if (caretEvent && moved) beforeCaretMove=last;
+                if (!caretEvent && mark.Left.Length>0 && !moved && origin!=null) prior=origin;
+            }
             int? advance=null;
             if (mark.Left.Length>0 && prior is { } before && before.Mark.Identity==mark.Identity)
             {
@@ -121,22 +132,21 @@ public sealed partial class Targets
         catch (Exception e) when (IsHostError(e)) { WatchField(null); return null; }
     });
 
-    public Task<Target> SelectSuffixAsync(InputField field, string typed,string? replacement=null) => Run(() =>
+    public Task<Target> SelectSuffixAsync(InputField field, string typed,string? replacement=null,
+        CancellationToken cancellation=default) => Run(() =>
     {
         var missing = Target.NoTarget("短名或输入位置已变化。");
         if (typed.Length==0 || field.Access!=Access.Caret || !anchors.TryGetValue(field,out var mark) ||
-            !field.Tail.EndsWith(typed,StringComparison.Ordinal) || !SameFocus(mark)) return missing;
+            !field.Tail.EndsWith(typed,StringComparison.Ordinal)) return missing;
         anchors.Remove(field);
         try
         {
-            var now = Inspect() with { Caption=mark.Caption };
-            if (now.Identity!=field.Identity || now.Target.Access!=Access.Caret || now.Start!=field.Position ||
-                (now.Range!=null && !now.Range.Compare(mark.Range!))) return missing;
+            var now=SelectionCaret(mark,cancellation);
+            if (now==null || now.Range!=null && !now.Range.Compare(mark.Range!)) return missing;
             if (replacement!=null && ContentIssue(now,replacement) is string issue) return Target.NoTarget(issue);
-            var range = now.Native ? null : RangeBehind(now.Range!,typed);
             int start = now.Native ? now.Start-typed.Length : -1;
-            if (now.Native ? start<0 : range==null) return missing;
-            return SelectRange(now,start,typed,range,missing);
+            if (now.Native && start<0) return missing;
+            return SelectRange(now,start,typed,null,missing,cancellation);
         }
         catch (Exception e) when (IsHostError(e)) { return missing; }
     });

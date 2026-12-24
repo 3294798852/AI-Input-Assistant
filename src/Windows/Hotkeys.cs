@@ -56,6 +56,9 @@ public sealed class Hotkeys : IDisposable
             (uint)(lParam>>16)==binding.Key && ((uint)lParam&15)==binding.Modifiers)
         {
             handled = true;
+            // RegisterHotKey consumes the digit. Keep the host from interpreting the
+            // remaining Alt press as a menu command when the user releases it.
+            if (binding.Action==UserAction.AcceptSnippet && binding.Modifiers==1 && IsDown(0x12)) Targets.SuppressAltMenu();
             Triggered?.Invoke(binding.Action,binding.Slot);
         }
         return 0;

@@ -166,19 +166,33 @@ internal static partial class Program
                         FieldChange changes=FieldChange.None;
                         probe.Changed+=change=>changes|=change;
                         await BarReady(app,"快捷输入");
+                        using var ordering=args.Contains("--paragraph") ? new Targets() : null;
+                        if (ordering!=null) await ordering.ProbeAsync();
                         Console.WriteLine("TYPE");
                         try { await BarReady(app,"常用语候选"); }
                         finally { Console.WriteLine("Web events "+changes); }
-                        await app.OnAction(UserAction.AcceptSnippet);
+                        if (ordering!=null)
+                        {
+                            // Reproduce a caret event followed by text, then a duplicate text event.
+                            await ordering.ProbeAsync(caretEvent:true);
+                            var typed=await ordering.ProbeAsync(_=>2);
+                            var repeat=await ordering.ProbeAsync(_=>2);
+                            Check(typed is { Tail:"通过" } && (typed.Advance??typed.Tail.Length)==2 && repeat?.Advance==0,
+                                $"late text counted once (advance {typed?.Advance}, repeat {repeat?.Advance})");
+                            await PressToolbar(app,"已审阅");
+                            await Until(()=>!app.Controller.Busy,()=>Describe(app));
+                        }
+                        else await app.OnAction(UserAction.AcceptSnippet);
                         string? notice=app.Windows.OfType<Notice>().FirstOrDefault()?.Message;
-                        Console.WriteLine("Fill "+notice);
+                        Console.WriteLine("Fill "+notice+" "+app.Controller.TargetAccess.LastMismatch);
                         if (lines)
                             Check(notice?.Contains(args.Contains("--single") ? "单行" : "临时粘贴")==true,
                                 "multi-line refused before selection");
                         else
                         {
                             await app.Last(true);
-                            Console.WriteLine("Undo "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message);
+                            Console.WriteLine("Undo "+app.Windows.OfType<Notice>().FirstOrDefault()?.Message+" "+
+                                app.Controller.TargetAccess.LastMismatch);
                         }
                         status=0;
                         return;

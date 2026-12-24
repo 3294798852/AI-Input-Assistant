@@ -11,5 +11,5 @@ public interface ICommitter
 {
     Task<Receipt> CommitAsync(Target target, string text, CancellationToken cancellation = default);
     Task<Receipt> UndoAsync(CancellationToken cancellation = default);
-    Task<Target> SelectLastAsync();
+    Task<Target> SelectLastAsync(CancellationToken cancellation = default);
 }

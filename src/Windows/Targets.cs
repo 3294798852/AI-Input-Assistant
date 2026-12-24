@@ -25,6 +25,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         internal bool RichEdit { get; init; }
         internal bool DirectWrite => Native || RichEdit;
         internal bool Mirrored { get; init; }
+        internal bool Chromium { get; init; }
         internal int? Caption { get; init; }
         internal bool SameDocument => Caption==null || Caption==FieldEvents.Caption(Top);
     }
@@ -117,7 +118,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
 
     public static nint Foreground => PInvoke.GetForegroundWindow();
 
-    private Snapshot Inspect(Probe? probe = null)
+    private Snapshot Inspect(Probe? probe = null,bool forSelection=false)
     {
         var (top, handle, pid) = Focused();
         var id = Guid.NewGuid();
@@ -198,7 +199,8 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
             app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : ""),
             top, handle, identity, -1, left, right, range.Clone())
         {
-            Mirrored = element.Current.ClassName=="native-edit-context",
+            Mirrored = forSelection && element.Current.ClassName=="native-edit-context",
+            Chromium = forSelection && element.Current.FrameworkId=="Chrome",
             // RichEdit has native replacement but UIA supplies its exact ranges and line boundaries.
             RichEdit = element.Current.NativeWindowHandle==(int)handle &&
                 name.ToUpperInvariant() is "RICHEDIT20W" or "RICHEDIT50W" or "RICHEDITD2D" or "RICHEDITD2DPT"

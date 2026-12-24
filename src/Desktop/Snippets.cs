@@ -104,7 +104,7 @@ internal sealed partial class InputController
         CloseBar();
         if (hit!=null && hit.Choices.Contains(item))
         {
-            target=await targets.SelectSuffixAsync(hit.Field,hit.Typed,item.Value);
+            target=await targets.SelectSuffixAsync(hit.Field,hit.Typed,item.Value,token);
             if (token.IsCancellationRequested) return;
             if (!target.Writable) { Fail(target.Hint); return; }
         }

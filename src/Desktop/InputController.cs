@@ -23,12 +23,13 @@ internal sealed partial class InputController : IDisposable
     private InputSession? current;
     private bool writing;
     private SnippetIndex? shortcuts;
-    private int run;
+    private int run, runBeforeMove;
     private int limit;
     private string? limitedApp;
     internal InputBar? Bar { get; private set; }
     internal InputField? Location { get; private set; }
     internal bool Busy => operation!=null;
+    internal Targets TargetAccess => targets;
     internal string? LastInterruption { get; private set; }
     internal Func<nint,bool>? TestHost { get; set; }
 
@@ -79,7 +80,7 @@ internal sealed partial class InputController : IDisposable
     {
         var previous=Location;
         Location=null;
-        run=0;
+        run=runBeforeMove=0;
         CloseBar();
         if (previous!=null) app.ClearNotice();
     }
@@ -156,7 +157,8 @@ internal sealed partial class InputController : IDisposable
             return limit;
         }
         inspecting=true;
-        var field=await targets.ProbeAsync(check ? Limit : null);
+        bool caretEvent=!typed && (change&FieldChange.Selection)!=0;
+        var field=await targets.ProbeAsync(check ? Limit : null,caretEvent);
         inspecting=false;
         if (disposed || Busy) return;
         if (pending!=FieldChange.None) timer.Start();
@@ -169,12 +171,15 @@ internal sealed partial class InputController : IDisposable
         bool same=prior?.Identity==field.Identity;
         bool moved=!same || prior!.Position!=field.Position || prior.Access!=field.Access ||
             (field.Position<0 && prior.Caret!=field.Caret && (change&FieldChange.Layout)==0);
+        // Preserve a partially typed name only for a matching, late text notification.
+        int preceding=runBeforeMove;
+        runBeforeMove=caretEvent && same && moved && !field.Composing && field.Access==Access.Caret ? run : 0;
         if (!same || (!field.Composing && moved && !typed) || field.Access!=Access.Caret) run=0;
         if (!field.Composing && typed && field.Access==Access.Caret && check)
         {
             int entered=field.Advance ?? field.Tail.Length;
             if (entered<0) run=0;
-            if (entered>0) run=Math.Min(field.Tail.Length,run+entered);
+            if (entered>0) run=Math.Min(field.Tail.Length,(same && !moved && preceding>0 ? preceding : run)+entered);
             if (entered==0 && matches.Length==0) typed=false;
         }
         if (app.HasNotice && (moved && same || typed && field.Advance is >0)) app.ClearNotice();
@@ -243,7 +248,7 @@ internal sealed partial class InputController : IDisposable
         operation=new CancellationTokenSource();
         token=operation.Token;
         pending=FieldChange.None;
-        run=0;
+        run=runBeforeMove=0;
         // Closing a WPF window can synchronously dispatch a focus event. If it
         // cancels this operation, do not capture or select text in the new window.
         app.ClearNotice();
@@ -268,7 +273,7 @@ internal sealed partial class InputController : IDisposable
         ending?.Dispose();
         CloseBar();
         pending=FieldChange.None;
-        run=0;
+        run=runBeforeMove=0;
         Refresh();
     }
 

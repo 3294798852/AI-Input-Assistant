@@ -145,7 +145,7 @@ public sealed partial class Targets
                 }
                 else
                 {
-                    written = RangeBehind(after.Range!, expected);
+                    written = RangeBehind(after.Range!, expected,out _);
                     exact = written != null && Normalize(Side(written, true)) == Normalize(before.Left);
                     LastMismatch=written==null ? "readback-range" : "readback-left";
                 }
@@ -164,11 +164,11 @@ public sealed partial class Targets
 
     private static string Normalize(string s) => s.ReplaceLineEndings("\n");
 
-    private static TextPatternRange? RangeBehind(TextPatternRange caret, string expected)
+    private static TextPatternRange? RangeBehind(TextPatternRange caret, string expected,out int chars)
     {
         var segment = caret.Clone();
-        if (expected.Length == 0) return segment;
-        int chars = new StringInfo(expected).LengthInTextElements;
+        chars = new StringInfo(expected).LengthInTextElements;
+        if (chars == 0) return segment;
         segment.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -chars);
         if (Normalize(segment.GetText(-1)) == expected) return segment;
         if (chars != expected.Length)
@@ -191,26 +191,39 @@ public sealed partial class Targets
         }
     }
 
-    public Task<Target> SelectLastAsync() => Run(SelectLast);
+    // Alt+digit can arrive before Alt is released. Re-read the actual caret after that wait.
+    private Snapshot? SelectionCaret(Snapshot anchor,CancellationToken cancellation)
+    {
+        LastMismatch=null;
+        if (!anchor.Native && !ModifiersReleased(cancellation)) return null;
+        if (cancellation.IsCancellationRequested || !SameFocus(anchor)) return null;
+        var now=Inspect(forSelection:true) with { Caption=anchor.Caption };
+        return now.Identity==anchor.Identity && now.Target.Access==Access.Caret && now.Start==anchor.Start ? now : null;
+    }
 
-    private Target SelectLast()
+    public Task<Target> SelectLastAsync(CancellationToken cancellation=default) => Run(() => SelectLast(cancellation));
+
+    private Target SelectLast(CancellationToken cancellation)
     {
         var missing = Target.NoTarget("刚才的内容或位置已改变，请重新选择。");
-        if (last is not { } entry || !SameFocus(entry.After)) return missing;
+        if (last is not { } entry) return missing;
         try
         {
-            var now = Inspect() with { Caption=entry.After.Caption };
-            if (now.Identity != entry.After.Identity || now.Target.Access != Access.Caret ||
-                now.Start != entry.After.Start || now.Left != entry.After.Left || now.Right != entry.After.Right)
+            var now=SelectionCaret(entry.After,cancellation);
+            if (now==null || now.Left != entry.After.Left || now.Right != entry.After.Right)
                 return missing;
-            return SelectRange(now,entry.Start,entry.Written,entry.WrittenRange,missing);
+            return SelectRange(now,entry.Start,entry.Written,entry.WrittenRange,missing,cancellation);
         }
         catch (Exception e) when (IsHostError(e)) { return missing; }
     }
 
-    private Target SelectRange(Snapshot now,int start,string text,TextPatternRange? originalRange,Target missing)
+    private Target SelectRange(Snapshot now,int start,string text,TextPatternRange? originalRange,Target missing,
+        CancellationToken cancellation)
     {
-        if (!SameFocus(now)) return missing;
+        if (cancellation.IsCancellationRequested || !SameFocus(now)) return missing;
+        bool keyboard=(now.Mirrored || now.Chromium) && !NeedsPaste(text);
+        if (now.Mirrored && !keyboard) return missing;
+        string expected=Normalize(text);
         if (now.Native)
         {
             if (NativeSpan(now.Focus, start, text.Length) != text) return missing;
@@ -218,15 +231,15 @@ public sealed partial class Targets
         }
         else
         {
-            var range = RangeBehind(now.Range!, Normalize(text));
-            if (range == null || !range.Compare(originalRange!))
-                return Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
-            if (now.Mirrored)
+            var range = RangeBehind(now.Range!,expected,out int count);
+            if (range == null || originalRange!=null && !range.Compare(originalRange))
+                return originalRange==null ? missing : Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
+            originalRange=range;
+            if (cancellation.IsCancellationRequested || !SameFocus(now)) return missing;
+            if (keyboard)
             {
-                if (text.Any(char.IsControl) || !ModifiersReleased() || !SameFocus(now)) return missing;
-                // The UIA selection on an EditContext mirror does not change the editor's document.
-                // Use actual cursor movement and re-read both endpoints before requesting a write.
-                int count = new StringInfo(text).LengthInTextElements;
+                // A Chromium editor can accept Range.Select() without exposing the requested
+                // selection. Move the real caret once, never combine the two mechanisms.
                 var keys = new Input[count*2+2];
                 keys[0] = new Input {Type=1,Key=0x10};
                 for (int i=0;i<count;i++)
@@ -241,16 +254,21 @@ public sealed partial class Targets
         }
         var watch = Stopwatch.StartNew();
         var selected = Inspect();
-        // Browser accessibility trees publish a programmatic selection asynchronously.
+        // The provider can publish intermediate selections while extending the range.
         while (!now.Native && selected.Identity == now.Identity &&
-               (selected.Target.Access == Access.Caret || now.Mirrored && selected.Target.Text.Length<text.Length) &&
+               (selected.Target.Access == Access.Caret || keyboard && selected.Target.Text.Length<text.Length) &&
                watch.ElapsedMilliseconds < 400)
         {
+            if (cancellation.IsCancellationRequested) return missing;
             Thread.Sleep(16);
             selected = Inspect();
         }
-        if (selected.Identity != now.Identity || Normalize(selected.Target.Text) != Normalize(text) ||
-            (now.Native ? selected.Start != start : !selected.Range!.Compare(originalRange!)))
+        if (cancellation.IsCancellationRequested || !SameFocus(now)) return missing;
+        LastMismatch = selected.Identity != now.Identity ? "select-control" :
+            selected.Target.Access != Access.Selection ? "select-"+selected.Target.Access :
+            Normalize(selected.Target.Text) != expected ? "select-text" :
+            (now.Native ? selected.Start != start : !selected.Range!.Compare(originalRange!)) ? "select-range" : null;
+        if (LastMismatch!=null)
             return Target.NoTarget("原应用没有选中刚才的文字，请重新选择。");
         current = selected with { Caption=now.Caption };
         last = null;
@@ -261,7 +279,7 @@ public sealed partial class Targets
     {
         if (last is not { } latest || cancellation.IsCancellationRequested)
             return new Receipt(Guid.Empty, WriteState.NotWritten, "没有可撤回的内容。");
-        var selected = SelectLast();
+        var selected = SelectLast(cancellation);
         if (!selected.Writable) return new Receipt(Guid.Empty, WriteState.NotWritten, selected.Hint);
         return Commit(selected, latest.BeforeText, true, cancellation);
     });
@@ -275,9 +293,14 @@ public sealed partial class Targets
         [FieldOffset(12)] internal uint Flags;
     }
 
+    private static Input Key(ushort vk, bool up = false) => new() { Type = 1, Key = vk, Flags = up ? 2u : 0 };
+
+    // An unassigned virtual key breaks a lone Alt without typing or releasing the user's modifiers.
+    internal static void SuppressAltMenu() =>
+        SendInput(2,[Key(0xE8),Key(0xE8,true)],Marshal.SizeOf<Input>());
+
     private static bool Inject(bool paste, string text)
     {
-        static Input Key(ushort vk, bool up = false) => new() { Type = 1, Key = vk, Flags = up ? 2u : 0 };
         Input[] events;
         if (text.Length == 0) events = [Key(0x2E), Key(0x2E,true)];
         else if (paste) events = [Key(0x11), Key(0x56), Key(0x56,true), Key(0x11,true)];

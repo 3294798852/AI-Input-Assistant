@@ -41,6 +41,10 @@
 
 ## 当前兼容范围
 
+### 原框短名 0.1.0-preview.12
+
+Codex 桌面端的空白提示框中，鼠标点选“通过”候选会原地展开正文。已有相同文字时，Alt+1 只替换本次输入的短名。两种方式均实测撤回，使用临时词库，没有发送消息。具体对照见 [R12](#r12-短名候选在原框选取失败)。
+
 ### 选区翻译 0.1.0-preview.11
 
 Windows 11 x64，使用合成原文与受控响应。下表记录本次新增的翻译验收，其他动作沿用下方已有的兼容性记录。
@@ -203,3 +207,14 @@ Windows 11 x64，听写使用合成音频和本机回环识别，改写使用受
 - **设置与接收方**　`--gallery --frame --only=translation,input,appearance` 和浅色翻译页检查了[当前文字模型](docs/images/preview.11/translation.png)、[独立 API](docs/images/preview.11/translation-api.png)、隐藏无关字段、语言和要求保存重载。`--profiles` 用表单中的未保存要求和默认自定义字段试译固定例句，不更换活动方案。配置步骤和 JSON 示例见[试用指南](docs/09-试用指南.md#设置翻译)。
 - **原位验收**　`tests/HostChecks` 的 `--workflow --tray --translation` 在真实 Edit 上点浮条、发送已注册的 Ctrl+Alt+Y，核对前后文、原文撤回、版本号变更需确认、取消、选区移动及 API 报错不重试或改投。`--sequence` 串联四个动作并撤回短名替换。另以 `--translation --word`、`--translation --note` 和 `browser.py --workflow --action translate`（另加 `--group --field "[contenteditable]"`）验证临时文档和隔离网页，结果见[当前兼容范围](#当前兼容范围)。
 - **发布包**　`8884142`，`artifacts/AI-Input-Assistant-0.1.0-preview.11-win-x64.zip`（97,739,200 字节）。解压后 46 个文件，含项目许可和 12 份组件许可文件。移除 SDK 搜索路径后 `--smoke` 返回 0。旧版通过托盘退出，新版常驻，重复启动只打开一个设置窗口。确认文字模型尚未启用后，在独立进程的临时输入框分别点击正式包“翻译”和按 Ctrl+Alt+Y，两次经提示“设置”打开同一翻译页，原选区保留，前台窗口可交互。此机当时的托盘显示 D、Y 已注册，E、S 被占用，未改用户已有按键。
+
+### R12 短名候选在原框选取失败
+
+基线 `9907090`、常驻包 preview.11。用户在 Codex 桌面端只输入“通过”，用鼠标点候选后提示“原应用没有选中刚才的文字，请重新选择”。匹配已成功，`SelectSuffixAsync` 通过原位复查，失败发生在 `SelectRange` 请求选区后的校验。先对照空段落和有前文的编辑区，分辨选区未生效、边界表达不同或旧光标失效。修复共用选区机制，保留原文、位置和焦点核对，验收点击替换、撤回、错位拒绝。
+
+- **现场对照**　Codex 桌面端的 ProseMirror 编辑器提供 Chrome 框架的 UIA TextPattern。用独立临时词库输入“通过”，鼠标点击候选，旧版完整复现截图提示，正文不变，选中长度 0。光标前两字和两次计算的范围一致，但执行 `TextPatternRange.Select()` 后 528 ms 仍读到原光标。带前文的同一输入框也复现。直接用 Shift+← 选两字后 57 ms 读回文字、起止端点全部匹配。
+- **选区与写回**　短名、撤回和“再改”共用 `SelectionCaret` 与 `SelectRange`。修饰键松开后核对原窗口、控件与光标。Chromium 的单行文字按字素簇一次提交 Shift+← 序列，原生 Edit 继续按偏移选取，其他可用的 UIA 区域沿用原有选择方式。每次只发一种选择请求。实际选区的文字和端点都一致才交给原写入流程。用户取消、另选同名文字或切框时中止。仅在准备选区时查询编辑器类型。
+- **通知顺序与快捷键**　一次采样中，位置先更新，47 ms 后读到两字时按新位置计算的增量为 0。现为同一控件紧随其后的文字事件保留前一位置及已输入长度。单纯移动光标不触发匹配。另在按住 Alt、点数字再松 Alt 时观察到焦点进入菜单。候选热键被系统接收且 Alt 仍按下时，发出不产生文字的未分配键，避免宿主把松键识别为单按 Alt。参见 [Windows 松键消息](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-syskeyup)、[虚拟键表](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)和[菜单键处理方式](https://doggy8088.github.io/AutoHotkeyDocs/docs/lib/A_MenuMaskKey.htm)。
+- **Codex 桌面端**　同一输入框分别用逐字与一次提交的合成文字输入“通过”，鼠标点选后读到“已审阅，同意。”，撤回还原“通过”。另在“通过，通过”中用 Alt+1 只展开第二处并撤回。每次只操作经核对为空的编辑器，用完清空，未按回车、未发送、未使用个人词库和模型。
+- **同类控件与错位**　`tests/HostChecks/browser.py --inline --paragraph` 及附加 `--group` 的组合在 Chrome 159 离线页固定按“光标 → 文字 → 重复文字”检查两次增量分别为 2 和 0，用鼠标点击富文本空段落的候选。`--inline` 覆盖有前文的 input、textarea 与 contenteditable。各控件完整正文出现一次，撤回还原，回车 0 次。`HostChecks --suffix` 和 `--workflow --tray --inline` 验证原生 Edit 中移到同名文字拒绝、前后文和空白保留、点选、快捷键、取消及撤回不重弹。首次隐藏启动合成宿主时未能切换测试控件，正常显示临时编辑器后通过。检查无 textbox 角色的控件时，临时浏览器激活点落在标题栏按钮上，测试中止。改点经确认的空白标题区域并核对前台后通过。
+- **待追踪**　较早一次 Alt+1 扩展后，实际框内正文正确，助手报告未确认完整写入，未重发。随后同一前文分别分批和一次输入，均确认写入及撤回。首次没有保存回读阶段，原因待查。`HostChecks` 的网页候选流程现在分别输出选区、写入和撤回时的 `LastMismatch` 类别，区分控件、选区文本、范围、焦点和写入前后边界，无需记录真实输入。

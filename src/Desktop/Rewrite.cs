@@ -12,7 +12,7 @@ internal sealed partial class InputController
     internal async Task TransformSelection(UserAction action,bool again=false,Guid? proof=null)
     {
         if (!TryBegin(out var token)) return;
-        var selected=again ? await targets.SelectLastAsync() : null;
+        var selected=again ? await targets.SelectLastAsync(token) : null;
         if (token.IsCancellationRequested) return;
         var active=await Bind(action,token,selected,proof);
         if (active==null) return;
