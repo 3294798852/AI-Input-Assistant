@@ -4,7 +4,7 @@
 
 本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）开源。第三方组件和引用资料保留各自的许可。
 
-**Windows 11 x64 试用版 0.1.0-preview.12**　[使用指南](docs/09-试用指南.md) · [原位输入设计](docs/12-原位输入重构方案.md) · [翻译方案](GOAL.md#r11-选区翻译) · [实测范围](GOAL.md#当前兼容范围)
+**Windows 11 x64 试用版 0.1.0-preview.13**　[使用指南](docs/09-试用指南.md) · [原位输入设计](docs/12-原位输入重构方案.md) · [翻译方案](GOAL.md#r11-选区翻译) · [实测范围](GOAL.md#当前兼容范围)
 
 解压后运行 `InputAssistant.Desktop.exe`，助手在系统托盘驻留。点击原应用里的输入框，用快捷键或旁边的浮条操作。下表列出默认键。若遇冲突，双击托盘图标，在[「输入与快捷键」](docs/images/preview.11/input.png)中改键。
 
@@ -31,6 +31,8 @@
 
 ## 本机开发
 
+改动前阅读[项目开发要求](AGENTS.md)。跨应用输入、提示关闭和热键应沿用共用机制，按受影响的入口与控件选择验收。
+
 在 Windows 11 x64 上从仓库根目录使用 PowerShell 7。首次运行 `./eng/Setup.ps1`，按需安装项目本地 .NET 10 并按锁文件还原。日常执行 `./eng/Build.ps1`，切换到新依赖版本后加 `-Restore`。
 
 ```powershell
@@ -44,11 +46,13 @@ dotnet run --project src/Desktop --no-restore
 
 要检查浮条交互，把上面的 `--sequence` 换成 `--toolbar`。保持临时编辑器在前台，测试会在其浮条上执行鼠标点击、右键和拖动，并核对原选区。加 `--views` 可将实际渲染保存到 `tmp/dev/views`。
 
+检查常用语和写入提示时，将 `--sequence` 换成 `--inline`。检查中文选词时，在测试用的 Chrome 窗口启用中文拼音输入法，确保 `tongguo` 的首选词为“通过”。运行 `python tests/HostChecks/browser.py --inline --pinyin --group` 通过鼠标选择候选，再加 `--candidate-key` 通过实际注册的 Alt+1 选用。去掉 `--group` 可对照带文本框角色的编辑区。运行 `python tests/HostChecks/browser.py --suffix --commit --field "[contenteditable]"` 检查同名错位中止，以及输入框外文字刷新时仍能正常撤回。
+
 要检查中文组词，切到中文拼音模式后运行 `python tests/HostChecks/browser.py --pinyin`，保持临时编辑器在前台。加 `--group` 可检查没有显式文本框角色的富文本编辑器。测试通过系统按键选字、输入逗号、再次选字和取消组词，检查浮条与常用语按钮。全程不发送回车。
 
 检查安装包的常驻入口时，保持助手运行并启用浮条，执行 `dotnet run --project tests/HostChecks --no-build -- --resident`。点一下临时编辑器，观察浮条跟随输入框，并在密码框和只读框收起。此项不调用模型。
 
-发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.12-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
+发布时从根目录运行 `./eng/Publish.ps1`，生成 `artifacts/AI-Input-Assistant-0.1.0-preview.13-win-x64.zip`。首次发布会从固定版本获取 llama.cpp CPU 运行库和许可文本，无需获取权重。源代码与发布脚本公开，解压目录、压缩包、用户配置和凭据留在本机。
 
 ## 已审阅的设计基线
 

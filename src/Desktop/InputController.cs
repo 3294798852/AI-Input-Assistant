@@ -182,8 +182,11 @@ internal sealed partial class InputController : IDisposable
             if (entered>0) run=Math.Min(field.Tail.Length,(same && !moved && preceding>0 ? preceding : run)+entered);
             if (entered==0 && matches.Length==0) typed=false;
         }
-        if (app.HasNotice && (moved && same || typed && field.Advance is >0)) app.ClearNotice();
-        if (app.HasNotice) { CloseBar(); return; }
+        // A refresh after an attempted replacement can first observe our own selection.
+        // Only subsequent editing or navigation should retire the outcome.
+        if (app.HasNotice && (same && moved && (change&(FieldChange.Text|FieldChange.Selection))!=0 ||
+            typed && field.Advance is >0)) app.ClearNotice();
+        if (app.HasNotice) return;
         if (check && field.Tail.Length>0 && run>0 && (typed || !moved && matches.Length>0))
         {
             string tail=field.Tail[^Math.Min(run,field.Tail.Length)..];
@@ -222,14 +225,15 @@ internal sealed partial class InputController : IDisposable
 
     private InputBar NewBar(string mode)
     {
+        app.ClearNotice();
         CloseBar();
-        var bar=Bar=new InputBar(mode);
+        var bar=Bar=new InputBar(mode) { CancelOnDismiss=Cancel };
         bar.Closed+=(_,_)=> { if (Bar==bar) Cancel(); };
         bar.Deactivated+=(_,_)=> { if (Bar==bar && bar.Editor!=null && bar.IsEnabled) Interrupt(); };
         return bar;
     }
 
-    private void CloseBar()
+    internal void CloseBar()
     {
         if (Bar==null) return;
         var previous=Bar;
@@ -280,7 +284,7 @@ internal sealed partial class InputController : IDisposable
     private void Fail(string reason)
     {
         Cancel();
-        app.ShowNotice(reason,5).DismissOnClick();
+        app.ShowNotice(reason,5);
     }
 
     private async Task Commit(Target target,string text,CancellationToken token,Feedback? proof=null)

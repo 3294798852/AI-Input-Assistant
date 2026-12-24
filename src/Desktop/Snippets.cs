@@ -69,8 +69,8 @@ internal sealed partial class InputController
         if (!chosen.Scope.Applies(context)) { Fail("这条常用语不适用于当前应用或项目。"); return; }
         if (target.Access==Access.Selection && action==UserAction.DirectSnippet)
         {
-            var bar=NewBar("替换选区");
-            keys.Register(UserAction.Cancel,0x1b,0);
+            if (await Bind(action,token,target)==null) return;
+            var bar=Panel("替换选区");
             var row=bar.Row();
             bar.Action(row,"替换选区    "+Label(chosen),"IconCheck",
                 async ()=>await Fill(target,chosen,null,token),"Primary",chosen.Value);

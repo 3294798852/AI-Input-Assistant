@@ -142,25 +142,26 @@ public sealed partial class Targets
         try
         {
             var now=SelectionCaret(mark,cancellation);
-            if (now==null || now.Range!=null && !now.Range.Compare(mark.Range!)) return missing;
+            if (now==null) return missing;
+            if (now.Range!=null && !SameTextRange(now.Range,mark.Range!)) { LastMismatch="caret-range"; return missing; }
             if (replacement!=null && ContentIssue(now,replacement) is string issue) return Target.NoTarget(issue);
             int start = now.Native ? now.Start-typed.Length : -1;
             if (now.Native && start<0) return missing;
             return SelectRange(now,start,typed,null,missing,cancellation);
         }
-        catch (Exception e) when (IsHostError(e)) { return missing; }
+        catch (Exception e) when (IsHostError(e)) { LastMismatch="suffix-"+e.GetType().Name; return missing; }
     });
 
-    private static string Tail(TextPatternRange caret,int limit)
+    private static string Tail(TextPatternRange caret,TextPatternRange document,int limit)
     {
         var part = caret.Clone();
-        part.MoveEndpointByUnit(TextPatternRangeEndpoint.Start,TextUnit.Character,-limit);
+        Extend(part,document,-limit);
         // A provider may use a coarser text unit, or count a surrogate pair as one character.
         string text = part.GetText(limit+1);
         if (text.Length<=limit) return text;
         if (limit<=1) return "";
         part = caret.Clone();
-        part.MoveEndpointByUnit(TextPatternRangeEndpoint.Start,TextUnit.Character,-(limit-1));
+        Extend(part,document,-(limit-1));
         text=part.GetText(limit+1);
         return text.Length<=limit ? text : "";
     }
@@ -197,10 +198,10 @@ public sealed partial class Targets
             else
             {
                 var element=AutomationElement.FromHandle(handle);
-                if (element.TryGetCurrentPattern(TextPattern.Pattern,out var pattern) &&
-                    ((TextPattern)pattern).GetSelection() is [var range] &&
+                if (element.TryGetCurrentPattern(TextPattern.Pattern,out var pattern) && pattern is TextPattern text &&
+                    text.GetSelection() is [var range] &&
                     range.CompareEndpoints(TextPatternRangeEndpoint.Start,range,TextPatternRangeEndpoint.End)==0)
-                    suffix=Tail(range,limit);
+                    suffix=Tail(range,text.DocumentRange,limit);
             }
         }
         return new(new Target(id,app,probe.Composing || start==end ? Access.Caret : Access.Selection),top,handle,identity,start,suffix,"");

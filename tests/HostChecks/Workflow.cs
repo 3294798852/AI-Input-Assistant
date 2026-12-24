@@ -149,7 +149,8 @@ internal static partial class Program
                     var webTop=Targets.Foreground;
                     app.Controller.TestHost=h=>h==webTop;
                     app.Controller.Refresh();
-                    if (args.Contains("--pinyin"))
+                    bool pinyin=args.Contains("--pinyin");
+                    if (pinyin && !args.Contains("--inline"))
                     {
                         await services.Book.Save(new Entry(Guid.NewGuid(),MemoryKind.Snippet,
                             new(ScopeKind.Global,""),"zi") { Value="未上屏时不应出现" });
@@ -166,9 +167,10 @@ internal static partial class Program
                         FieldChange changes=FieldChange.None;
                         probe.Changed+=change=>changes|=change;
                         await BarReady(app,"快捷输入");
-                        using var ordering=args.Contains("--paragraph") ? new Targets() : null;
+                        using var ordering=args.Contains("--paragraph") && !pinyin ? new Targets() : null;
                         if (ordering!=null) await ordering.ProbeAsync();
-                        Console.WriteLine("TYPE");
+                        if (pinyin) await Pinyin(app,webTop,snippet:true);
+                        else Console.WriteLine("TYPE");
                         try { await BarReady(app,"常用语候选"); }
                         finally { Console.WriteLine("Web events "+changes); }
                         if (ordering!=null)
@@ -179,6 +181,10 @@ internal static partial class Program
                             var repeat=await ordering.ProbeAsync(_=>2);
                             Check(typed is { Tail:"通过" } && (typed.Advance??typed.Tail.Length)==2 && repeat?.Advance==0,
                                 $"late text counted once (advance {typed?.Advance}, repeat {repeat?.Advance})");
+                        }
+                        if (args.Contains("--candidate-key")) await CandidateKey(app);
+                        else if (args.Contains("--paragraph"))
+                        {
                             await PressToolbar(app,"已审阅");
                             await Until(()=>!app.Controller.Busy,()=>Describe(app));
                         }

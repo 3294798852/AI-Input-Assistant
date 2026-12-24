@@ -31,6 +31,7 @@ internal abstract class FloatingWindow : Window
     private Point origin;
     private bool dragging;
     internal nint Handle => new WindowInteropHelper(this).Handle;
+    internal Action? CancelOnDismiss { private get; init; }
 
     protected FloatingWindow(bool toolbar=false)
     {
@@ -65,12 +66,32 @@ internal abstract class FloatingWindow : Window
         Body.Children.Add(Grip);
         EnableDrag(Grip);
         SourceInitialized+=(_,_)=>{
-            if (!ShowActivated) KeepTargetFocus((HwndSource)PresentationSource.FromVisual(this));
+            if (!ShowActivated)
+            {
+                var source=(HwndSource)PresentationSource.FromVisual(this);
+                KeepTargetFocus(source);
+                // All passive prompts are transient. Buttons and drags consume their
+                // own mouse release. The persistent toolbar and text editors stay open.
+                if (!toolbar)
+                {
+                    MouseUp+=(_,_)=>Dismiss();
+                    var outside=new OutsideClick(source,Dismiss);
+                    Closing+=(_,_)=>outside.Dispose();
+                }
+            }
             // WPF first measures with a caption's minimum tracking width.
             // Once the borderless HWND exists, remeasure only if that widened it.
             if (ActualWidth>surface.DesiredSize.Width) { InvalidateMeasure(); UpdateLayout(); }
         };
         SizeChanged+=(_,_)=>Place();
+    }
+
+    // A user dismissal cancels work. Programmatic Close also ends a successful
+    // step, so it must never be interpreted as cancellation.
+    internal void Dismiss()
+    {
+        if (CancelOnDismiss is { } cancel) cancel();
+        else Close();
     }
 
     protected void Anchor(InputField? target)

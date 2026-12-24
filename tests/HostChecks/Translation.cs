@@ -75,7 +75,7 @@ internal static partial class Program
             int previous=host.ChatCount;
             var pending=app.OnAction(UserAction.Translate);
             await Until(()=>host.ChatCount>previous,()=>Describe(app));
-            if (cancel) await app.OnAction(UserAction.Cancel);
+            if (cancel) await DismissMessage(app);
             else edit.Select(0,2);
             gate.SetResult();
             await pending;

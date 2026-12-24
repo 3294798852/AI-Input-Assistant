@@ -145,8 +145,8 @@ public sealed partial class Targets
                 }
                 else
                 {
-                    written = RangeBehind(after.Range!, expected,out _);
-                    exact = written != null && Normalize(Side(written, true)) == Normalize(before.Left);
+                    written = RangeBehind(after, expected,out _);
+                    exact = written != null && Normalize(Side(written, after.Document!, true)) == Normalize(before.Left);
                     LastMismatch=written==null ? "readback-range" : "readback-left";
                 }
                 if (exact)
@@ -164,17 +164,17 @@ public sealed partial class Targets
 
     private static string Normalize(string s) => s.ReplaceLineEndings("\n");
 
-    private static TextPatternRange? RangeBehind(TextPatternRange caret, string expected,out int chars)
+    private static TextPatternRange? RangeBehind(Snapshot after, string expected,out int chars)
     {
-        var segment = caret.Clone();
+        var segment = after.Range!.Clone();
         chars = new StringInfo(expected).LengthInTextElements;
         if (chars == 0) return segment;
-        segment.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -chars);
+        Extend(segment,after.Document!,-chars);
         if (Normalize(segment.GetText(-1)) == expected) return segment;
         if (chars != expected.Length)
         {
-            segment = caret.Clone();
-            segment.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expected.Length);
+            segment = after.Range.Clone();
+            Extend(segment,after.Document!,-expected.Length);
             if (Normalize(segment.GetText(-1)) == expected) return segment;
         }
         return null;
@@ -194,11 +194,12 @@ public sealed partial class Targets
     // Alt+digit can arrive before Alt is released. Re-read the actual caret after that wait.
     private Snapshot? SelectionCaret(Snapshot anchor,CancellationToken cancellation)
     {
-        LastMismatch=null;
-        if (!anchor.Native && !ModifiersReleased(cancellation)) return null;
-        if (cancellation.IsCancellationRequested || !SameFocus(anchor)) return null;
+        if (!anchor.Native && !ModifiersReleased(cancellation)) { LastMismatch="caret-modifier"; return null; }
+        if (cancellation.IsCancellationRequested || !SameFocus(anchor)) { LastMismatch="caret-focus"; return null; }
         var now=Inspect(forSelection:true) with { Caption=anchor.Caption };
-        return now.Identity==anchor.Identity && now.Target.Access==Access.Caret && now.Start==anchor.Start ? now : null;
+        LastMismatch=now.Target.Access!=Access.Caret ? "caret-"+now.Target.Access :
+            now.Identity!=anchor.Identity ? "caret-control" : now.Start!=anchor.Start ? "caret-position" : null;
+        return LastMismatch==null ? now : null;
     }
 
     public Task<Target> SelectLastAsync(CancellationToken cancellation=default) => Run(() => SelectLast(cancellation));
@@ -210,11 +211,12 @@ public sealed partial class Targets
         try
         {
             var now=SelectionCaret(entry.After,cancellation);
-            if (now==null || now.Left != entry.After.Left || now.Right != entry.After.Right)
-                return missing;
+            if (now==null) return missing;
+            if (now.Left!=entry.After.Left) { LastMismatch="last-left"; return missing; }
+            if (now.Right!=entry.After.Right) { LastMismatch="last-right"; return missing; }
             return SelectRange(now,entry.Start,entry.Written,entry.WrittenRange,missing,cancellation);
         }
-        catch (Exception e) when (IsHostError(e)) { return missing; }
+        catch (Exception e) when (IsHostError(e)) { LastMismatch="last-"+e.GetType().Name; return missing; }
     }
 
     private Target SelectRange(Snapshot now,int start,string text,TextPatternRange? originalRange,Target missing,
@@ -231,9 +233,12 @@ public sealed partial class Targets
         }
         else
         {
-            var range = RangeBehind(now.Range!,expected,out int count);
-            if (range == null || originalRange!=null && !range.Compare(originalRange))
+            var range = RangeBehind(now,expected,out int count);
+            if (range == null || originalRange!=null && !SameTextRange(range,originalRange))
+            {
+                LastMismatch=range==null ? "before-select-text" : "before-select-range";
                 return originalRange==null ? missing : Target.NoTarget("无法确认刚才的文字范围，请重新选择。");
+            }
             originalRange=range;
             if (cancellation.IsCancellationRequested || !SameFocus(now)) return missing;
             if (keyboard)
@@ -267,7 +272,7 @@ public sealed partial class Targets
         LastMismatch = selected.Identity != now.Identity ? "select-control" :
             selected.Target.Access != Access.Selection ? "select-"+selected.Target.Access :
             Normalize(selected.Target.Text) != expected ? "select-text" :
-            (now.Native ? selected.Start != start : !selected.Range!.Compare(originalRange!)) ? "select-range" : null;
+            (now.Native ? selected.Start != start : !SameTextRange(selected.Range!,originalRange!)) ? "select-range" : null;
         if (LastMismatch!=null)
             return Target.NoTarget("原应用没有选中刚才的文字，请重新选择。");
         current = selected with { Caption=now.Caption };

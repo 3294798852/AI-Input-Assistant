@@ -93,8 +93,7 @@ public partial class App
             CancelListening();
             if (use is VoiceUse.Body or VoiceUse.Requirement) Controller.Cancel();
         }
-        ShowNotice($"正在准备{action}…",0,("停止",StopListening),("取消",Cancel));
-        var bar=notice!;
+        var bar=ShowProgress($"正在准备{action}…",Cancel,("停止",StopListening));
         hotkeys.Register(UserAction.Cancel,0x1B,0);
         status?.Invoke(true);
         var caption=new Progress<string>(s=>

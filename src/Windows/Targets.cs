@@ -22,6 +22,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         int Start, string Left, string Right, TextPatternRange? Range = null)
     {
         internal bool Native => Range is null;
+        internal TextPatternRange? Document { get; init; }
         internal bool RichEdit { get; init; }
         internal bool DirectWrite => Native || RichEdit;
         internal bool Mirrored { get; init; }
@@ -96,7 +97,7 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
             if (now.Identity != original.Identity || now.Top != original.Top || now.Focus != original.Focus) return Mismatch("control");
             if (now.Start != original.Start || now.Target.Text != original.Target.Text) return Mismatch("selection");
             if (now.Left != original.Left || now.Right != original.Right) return Mismatch("boundary");
-            return original.Native || (now.Range != null && original.Range!.Compare(now.Range)) || Mismatch("range");
+            return original.Native || (now.Range != null && SameTextRange(original.Range!,now.Range)) || Mismatch("range");
         }
         catch (Exception e) when (IsHostError(e)) { return Mismatch(e.GetType().Name); }
     }
@@ -187,18 +188,20 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
             probe.Composing=composing;
             probe.Bounds = element.Current.BoundingRectangle;
             if (!composing) probe.Caret = RectangleAt(range, empty);
-            string suffix = empty && !composing && limit > 0 ? Tail(range, limit) : "";
+            string suffix = empty && !composing && limit > 0 ? Tail(range, pattern.DocumentRange, limit) : "";
             return new(new Target(id, app, empty ? Access.Caret : Access.Selection), top, handle, identity,
                 -1, suffix, "", range.Clone());
         }
         string selected = range.GetText(-1);
-        var left = Side(range, true);
-        var right = Side(range, false);
+        var document = pattern.DocumentRange;
+        var left = Side(range, document, true);
+        var right = Side(range, document, false);
         if (Focused() != (top, handle, pid)) return Deny("输入位置已变化。");
         return new(new Target(id, app, selected.Length == 0 ? Access.Caret : Access.Selection, selected,
             app is "chrome" or "msedge" ? "网页可能按自身规则折叠空白。" : ""),
             top, handle, identity, -1, left, right, range.Clone())
         {
+            Document = document,
             Mirrored = forSelection && element.Current.ClassName=="native-edit-context",
             Chromium = forSelection && element.Current.FrameworkId=="Chrome",
             // RichEdit has native replacement but UIA supplies its exact ranges and line boundaries.
@@ -207,13 +210,44 @@ public sealed partial class Targets : ITargetAccess, ICommitter, IDisposable
         };
     }
 
-    private static string Side(TextPatternRange range, bool left)
+    // After an IME commit a rich editor can expose several UIA positions at
+    // the same text boundary. Inspect only the gap, never the whole document.
+    private static bool SameTextRange(TextPatternRange first,TextPatternRange second)
+    {
+        if (first.Compare(second)) return true;
+        return SameEdge(first,second,TextPatternRangeEndpoint.Start) &&
+               SameEdge(first,second,TextPatternRangeEndpoint.End);
+
+        static bool SameEdge(TextPatternRange a,TextPatternRange b,TextPatternRangeEndpoint edge)
+        {
+            int order=a.CompareEndpoints(edge,b,edge);
+            if (order==0) return true;
+            if (order>0) (a,b)=(b,a);
+            var gap=a.Clone();
+            if (edge==TextPatternRangeEndpoint.End)
+                gap.MoveEndpointByRange(TextPatternRangeEndpoint.Start,a,edge);
+            gap.MoveEndpointByRange(TextPatternRangeEndpoint.End,b,edge);
+            return gap.GetText(2).Length==0 && gap.GetChildren().Length==0;
+        }
+    }
+
+    // Some providers let character movement escape a nested editor into the
+    // surrounding page. Clamp before reading, without fetching document text.
+    private static void Extend(TextPatternRange range,TextPatternRange document,int count)
+    {
+        var edge=count<0 ? TextPatternRangeEndpoint.Start : TextPatternRangeEndpoint.End;
+        range.MoveEndpointByUnit(edge,TextUnit.Character,count);
+        int order=range.CompareEndpoints(edge,document,edge);
+        if (count<0 ? order<0 : order>0) range.MoveEndpointByRange(edge,document,edge);
+    }
+
+    private static string Side(TextPatternRange range, TextPatternRange document, bool left)
     {
         var side = range.Clone();
         var edge = left ? TextPatternRangeEndpoint.Start : TextPatternRangeEndpoint.End;
         var other = left ? TextPatternRangeEndpoint.End : TextPatternRangeEndpoint.Start;
         side.MoveEndpointByRange(other, range, edge);
-        side.MoveEndpointByUnit(edge, TextUnit.Character, left ? -Context : Context);
+        Extend(side, document, left ? -Context : Context);
         return side.GetText(-1);
     }
 

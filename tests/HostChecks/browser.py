@@ -12,6 +12,7 @@ parser.add_argument('--channel', default='chrome')
 parser.add_argument('--commit', action='store_true')
 parser.add_argument('--suffix', action='store_true')
 parser.add_argument('--inline', action='store_true')
+parser.add_argument('--candidate-key', action='store_true', help='accept the inline candidate with the registered Alt+1')
 parser.add_argument('--paragraph', action='store_true', help='click an inline candidate in a blank rich-text paragraph')
 parser.add_argument('--lines', action='store_true', help='probe multi-line eligibility without clipboard access')
 parser.add_argument('--field')
@@ -45,13 +46,14 @@ with sync_playwright() as pw:
         page.set_content('''<meta charset="UTF-8"><title>InputAssistant 临时测试</title>
         <h2>输入框定位测试</h2>
         <input id="first" value="蓝图和蓝图"><input id="second" value="蓝图和蓝图">
-        <textarea>蓝图和蓝图</textarea><div contenteditable="true" role="textbox">蓝图和蓝图</div>''')
+        <textarea>蓝图和蓝图</textarea><span id="status">准备中</span>
+        <div contenteditable="true" role="textbox">蓝图和蓝图</div><span id="count">0</span>''')
         page.wait_for_function("()=>document.readyState==='complete' && document.fonts.status==='loaded'")
         page.bring_to_front()
         print('Host', args.channel, browser.version)
         if args.group:
             page.locator('[contenteditable]').evaluate("e=>e.removeAttribute('role')")
-        if args.pinyin:
+        if args.pinyin and not args.inline:
             item=page.locator('[contenteditable]')
             item.evaluate('''e=>{
                 e.id='ime-fixture';
@@ -73,11 +75,16 @@ with sync_playwright() as pw:
                 print('Pinyin commit, punctuation, commit, Esc, picker and focus passed. Enter 0.')
             raise SystemExit(0)
         if args.inline:
-            controls = ['[contenteditable]'] if args.paragraph else ['textarea','[contenteditable]','#first']
+            paragraph = args.paragraph or args.pinyin
+            controls = ['[contenteditable]'] if paragraph else ['textarea','[contenteditable]','#first']
             for control in controls:
                 if args.field and args.field!=control: continue
                 cmd=['dotnet', str(host), '--workflow', '--tray', '--web', '--inline']
-                if args.paragraph:
+                if args.candidate_key:
+                    cmd.append('--candidate-key')
+                if args.pinyin:
+                    cmd.append('--pinyin')
+                if paragraph:
                     cmd.append('--paragraph')
                 if args.lines:
                     cmd.append('--lines')
@@ -87,8 +94,13 @@ with sync_playwright() as pw:
                         creationflags=subprocess.CREATE_NO_WINDOW) as probe:
                     assert probe.stdout.readline().strip()==b'READY'
                     item=page.locator(control)
-                    if args.paragraph:
+                    if paragraph:
                         item.evaluate("e=>{e.innerHTML='<p><br></p>';e.style.whiteSpace='pre-wrap'}")
+                    if args.pinyin:
+                        item.evaluate("""e=>{
+                            e.id='ime-fixture';window.commits=[];
+                            e.addEventListener('compositionend',event=>commits.push(event.data));
+                        }""")
                     item.click()
                     item.evaluate('''e=>{
                         if (e.setSelectionRange) e.setSelectionRange(e.value.length,e.value.length);
@@ -98,13 +110,13 @@ with sync_playwright() as pw:
                         e.oninput=()=>states.push(e.value??e.textContent);
                         e.onkeydown=k=>{
                             if(k.key==='Enter') sent++;
-                            if(states.length===1 && k.shiftKey && k.key==='ArrowLeft') left++;
+                            if(states.at(-1)==='通过' && k.shiftKey && k.key==='ArrowLeft') left++;
                         };
                     }''')
                     activate_host()
                     probe.stdin.write(b'start\n')
                     probe.stdin.flush()
-                    if probe.stdout.readline().strip()==b'TYPE':
+                    if not args.pinyin and probe.stdout.readline().strip()==b'TYPE':
                         page.keyboard.insert_text("通过")
                     out,err=probe.communicate(timeout=18)
                     print(control, out.decode(locale.getencoding(),'replace'),err.decode(locale.getencoding(),'replace'), flush=True)
@@ -112,14 +124,17 @@ with sync_playwright() as pw:
                         raise RuntimeError("Controlled name selection failed")
                     states,sent=page.evaluate('[states,sent]')
                     print("Observed",states,"Enter",sent)
-                    prefix="" if args.paragraph else "蓝图和蓝图"
+                    if args.pinyin:
+                        commits=page.evaluate('commits')
+                        assert "通过" in commits, commits
+                    prefix="" if paragraph else "蓝图和蓝图"
                     if args.lines:
                         assert states==[prefix+"通过"] and sent==0
                         assert item.evaluate('e=>e.selectionStart===7 && e.selectionEnd===7 ||'
                                              'e.isContentEditable && getSelection().isCollapsed && getSelection().anchorOffset===e.textContent.length')
                     else:
                         assert states.count(prefix+"已审阅，同意。")==1 and states[-1]==prefix+"通过" and sent==0
-                        if args.paragraph:
+                        if paragraph:
                             assert item.evaluate('e=>e===document.activeElement && left===2 && getSelection().isCollapsed')
             raise SystemExit(0)
         if args.workflow:
@@ -196,9 +211,32 @@ with sync_playwright() as pw:
             command = ['dotnet', str(host), 'probe']
             if args.suffix:
                 command.append('suffix')
+                if field=='[contenteditable]':
+                    with subprocess.Popen(command+['moved'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                            creationflags=subprocess.CREATE_NO_WINDOW) as moving:
+                        assert moving.stdout.readline().strip()==b'MOVE'
+                        item.evaluate("e=>getSelection().collapse(e.firstChild,2)")
+                        out,_=moving.communicate(b'moved\n',timeout=8)
+                        print(out.decode(locale.getencoding(),'replace'))
+                        assert moving.returncode==0 and page.evaluate(
+                            "document.hasFocus() && getSelection().isCollapsed && getSelection().anchorOffset===2 && !samples.length")
+                    item.evaluate("e=>getSelection().collapse(e.firstChild,5)")
             if args.commit:
                 command.append('commit')
-            test = subprocess.run(command, timeout=15, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            if args.suffix and args.commit and field=='[contenteditable]':
+                with subprocess.Popen(command+['outside'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW) as writing:
+                    lines=[]
+                    while line:=writing.stdout.readline():
+                        lines.append(line)
+                        if line.strip()==b'OUTSIDE':
+                            page.evaluate("""()=>{document.querySelector('#status').textContent='已完成';
+                                document.querySelector('#count').textContent='1'}""")
+                            break
+                    out,err=writing.communicate(b'changed\n',timeout=8)
+                    test=subprocess.CompletedProcess(command,writing.returncode,b''.join(lines)+out,err)
+            else:
+                test = subprocess.run(command, timeout=15, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
             print('Probe exit',test.returncode, test.stdout.decode(locale.getencoding(),'replace'), test.stderr.decode(locale.getencoding(),'replace'))
             if test.returncode == 4 or not page.evaluate('document.hasFocus()'):
                 raise RuntimeError("Synthetic host lost foreground. No write attempted.")

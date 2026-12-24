@@ -49,7 +49,8 @@ internal static partial class Program
         try
         {
             Forms.Cursor.Position=point;
-            await Until(()=>element.IsMouseOver,()=>"controlled element did not receive hover");
+            await Until(()=>element.IsMouseOver,()=>$"hover {element.GetType().Name}, visible={element.IsVisible}, "+
+                $"size={element.RenderSize}, target={point}, cursor={Forms.Cursor.Position}, {Describe(app)}");
             Check(Forms.Cursor.Position==point && WindowFromPoint(point)==handle,"controlled toolbar under pointer");
             bool released=false;
             void Released(object sender,System.Windows.Input.MouseButtonEventArgs e)=>released=true;

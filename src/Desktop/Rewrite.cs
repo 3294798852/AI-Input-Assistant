@@ -34,7 +34,7 @@ internal sealed partial class InputController
             if (plan==null) { Configure(Lane.Translation,"请先配置文字模型或专用翻译服务。"); return; }
             if (!await Valid(active,token)) return;
             keys.Register(UserAction.Cancel,0x1B,0);
-            app.ShowNotice("正在翻译选区…",0,("取消",Cancel));
+            app.ShowProgress("正在翻译选区…",Cancel);
             var source=active.Target.Text;
             var (text,review)=await services.Translate(plan,source,active.Options.Translation,token);
             if (!await Valid(active,token)) return;
@@ -50,7 +50,6 @@ internal sealed partial class InputController
     private void Request(InputSession active,CancellationToken token,Requirement? previous=null)
     {
         if (token.IsCancellationRequested) return;
-        app.ClearNotice();
         var bar=NewBar(RequestMode);
         var row=bar.Row();
         var origin=previous?.Origin ?? RequirementOrigin.Keyboard;

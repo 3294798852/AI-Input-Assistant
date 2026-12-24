@@ -25,7 +25,7 @@ internal static partial class Program
         if (args.Contains("--workflow")) return Workflow(args);
         if (args.Contains("--isolated-clipboard")) return CheckClipboard();
         if (args.Length != 0 && args[0] == "probe")
-            return Probe(args.Contains("commit"),args.Contains("suffix")).GetAwaiter().GetResult();
+            return Probe(args.Contains("commit"),args.Contains("suffix"),args.Contains("moved"),args.Contains("outside")).GetAwaiter().GetResult();
         Forms.Application.EnableVisualStyles();
         using var host = new Forms.Form { Text = "InputAssistant / 临时测试编辑器", Width = 560, Height = 270,
             StartPosition = Forms.FormStartPosition.CenterScreen };
@@ -195,7 +195,7 @@ internal static partial class Program
         }
     }
 
-    private static async Task<int> Probe(bool write,bool suffix)
+    private static async Task<int> Probe(bool write,bool suffix,bool moved,bool outside)
     {
         using var targets = new Targets();
         var title = new System.Text.StringBuilder(128);
@@ -215,7 +215,21 @@ internal static partial class Program
             {
                 var here=await targets.ProbeAsync(_=>2);
                 if (here is { Tail:"蓝图", App:"chrome" or "msedge" })
+                {
+                    if (moved)
+                    {
+                        if ((await targets.ProbeAsync(_=>24))?.Tail!="蓝图和蓝图")
+                            throw new InvalidOperationException("Text outside the editor entered the candidate prefix.");
+                        Console.WriteLine("MOVE");
+                        await Console.In.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                        var other=await targets.ProbeAsync(_=>2);
+                        Check(other is { Tail:"蓝图" } && here.Identity==other.Identity && other.Caret.Left<here.Caret.Left,
+                            "same text at a different caret in the same editor");
+                        Check(!(await targets.SelectSuffixAsync(here,"蓝图")).Writable,"reject stale candidate at identical text");
+                        return 0;
+                    }
                     target=await targets.SelectSuffixAsync(here,"蓝图");
+                }
                 else target=Target.NoTarget($"probe {here?.Access} length={here?.Tail.Length}");
             }
             else target = await targets.CaptureAsync();
@@ -228,11 +242,16 @@ internal static partial class Program
         if (ok && write && target.App is "chrome" or "msedge")
         {
             var applied = await targets.CommitAsync(target, "蓝途");
-            Console.WriteLine($"{applied.State} {applied.Detail} {targets.ClipboardWarning}");
+            Console.WriteLine($"{applied.State} {applied.Detail} {targets.ClipboardWarning} {targets.LastMismatch}");
             if (!applied.Success) return 2;
+            if (outside)
+            {
+                Console.WriteLine("OUTSIDE");
+                await Console.In.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            }
             await Task.Delay(180);
             var undo = await targets.UndoAsync();
-            Console.WriteLine($"{undo.State} {undo.Detail}");
+            Console.WriteLine($"{undo.State} {undo.Detail} {targets.LastMismatch}");
             return undo.Success ? 0 : 3;
         }
         return ok ? 0 : 1;

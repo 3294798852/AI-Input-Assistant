@@ -28,7 +28,7 @@ internal static partial class Program
                 $"notice {app.HasNotice}, active {app.Controller.Busy}, interrupted {app.Controller.LastInterruption}");
 
     // Requires an active Chinese Pinyin IME. Only this offline fixture can receive keys.
-    private static async Task Pinyin(App app,nint webTop)
+    private static async Task Pinyin(App app,nint webTop,bool snippet=false)
     {
         var ui=app.Controller;
         await BarReady(app,"快捷输入");
@@ -45,8 +45,15 @@ internal static partial class Program
                 System.Runtime.InteropServices.Marshal.SizeOf<TestKey>())==2,"controlled IME key delivered");
             await Until(()=>ui.Location is { } next && !ReferenceEquals(previous,next) && next.Composing==composing,
                 ()=>$"key {key}, expected composing={composing}, observed {ui.Location?.Composing}, "+Describe(app));
+            if (snippet && !composing) return;
             Check(ui.Bar==initial && initial.IsVisible && ui.Location?.Identity==identity &&
                 (!composing || ui.Location.Tail.Length==0),"toolbar stays attached and preedit is excluded");
+        }
+        if (snippet)
+        {
+            foreach (char letter in "TONGGUO") await Key(letter,true);
+            await Key(32,false);
+            return;
         }
         await Key('Z',true); await Key('I',true); await Key(32,false);
         await Key(188,false); // punctuation
@@ -57,6 +64,60 @@ internal static partial class Program
         Click(BarAction(ui.Bar!,"×"));
         await Until(()=>Targets.Foreground==webTop && ui.Bar?.Mode=="快捷输入",()=>Describe(app));
         Check(ui.Location?.Identity==identity,"picker returned to the same field");
+    }
+
+    private static async Task CandidateKey(App app)
+    {
+        var ui=app.Controller;
+        bool Ready() => app.Isolated && ui.TestHost?.Invoke(Targets.Foreground)==true &&
+            ui.Bar is { Mode:"常用语候选" } bar && BarAction(bar,"Alt+1").IsVisible;
+        Check(Ready() && Forms.Control.ModifierKeys==Forms.Keys.None,"Alt+1 registered on the controlled candidate");
+        TestKey Key(ushort code,bool up=false)=>new() {Type=1,Code=code,Flags=up ? 2u : 0u};
+        int size=System.Runtime.InteropServices.Marshal.SizeOf<TestKey>();
+        SendKeysToPrompt(1,[Key(18)],size);
+        try
+        {
+            await Task.Delay(70);
+            Check(Ready() && SendKeysToPrompt(2,[Key('1'),Key('1',true)],size)==2,"deliver the registered digit");
+            await Until(()=>ui.Busy || ui.Bar?.Mode!="常用语候选",()=>Describe(app));
+        }
+        finally { SendKeysToPrompt(1,[Key(18,true)],size); }
+        await Until(()=>!ui.Busy,()=>Describe(app));
+    }
+
+    private static async Task DismissMessage(App app)
+    {
+        var notice=app.Windows.OfType<Notice>().Single();
+        // Capture can start before the meter and elapsed time have been measured.
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        await ClickToolbarElement(app,Descendant<System.Windows.Controls.TextBlock>(notice));
+        Check(!app.HasNotice && !notice.IsVisible,"one click on the message dismisses "+notice.Message);
+    }
+
+    private static async Task ClickPastText(App app,Forms.TextBox edit)
+    {
+        // Click the existing caret. No focus or selection change can dismiss the notice for us.
+        int clicks=0,caret=edit.SelectionStart;
+        void Count(object? sender,Forms.MouseEventArgs e)=>clicks++;
+        var at=edit.PointToScreen(new System.Drawing.Point(edit.ClientSize.Width-15,edit.Font.Height/2));
+        var saved=Forms.Cursor.Position;
+        edit.MouseDown+=Count;
+        try
+        {
+            Check(app.Isolated && app.Controller.TestHost!(Targets.Foreground) && edit.Focused &&
+                caret==edit.TextLength && WindowFromPoint(at)==edit.Handle,"controlled host at end of line");
+            Forms.Cursor.Position=at;
+            Check(Forms.Cursor.Position==at && WindowFromPoint(at)==edit.Handle,"outside click targets the same editor");
+            mouse_event(2,0,0,0,0);
+            mouse_event(4,0,0,0,0);
+            await Until(()=>clicks==1 && !app.HasNotice,()=>Describe(app)+$" clicks={clicks}");
+            Check(edit.Focused && edit.SelectionStart==caret && edit.SelectionLength==0,"outside click delivered once without moving");
+        }
+        finally
+        {
+            edit.MouseDown-=Count;
+            if (Forms.Cursor.Position==at) Forms.Cursor.Position=saved;
+        }
     }
 
     private static async Task Inline(App app,Services services,Forms.TextBox edit)
@@ -79,11 +140,18 @@ internal static partial class Program
         edit.SelectedText="测试";
         await BarReady(app,"快捷输入");
         Check(edit.Text==prefix+"通过测试"+tail,"typing continues without expansion");
+        int position=edit.SelectionStart;
         edit.SelectedText="通过";
         await BarReady(app,"常用语候选");
+        Check(edit.Text==prefix+"通过测试通过"+tail,$"candidate before dismiss (start={position}, caret={edit.SelectionStart}, length={edit.TextLength})");
+        int changes=0;
+        void CountChanges(object? sender,EventArgs args)=>changes++;
+        edit.TextChanged+=CountChanges;
         await app.OnAction(UserAction.Cancel);
         await BarReady(app,"快捷输入");
-        Check(edit.Text==prefix+"通过测试通过"+tail,"dismiss preserves the name");
+        edit.TextChanged-=CountChanges;
+        Check(changes==0 && edit.Text==prefix+"通过测试通过"+tail,
+            $"dismiss preserves the name (edits={changes}, caret={edit.SelectionStart}, length={edit.TextLength})");
         edit.Select(prefix.Length,6);
         await Until(()=>ui.Location?.Access==Access.Selection,()=>"selection with unchanged caret");
         edit.SelectedText="通过";
@@ -91,18 +159,20 @@ internal static partial class Program
         Click(BarAction(ui.Bar!,"已审阅"));
         await Until(()=>!ui.Busy);
         Check(edit.Focused && edit.Text==prefix+phrase+tail,"click replaces only the new name, preserving outer spaces");
+        await DismissMessage(app);
+        Check(edit.Text==prefix+phrase+tail && edit.Focused && !ui.Busy,"dismiss is neither rewrite nor undo");
         await app.Last(true);
         Check(edit.Text==prefix+"通过"+tail && edit.SelectionStart==prefix.Length+2,"undo restores name and caret");
+        await DismissMessage(app);
         await Task.Delay(150);
         Check(ui.Bar?.Mode!="常用语候选","undo does not trigger a candidate");
         edit.SelectedText="通过";
         await BarReady(app,"常用语候选");
-        Check(edit.Focused && Targets.Foreground==edit.FindForm()!.Handle &&
-            BarAction(ui.Bar!,"Alt+1").IsVisible,"Alt+1 registered only while candidate is visible");
-        Forms.SendKeys.SendWait("%1");
-        await Until(()=>!ui.Busy && ui.Bar?.Mode!="常用语候选");
+        await CandidateKey(app);
         Check(edit.Text==prefix+"通过"+phrase+tail,"candidate shortcut uses the same suffix");
-        await app.Last(true);
+        await ClickToolbarElement(app,BarAction(app.Windows.OfType<Notice>().Single(),"撤回"));
+        await Until(()=>!ui.Busy);
+        Check(edit.Text==prefix+"通过通过"+tail,"notice action restores exactly the accepted name");
         edit.SelectedText="通过";
         await BarReady(app,"常用语候选");
         await app.OnAction(UserAction.Snippet);
@@ -120,9 +190,18 @@ internal static partial class Program
         Click(BarAction(ui.Bar!,"替换选区"));
         await Until(()=>!ui.Busy);
         Check(edit.Text.StartsWith(phrase,StringComparison.Ordinal),"dedicated selection replacement");
+        await ClickToolbarElement(app,BarAction(app.Windows.OfType<Notice>().Single(),"再改"));
+        await BarReady(app,"改写要求");
+        Check(!app.HasNotice && edit.SelectedText==phrase,"rewrite button opens the instruction editor for the correct span");
+        Click(BarAction(ui.Bar!,"×"));
+        await Until(()=>!ui.Busy && edit.Focused);
         edit.Clear();
         await app.OnAction(UserAction.DirectSnippet,7);
         Check(edit.Text==phrase,"dedicated fill into an empty field");
+        await ClickPastText(app,edit);
+        app.ShowNotice("未能确认完整写入。",0);
+        await app.SetToolbar(visible:false);
+        Check(!app.HasNotice && ui.Bar==null && edit.Text==phrase,"hiding clears even an untimed notice without acting");
         Check(services.Book.All.Count()==1,"no learned snippet feedback");
     }
 }

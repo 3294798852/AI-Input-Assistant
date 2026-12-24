@@ -1,7 +1,6 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using InputAssistant.Core;
@@ -69,14 +68,6 @@ internal sealed class Notice : FloatingWindow
 
     public void SetText(string text) => label.Text = text;
     internal string Message => label.Text;
-
-    internal void DismissOnClick()
-    {
-        // Buttons handle their own release. A drag also consumes its release.
-        MouseLeftButtonUp+=(_,_)=>Close();
-        var outside=new OutsideClick((HwndSource)PresentationSource.FromVisual(this),Close);
-        Closing+=(_,_)=>outside.Dispose();
-    }
 
     internal void ShowMeter(AudioTape tape)
     {

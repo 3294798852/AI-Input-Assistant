@@ -36,7 +36,6 @@ internal sealed partial class InputController
 
     private InputBar Panel(string title)
     {
-        app.ClearNotice();
         var bar=NewBar(title);
         keys.Register(UserAction.Cancel,0x1B,0);
         return bar;
@@ -46,7 +45,7 @@ internal sealed partial class InputController
     {
         if (transcript!=null) KeepTranscript();
         Cancel();
-        app.ShowNotice(message,8,("设置",()=> { app.ClearNotice(); app.OpenSettings(lane); })).DismissOnClick();
+        app.ShowNotice(message,8,("设置",()=> { app.ClearNotice(); app.OpenSettings(lane); }));
     }
 
     internal async Task Dictate(bool fromKey)
@@ -130,7 +129,7 @@ internal sealed partial class InputController
             var work=services.Prepare(new Draft(source),voice ? EditKind.Clean : EditKind.Edit,
                 instruction,plan,active.Context);
             keys.Register(UserAction.Cancel,0x1B,0);
-            app.ShowNotice(voice ? "正在整理听写…" : "正在改写选区…",0,("取消",Cancel));
+            app.ShowProgress(voice ? "正在整理听写…" : "正在改写选区…",Cancel);
             var (answer,review)=await services.Generate(work,token);
             if (!await Valid(active,token)) return;
             await Present(active,source,answer.Text,Authorship.Model,work.Request.Instructions,review,token,retry);
@@ -211,6 +210,7 @@ internal sealed partial class InputController
     {
         if (Bar?.Mode=="取回听写") { Bar.Reveal(field); return; }
         var bar=Panel("取回听写");
+        bar.Closed+=(_,_)=>armed=false;
         var row=bar.Row();
         bar.Action(row,"插入上次听写","IconMic",async ()=>
         {

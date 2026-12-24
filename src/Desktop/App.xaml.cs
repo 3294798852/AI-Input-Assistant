@@ -96,6 +96,11 @@ public partial class App : Application
         services.Settings.Changed += (before, next) =>
         {
             ShowToolbarItem.Checked=next.ShowToolbar;
+            if (before.ShowToolbar && !next.ShowToolbar)
+            {
+                notice?.Dismiss();
+                if (Controller.Bar!=null) Controller.Cancel();
+            }
             if (before.ToolbarTheme!=next.ToolbarTheme || before.ToolbarSize!=next.ToolbarSize ||
                 before.ToolbarIconsOnly!=next.ToolbarIconsOnly) appearance.Apply(next);
             if (before with { ToolbarTheme=next.ToolbarTheme, ShowToolbar=next.ShowToolbar,
@@ -295,10 +300,17 @@ public partial class App : Application
         finally { acquiring = false; }
     }
 
-    internal Notice ShowNotice(string text, int seconds, params (string Label, Action Click)[] actions)
+    internal void ShowNotice(string text,int seconds,params (string Label,Action Click)[] actions) =>
+        PresentNotice(new Notice(text,Controller.Location,actions),seconds);
+
+    internal Notice ShowProgress(string text,Action cancel,params (string Label,Action Click)[] actions) =>
+        PresentNotice(new Notice(text,Controller.Location,[..actions,("取消",cancel)]) { CancelOnDismiss=cancel },0);
+
+    private Notice PresentNotice(Notice shown,int seconds)
     {
         ClearNotice();
-        var shown=notice=new Notice(text,Controller.Location,actions);
+        Controller.CloseBar();
+        notice=shown;
         // Destroying the HWND can synchronously report a focus change. Detach
         // first so that it can't close the same notice a second time.
         shown.Closing+=(_,_)=>notice=null;

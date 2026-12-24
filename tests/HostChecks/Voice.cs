@@ -44,7 +44,7 @@ internal static partial class Program
         Check(edit.Text==original,"V02 voice undo");
         await app.OnAction(UserAction.Dictate);
         await Until(()=>input.Starts==2);
-        await app.OnAction(UserAction.Cancel);
+        await DismissMessage(app);
         await Until(()=>!app.Recording && !controller.Busy);
         Check(edit.Text==original,"cancelled capture leaves the target alone");
 
